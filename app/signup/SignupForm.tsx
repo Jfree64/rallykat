@@ -66,7 +66,7 @@ function SignupFlow({ next, providers, onReset }: SignupFormProps & { onReset: (
     <>
       <AuthHeading
         title="Join the grid"
-        subtitle="Vote on courses, track your series points, and hear about the next race first."
+        subtitle="Create your rider profile and get on the grid."
       />
 
       {providers.length > 0 && (

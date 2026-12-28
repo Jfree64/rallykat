@@ -10,7 +10,7 @@ import SignupForm from './SignupForm'
 
 export const metadata: Metadata = {
   title: 'Create account',
-  description: 'Join the grid: vote on courses, track your series points, and hear about the next race first.',
+  description: 'Create your rider profile and get on the grid.',
 }
 
 export default async function SignupPage({ searchParams }: { searchParams: SearchParams }) {
