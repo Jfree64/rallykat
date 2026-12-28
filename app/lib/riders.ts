@@ -16,6 +16,10 @@ export interface Rider {
   emoji: string | null
   color: string | null
   avatarUrl: string | null
+  /** Most Wanted position, counted the way /leaderboard does (ties share a rank). */
+  rank: number | null
+  /** Most Wanted points. */
+  points: number | null
   /** Everything the search box matches on. */
   keywords: string[]
 }
@@ -70,7 +74,7 @@ export async function getLinkedUsername(playerId: string): Promise<string | null
   return data?.username ?? null
 }
 
-function toRider(player: PlayerSummary | null, account: Account | null): Rider {
+function toRider(player: PlayerSummary | null, account: Account | null, rank: number | null): Rider {
   const username = account?.username ?? null
   const name = account?.display_name || player?.name || profileDisplayName({ display_name: null, username })
   const nickname = account?.nickname || player?.nickname || null
@@ -80,10 +84,13 @@ function toRider(player: PlayerSummary | null, account: Account | null): Rider {
     name,
     // Many players have their name repeated as a nickname.
     nickname: nickname?.toLowerCase() === name.toLowerCase() ? null : nickname,
-    handle: username ? `@${username}` : (player?.handle ?? null),
+    // An account with no name yet already shows its username as the name.
+    handle: username ? (name === `@${username}` ? null : `@${username}`) : (player?.handle ?? null),
     emoji: account?.emoji || player?.emoji || null,
     color: account?.color || player?.color || null,
     avatarUrl: profileImageUrl(account?.avatar_path),
+    rank,
+    points: rank ? (player?.mwScore ?? null) : null,
     keywords: [name, nickname, username, player?.name, player?.nickname, player?.handle].filter(
       (v): v is string => Boolean(v),
     ),
@@ -107,11 +114,13 @@ export async function getRiders(): Promise<Rider[]> {
   const [players, accounts] = await Promise.all([loadOrEmpty(getPlayers()), loadOrEmpty(getAccounts())])
   const byPlayer = new Map(accounts.flatMap((a) => (a.player_id ? [[a.player_id, a] as const] : [])))
   const playerIds = new Set(players.map((p) => p._id))
+  // Distinct scores, best first: a score's position is its rank.
+  const scores = [...new Set(players.map((p) => p.mwScore ?? 0).filter((score) => score > 0))].sort((a, b) => b - a)
 
   return [
-    ...players.map((player) => toRider(player, byPlayer.get(player._id) ?? null)),
+    ...players.map((player) => toRider(player, byPlayer.get(player._id) ?? null, scores.indexOf(player.mwScore ?? 0) + 1 || null)),
     ...accounts
       .filter((account) => !account.player_id || !playerIds.has(account.player_id))
-      .map((account) => toRider(null, account)),
+      .map((account) => toRider(null, account, null)),
   ]
 }
