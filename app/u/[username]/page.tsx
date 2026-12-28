@@ -1,17 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { cache } from 'react'
 import RiderProfile from '../../components/RiderProfile'
-import {
-  PROFILE_COLUMNS,
-  USERNAME_PATTERN,
-  getRacingStyle,
-  profileDisplayName,
-  profileImageUrl,
-  type Profile,
-} from '../../lib/profile'
-import { getPlayerRecord, type PlayerRecord } from '../../lib/sanity'
-import { createPublicClient } from '../../lib/supabase/public'
+import { describeRecord } from '../../components/RiderProfile/stats'
+import { getProfile, getRaceRecord } from '../../lib/account'
+import { USERNAME_PATTERN, getRacingStyle, profileDisplayName } from '../../lib/profile'
 
 // Cookie-free reads keep this page static; refresh at most once a minute
 // (saving a profile also revalidates it immediately).
@@ -36,44 +28,21 @@ function normalizeParam(raw: string): string {
   return value.trim().replace(/^@/, '').toLowerCase()
 }
 
-const getProfile = cache(async (username: string): Promise<Profile | null> => {
-  if (!USERNAME_PATTERN.test(username)) return null
-  const supabase = createPublicClient()
-  if (!supabase) return null
-  const { data, error } = await supabase
-    .from('profiles')
-    .select(PROFILE_COLUMNS)
-    .eq('username', username)
-    .maybeSingle<Profile>()
-  if (error) {
-    // Throw so a transient outage doesn't get cached as a 404.
-    throw new Error(`Failed to load profile @${username}: ${error.message}`)
-  }
-  return data
-})
-
-async function getRaceRecord(playerId: string | null): Promise<PlayerRecord | null> {
-  if (!playerId) return null
-  try {
-    return await getPlayerRecord(playerId)
-  } catch (error) {
-    console.error('Error fetching player record:', error)
-    return null
-  }
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username: raw } = await params
   const profile = await getProfile(normalizeParam(raw)).catch(() => null)
   if (!profile?.username) return { title: 'Profile not found' }
 
-  const name = profileDisplayName(profile)
+  const record = await getRaceRecord(profile.player_id)
+  const name = profile.display_name || record?.name || profileDisplayName(profile)
   const title = `${name} (@${profile.username})`
   const style = getRacingStyle(profile.racing_style)
   const description =
-    profile.bio?.trim() || `${style ? `${style.label} · ` : ''}RallyKat rider @${profile.username}.`
-  const avatar = profileImageUrl(profile.avatar_path)
+    profile.bio?.trim() ||
+    describeRecord(record) ||
+    `${style ? `${style.label} · ` : ''}RallyKat rider @${profile.username}.`
 
+  // The preview image comes from ./opengraph-image.
   return {
     title,
     description,
@@ -84,14 +53,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       username: profile.username,
       url: `/u/${profile.username}`,
-      images: avatar ? [{ url: avatar, width: 512, height: 512, alt: `${name}’s profile photo` }] : undefined,
     },
-    twitter: {
-      card: 'summary',
-      title,
-      description,
-      images: avatar ? [avatar] : undefined,
-    },
+    twitter: { card: 'summary_large_image', title, description },
   }
 }
 

@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 import RiderProfile from '../../components/RiderProfile'
-import { accountHref, getLinkedUsername } from '../../lib/riders'
+import { describeRecord } from '../../components/RiderProfile/stats'
+import { accountHref, getLinkedUsername, playerHref } from '../../lib/riders'
 import { getPlayerRecord } from '../../lib/sanity'
 
 export const revalidate = 60
@@ -22,10 +23,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { player: slug } = await params
   const player = await getPlayer(slug).catch(() => null)
   if (!player) return { title: 'Profile not found' }
+  const title = player.name
+  const description = describeRecord(player) ?? `${player.name}’s RallyKat rider page.`
+  const url = playerHref(player)
+  // The preview image comes from ./opengraph-image.
   return {
-    title: player.name,
-    description: `${player.name}’s RallyKat results and race history.`,
-    alternates: { canonical: `/players/${player.slug ?? player._id}` },
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: 'profile', title, description, url },
+    twitter: { card: 'summary_large_image', title, description },
   }
 }
 

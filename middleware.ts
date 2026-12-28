@@ -31,8 +31,8 @@ export async function middleware(request: NextRequest) {
 }
 
 // Only run on routes that read the session server-side, plus /u/* (no
-// Supabase there), so public pages stay static and never wait on Supabase.
+// Supabase there; its share images validate the name themselves), so public pages stay static and never wait on Supabase.
 // The browser client refreshes tokens on its own everywhere else.
 export const config = {
-  matcher: ['/account/:path*', '/login', '/signup', '/forgot-password', '/auth/:path*', '/u/:path*'],
+  matcher: ['/account/:path*', '/login', '/signup', '/forgot-password', '/auth/:path*', '/u', '/u/:username'],
 }
