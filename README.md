@@ -175,6 +175,8 @@ Don't use `npx supabase config push` to upload them unless you've edited `config
 
 After the provider signs someone in, they come back through `/auth/callback`.
 
+To run Google sign-in on your own domain instead of `<project-ref>.supabase.co`, also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (server-only) and add `https://<your-domain>/auth/google/callback` to the client's redirect URIs in Google. Keep the Supabase redirect URI too: deploy previews and localhost still use it, because Google doesn't allow wildcards. The same client ID must be set on Supabase's Google provider.
+
 For Google, set the OAuth app's audience to **External** and publish it. While it's in testing, only the test users you list can sign in. Google also refuses sign-ins from in-app browsers such as Instagram's, so the site hides its button there and riders use email (`app/lib/oauthProviders.ts`).
 
 ### 7. Link an account to a Sanity player

@@ -3,6 +3,7 @@
 import type { Provider, SupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { canUseOwnGoogleFlow, startGoogleSignIn } from '../lib/google'
 import { OAUTH_PROVIDERS } from '../lib/supabase/config'
 import { createClient, getCurrentUser } from '../lib/supabase/server'
 import { getSiteUrl } from '../lib/siteUrl'
@@ -244,7 +245,8 @@ export async function updatePasswordAction(_prev: AuthFormState, formData: FormD
 }
 
 // OAuth buttons. Redirects to the provider; Supabase sends the rider back to
-// /auth/callback, which finishes the PKCE exchange.
+// /auth/callback, which finishes the PKCE exchange. On the main site, Google
+// skips Supabase's address and returns to /auth/google/callback instead.
 export async function signInWithOAuthAction(formData: FormData): Promise<void> {
   const provider = getFormString(formData, 'provider').trim().toLowerCase()
   const next = resolveNextPath(getFormString(formData, 'next'))
@@ -254,9 +256,12 @@ export async function signInWithOAuthAction(formData: FormData): Promise<void> {
   const supabase = await createClient()
   if (!supabase) redirect(authErrorPath('not_configured'))
 
+  const origin = await getSiteUrl()
+  if (provider === 'google' && canUseOwnGoogleFlow(origin)) redirect(await startGoogleSignIn(next))
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: provider as Provider,
-    options: { redirectTo: authCallbackUrl(await getSiteUrl(), next) },
+    options: { redirectTo: authCallbackUrl(origin, next) },
   })
   if (error || !data.url) {
     logAuthError(`oauth ${provider}`, error)
