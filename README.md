@@ -224,8 +224,8 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | ------------------------- | ------------------------------------------------------------------------------------ |
 | `/`                       | Homepage: background video, next event and countdown, events by series             |
 | `/events/[event]`         | Event: bracket and course map                                                        |
-| `/players`                | Everyone: Sanity players, plus accounts that have picked a username                  |
-| `/players/[player]`       | A player's results. Redirects to `/u/[username]` if they have a linked account.      |
+| `/players`                | Everyone, searchable: Most Wanted standings first, then other players and accounts that have picked a username |
+| `/players/[player]`       | A player's stats and results. Redirects to `/u/[username]` if they have a linked account.      |
 | `/leaderboard`            | Season leaderboard                                                                   |
 | `/map`                    | Every course on one map                                                              |
 | `/about`                  | About RallyKat and local chapters                                                    |
@@ -238,11 +238,12 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/auth/signout`           | Sign out (POST only)                                                                 |
 | `/auth/error`             | Explains failed or expired auth links                                                |
 | `/account`                | Edit your profile. Signed-in only. The first visit asks for a username and name.     |
-| `/u/[username]`           | A rider's public profile, with their results if linked to a player                   |
+| `/u/[username]`           | A rider's public profile, with their stats and results if linked to a player         |
+| `/u/[username]/opengraph-image`, `/players/[player]/opengraph-image` | Link preview images (PNG), drawn by `app/lib/riderCard.tsx` |
 | `/api/players`            | JSON: all players                                                                    |
 | `/api/gpx-files`          | JSON: event course maps                                                              |
 
-`middleware.ts` only runs on `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session there and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie.
+`middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
 
 ## Project layout
 
@@ -254,6 +255,8 @@ app/
   components/        Nav, HeroVideo, ProfileEditor, RiderProfile, Auth, Form, Bracket, …
   lib/
     sanity.ts        Sanity client and GROQ queries
+    account.ts       loads one account and its results for /u/[username]
+    riderCard.tsx    link preview image for a rider
     profile.ts       profile types, validation, racing styles
     riders.ts        merges Sanity players and accounts for /players
     supabase/        browser / server / public clients and middleware helper
