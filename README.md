@@ -175,6 +175,8 @@ Don't use `npx supabase config push` to upload them unless you've edited `config
 
 After the provider signs someone in, they come back through `/auth/callback`.
 
+For Google, set the OAuth app's audience to **External** and publish it. While it's in testing, only the test users you list can sign in. Google also refuses sign-ins from in-app browsers such as Instagram's, so the site hides its button there and riders use email (`app/lib/oauthProviders.ts`).
+
 ### 7. Link an account to a Sanity player
 
 Riders who have raced already have a `player` document in Sanity. To connect their account to it (so their profile can show their race history):

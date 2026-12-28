@@ -60,11 +60,18 @@ function LoginFlow({ next, providers, onReset }: LoginFormProps & { onReset: () 
     <>
       <AuthHeading title="Sign in" />
 
+      {providers.length > 0 && (
+        <div className={s.alternatives}>
+          <OAuthButtons providers={providers} next={next} />
+          <div className={f.divider}>or</div>
+        </div>
+      )}
+
       <form ref={formRef} action={formAction} className={f.form}>
         <input type="hidden" name="next" value={next} />
         <FormMessage status={state.status} message={state.message} />
 
-        <EmailField defaultValue={state.email} error={state.fieldErrors?.email} autoFocus />
+        <EmailField defaultValue={state.email} error={state.fieldErrors?.email} autoFocus={providers.length === 0} />
         <PasswordField
           autoComplete="current-password"
           error={state.fieldErrors?.password}
@@ -94,12 +101,6 @@ function LoginFlow({ next, providers, onReset }: LoginFormProps & { onReset: () 
           Email me a sign-in link
         </SubmitButton>
       </form>
-
-      {providers.length > 0 && (
-        <div className={s.alternatives}>
-          <OAuthButtons providers={providers} next={next} />
-        </div>
-      )}
 
       <p className={s.switch}>
         No account?{' '}

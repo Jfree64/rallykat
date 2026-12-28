@@ -69,9 +69,16 @@ function SignupFlow({ next, providers, onReset }: SignupFormProps & { onReset: (
         subtitle="Vote on courses, track your series points, and hear about the next race first."
       />
 
+      {providers.length > 0 && (
+        <div className={s.alternatives}>
+          <OAuthButtons providers={providers} next="/account" />
+          <div className={f.divider}>or</div>
+        </div>
+      )}
+
       <form ref={formRef} action={formAction} className={f.form}>
         <FormMessage status={state.status} message={state.message} />
-        <EmailField defaultValue={state.email} error={state.fieldErrors?.email} autoFocus />
+        <EmailField defaultValue={state.email} error={state.fieldErrors?.email} autoFocus={providers.length === 0} />
         <PasswordField
           autoComplete="new-password"
           required
@@ -81,13 +88,6 @@ function SignupFlow({ next, providers, onReset }: SignupFormProps & { onReset: (
         />
         <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
       </form>
-
-      {providers.length > 0 && (
-        <div className={s.alternatives}>
-          <div className={f.divider}>or</div>
-          <OAuthButtons providers={providers} next="/account" />
-        </div>
-      )}
 
       <p className={s.switch}>
         Have an account?{' '}
