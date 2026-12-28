@@ -1,138 +1,210 @@
-/* Rider profile card, shared by /u/[username] and /players/[player]. --rider-color / --rider-ink / --rider-on come from
+/* Rider profile, shared by /u/[username] and /players/[player]. --rider-color / --rider-ink / --rider-on come from
    riderColorVars() and are always legible on black. */
 
 .page {
-  display: flex;
-  justify-content: center;
+  --cover-height: clamp(230px, 34vw, 440px);
+  --avatar-size: clamp(96px, 30vw, 176px);
+  --gutter: 1rem;
   width: 100%;
-  padding: 1.5rem 1rem 4rem;
+  padding-bottom: 4rem;
 }
 
-.card {
+/* The nav floats over the cover. */
+.cover {
+  margin-top: calc(var(--app-offset) * -1);
+}
+
+.header,
+.statsSection,
+.body {
   width: 100%;
-  max-width: 760px;
-  overflow: hidden;
-  background: #080808;
-  border: 1px solid var(--rider-color);
-  border-radius: var(--radius-lg);
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
 /* Identity */
 
-.hero {
-  display: grid;
-  justify-items: center;
-  gap: 1.25rem;
-  padding: 2rem 1.25rem 1.5rem;
-  text-align: center;
+.header {
+  position: relative;
 }
 
-.identity {
+.topRow {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-  max-width: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: calc(var(--avatar-size) * -0.55);
 }
 
-.identity p {
-  margin: 0;
+.avatar {
+  --size: var(--avatar-size);
+  z-index: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #000;
+}
+
+.actions {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--fg);
+  background: #0b0b0b;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--fg);
+  background: #1a1a1a;
+}
+
+.share {
+  color: var(--rider-on);
+  background: var(--rider-color);
+  border-color: var(--rider-color);
+}
+
+.share:hover {
+  color: #000;
+  background: var(--fg);
+}
+
+.button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.button svg,
+.chevron {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toast {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 2;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #000;
+  background: var(--fg);
+  border-radius: var(--radius-pill);
+}
+
+.toast:empty {
+  display: none;
 }
 
 .name {
-  margin: 0;
-  font-size: clamp(2rem, 9vw, 3.4rem);
+  margin: 1.1rem 0 0;
+  font-size: clamp(2.3rem, 10.5vw, 5rem);
   font-weight: 900;
   font-style: italic;
-  line-height: 0.95;
-  letter-spacing: -0.01em;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
   text-transform: uppercase;
   text-shadow: var(--glow-strong);
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
+.longName {
+  font-size: clamp(1.7rem, 7.4vw, 3.4rem);
+  line-height: 0.98;
+}
+
+.subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.subtitle p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .nickname {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 700;
   font-style: italic;
   color: var(--rider-ink);
-  overflow-wrap: anywhere;
 }
 
 .handle {
   color: var(--fg-muted);
-  letter-spacing: 0.04em;
-}
-
-.style {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
-}
-
-.identity .style {
-  margin-top: 0.6rem;
 }
 
 .styleChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.85rem;
-  font-size: 0.8rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
   font-weight: 800;
   font-style: italic;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   background: color-mix(in srgb, var(--rider-color) 16%, transparent);
   border: 1px solid var(--rider-color);
   border-radius: var(--radius-pill);
 }
 
-/* Bio + facts */
-
 .bio {
-  margin: 0 1.25rem 1.5rem;
-  font-size: 1rem;
-  line-height: 1.6;
+  max-width: 62ch;
+  margin: 1.1rem 0 0;
+  line-height: 1.55;
   white-space: pre-line;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 
-/* Items grow to fill each row; the shadow draws hairlines between them and
-   the container clips the ones on the outer edges. */
 .facts {
   display: flex;
   flex-wrap: wrap;
-  margin: 0;
-  overflow: hidden;
-  border-block: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.35);
+  gap: 0.9rem 2rem;
+  margin: 1.25rem 0 0;
 }
 
 .fact {
-  flex: 1 1 160px;
   min-width: 0;
-  padding: 0.85rem 1.25rem;
-  box-shadow: -1px -1px 0 var(--border);
 }
 
-.fact dt,
-.stat dt {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--fg-subtle);
+.fact dt {
+  font-size: 0.75rem;
+  color: var(--fg-muted);
 }
 
 .fact dd {
-  margin: 0.2rem 0 0;
+  margin: 0;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
@@ -140,148 +212,276 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin: -0.6rem 0;
+  margin-block: -10px;
   color: var(--rider-ink);
-  font-weight: 700;
   text-decoration: none;
 }
 
-.factLink:hover {
+.factLink:hover,
+.rowLink:hover,
+.eventLink:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.factLink:focus-visible,
-.raceName a:focus-visible,
-.heat a:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+/* Bike photo */
+
+.viewBike {
+  position: absolute;
+  /* The header starts where the avatar does, so this sits just inside the cover's bottom edge. */
+  top: calc(var(--avatar-size) * 0.55 - 44px - 1rem);
+  right: var(--gutter);
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--fg);
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.viewBike:hover {
+  background: #000;
+  border-color: var(--fg);
+}
+
+.lightbox {
+  width: fit-content;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  overflow: auto;
+  color: var(--fg);
+  background: #0b0b0b;
+  border: 1px solid var(--rider-color);
+  border-radius: var(--radius);
+}
+
+.lightbox::backdrop {
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.lightboxFigure {
+  margin: 0;
+}
+
+.lightboxFigure img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 8rem);
+  margin-inline: auto;
+}
+
+.lightboxBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Headline numbers. Flex rather than grid because riders have anywhere from one to five:
+   season numbers lead on phones, and everything shares one row on wider screens. */
+
+.statsSection {
+  margin-top: 1.75rem;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.stat {
+  display: flex;
+  flex: 1 1 28%;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.8rem 0.65rem 0.75rem;
+  background: #161616;
+}
+
+.primary {
+  flex-basis: 48%;
+  color: var(--rider-on);
+  background: var(--rider-color);
+}
+
+.stat dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stat dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.statValue {
+  font-family: 'Antique Olive Nord', var(--font-mono);
+  font-size: clamp(1.7rem, 8vw, 2.6rem);
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.primary .statValue {
+  font-size: clamp(2.6rem, 13vw, 3.4rem);
+  line-height: 1.1;
+}
+
+.statSuffix {
+  font-size: 0.5em;
+}
+
+.statNote {
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+}
+
+.primary .statNote {
+  color: inherit;
 }
 
 /* Sections */
 
-.section {
-  padding: 1.5rem 1.25rem;
+.body {
+  display: grid;
+  gap: 2.5rem;
+  margin-top: 2.5rem;
 }
 
-.section + .section {
-  border-top: 1px dashed var(--border);
+.body:empty {
+  display: none;
+}
+
+.body > *,
+.aside > * {
+  min-width: 0;
+}
+
+.aside {
+  display: grid;
+  align-content: start;
+  gap: 2.5rem;
 }
 
 .sectionTitle {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0 0 1rem;
-  font-size: 0.8rem;
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.bike {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin: 0;
-}
-
-.bikePhoto {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 70vh;
-  object-fit: cover;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.bikeName {
-  font-size: 1.2rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
   font-weight: 900;
   font-style: italic;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-
-/* Race record */
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0 0 1.5rem;
-}
-
-.stat {
-  padding: 0.85rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.stat dd {
-  margin: 0.15rem 0 0;
-  font-family: 'Antique Olive Nord', var(--font-mono);
-  font-size: 2rem;
-  font-style: italic;
   line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
 }
 
-.statScore {
-  border-color: var(--rider-color);
-  background: color-mix(in srgb, var(--rider-color) 10%, transparent);
-}
-
-.statScore dd {
-  color: var(--rider-ink);
-}
-
-.points {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.empty {
   margin: 0;
-}
-
-.points .stat {
-  flex: 1 1 130px;
-}
-
-.rank {
-  margin-left: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 700;
   color: var(--fg-muted);
 }
 
-/* Race history */
+/* Results */
 
-.races {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+.series + .series {
+  margin-top: 2rem;
+}
+
+.seriesName {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--rider-ink);
+}
+
+.races,
+.heats {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.raceHeader {
+.race {
+  border-bottom: 1px solid var(--border);
+}
+
+.raceSummary {
+  display: grid;
+  grid-template-columns: 4.4rem minmax(0, 1fr) auto 20px;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 68px;
+  padding: 0.6rem 0.25rem 0.6rem 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.raceSummary::-webkit-details-marker {
+  display: none;
+}
+
+.raceSummary:hover {
+  background: var(--surface-raised);
+}
+
+.raceSummary:focus-visible {
+  outline-offset: -2px;
+}
+
+.result {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 48px;
+  padding: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--fg-muted);
+  background: #161616;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.podium {
+  color: var(--rider-ink);
+  background: #000;
+  border-color: var(--rider-color);
+}
+
+.winner {
+  color: var(--rider-on);
+  background: var(--rider-color);
+}
+
+.place {
+  font-family: 'Antique Olive Nord', var(--font-mono);
+  font-size: 1.6rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.placeSuffix {
+  font-size: 0.55em;
+}
+
+.raceTitle {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .raceName {
-  margin: 0;
-  font-size: 1.15rem;
   font-weight: 900;
   font-style: italic;
   line-height: 1.2;
@@ -289,87 +489,127 @@
   overflow-wrap: anywhere;
 }
 
-.raceName a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.raceName a:hover,
-.heat a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.raceMeta {
-  margin: 0.2rem 0 0;
+.raceDate {
+  margin-top: 0.15rem;
   font-size: 0.8rem;
   color: var(--fg-muted);
 }
 
-.result {
-  flex: none;
-  padding: 0.2rem 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 800;
-  font-style: italic;
-  text-transform: uppercase;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
+.record {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.podium {
-  color: var(--rider-on);
-  background: var(--rider-color);
-  border-color: var(--rider-color);
+.chevron {
+  width: 20px;
+  height: 20px;
+  color: var(--fg-muted);
+  transition: transform 0.15s ease;
 }
 
-.heats {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+.race[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.raceDetail {
+  padding: 0 0 0.75rem;
 }
 
 .heat {
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 4.4rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.6rem 0.85rem;
+  min-height: 44px;
+  padding-right: 0.25rem;
   font-size: 0.9rem;
 }
 
 .heat + .heat {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .heatRound {
+  font-size: 0.8rem;
   color: var(--fg-muted);
 }
 
 .redemption {
   display: block;
   font-size: 0.7rem;
-  color: var(--fg-muted);
 }
 
 .opponents {
   overflow-wrap: anywhere;
 }
 
-.opponents a {
-  color: var(--fg);
+/* Padding makes a 44px target without growing the row. */
+.rowLink {
+  display: inline-block;
+  padding-block: 11px;
   font-weight: 700;
+  color: var(--fg);
   text-decoration: none;
 }
 
 .won {
   font-weight: 800;
-  color: var(--rider-ink);
 }
 
 .lost {
+  color: var(--fg-muted);
+}
+
+.eventLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--rider-ink);
+  text-decoration: none;
+}
+
+/* Seasons and head to head */
+
+.table {
+  margin: 0;
+}
+
+.tableRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tableRow dt {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tableRow dd {
+  flex: none;
+  margin: 0;
+  font-family: 'Antique Olive Nord', var(--font-mono);
+  font-size: 1.35rem;
+  font-style: italic;
+}
+
+.tableNote {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+.unit {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-style: normal;
   color: var(--fg-muted);
 }
 
@@ -385,38 +625,48 @@
   border: 0;
 }
 
+/* Next to "Edit profile", Share is just its icon on phones. */
+@media (max-width: 479px) {
+  .button + .share .shareLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+
 @media (min-width: 640px) {
   .page {
-    padding: 2.5rem 1.5rem 5rem;
+    --gutter: 1.5rem;
   }
 
-  .hero {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    justify-items: start;
-    gap: 2rem;
-    padding: 2.5rem 1.75rem 2rem;
-    text-align: left;
+  .stat,
+  .primary {
+    flex: 1 1 0;
+    padding: 1rem 1.1rem;
   }
 
-  .identity {
-    align-items: flex-start;
+  .statValue,
+  .primary .statValue {
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    line-height: 1.15;
   }
 
-  .style {
-    justify-content: flex-start;
+  .raceSummary,
+  .heat {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto 20px;
+    gap: 1.1rem;
   }
 
-  .bio {
-    margin-inline: 1.75rem;
-    font-size: 1.05rem;
+  .heat {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
   }
+}
 
-  .fact {
-    padding-inline: 1.75rem;
-  }
-
-  .section {
-    padding: 2rem 1.75rem;
+@media (min-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 3.5rem;
   }
 }

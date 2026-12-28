@@ -10,11 +10,24 @@
   transition: border-color 0.2s ease;
 }
 
+/* Bleeds to the card's edges, with the avatar overlapping it like on the profile. */
+.cover {
+  --cover-height: 140px;
+  margin: -1.25rem -1.25rem 0;
+}
+
 .identity {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.75rem;
   min-width: 0;
+  margin-top: calc(-64px - 1rem);
+}
+
+.avatar {
+  z-index: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #000;
 }
 
 .names {
@@ -94,23 +107,6 @@
   text-transform: uppercase;
   color: var(--fg-subtle);
   overflow-wrap: anywhere;
-}
-
-.bike {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 1rem;
-  border-top: 1px dashed var(--border);
-}
-
-.bikePhoto {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
 }
 
 @media (prefers-reduced-motion: reduce) {

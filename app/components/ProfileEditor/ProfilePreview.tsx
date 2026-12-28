@@ -1,4 +1,5 @@
 import { getRacingStyle } from '../../lib/profile'
+import RiderCover, { initials } from '../RiderProfile/RiderCover'
 import RiderAvatar from './RiderAvatar'
 import { riderColorVars } from './riderColor'
 import s from './ProfilePreview.module.css'
@@ -25,16 +26,22 @@ export default function ProfilePreview({ data }: { data: ProfilePreviewData }) {
   const bikeName = data.bike_name.trim()
   const hometown = data.hometown.trim()
   const style = getRacingStyle(data.racing_style)
-  const hasBike = Boolean(data.bikeUrl || bikeName)
 
   return (
     <div className={s.card} style={riderColorVars(data.color)}>
+      <RiderCover
+        src={data.bikeUrl}
+        alt={bikeName ? `Bike: ${bikeName}` : 'Bike photo'}
+        mark={initials(name || data.username) || 'RK'}
+        className={s.cover}
+      />
       <div className={s.identity}>
         <RiderAvatar
           src={data.avatarUrl}
           emoji={data.emoji || null}
           name={name || data.username || 'Rider'}
           size="lg"
+          className={s.avatar}
         />
         <div className={s.names}>
           <p className={name ? s.name : `${s.name} ${s.placeholder}`}>{name || 'Your name'}</p>
@@ -51,22 +58,11 @@ export default function ProfilePreview({ data }: { data: ProfilePreviewData }) {
         </p>
       )}
 
-      {(bio || hometown) && (
+      {(bio || hometown || bikeName) && (
         <div className={s.about}>
           {bio && <p className={s.bio}>{bio}</p>}
           {hometown && <p className={s.meta}>Hometown · {hometown}</p>}
-        </div>
-      )}
-
-      {hasBike && (
-        <div className={s.bike}>
-          {data.bikeUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- already resized on upload
-            <img className={s.bikePhoto} src={data.bikeUrl} alt={bikeName ? `Bike: ${bikeName}` : 'Bike photo'} />
-          )}
-          {bikeName && (
-            <p className={s.meta}>{bikeName}</p>
-          )}
+          {bikeName && <p className={s.meta}>Bike · {bikeName}</p>}
         </div>
       )}
     </div>

@@ -222,6 +222,8 @@ export interface RaceResult {
   series: string | null
   /** Finishing place, or how far they got. Null when the event had no final. */
   result: string | null
+  /** Finished in the top three. */
+  podium: boolean
   heats: RaceHeat[]
 }
 
@@ -234,7 +236,7 @@ export interface PlayerRecord extends PlayerSummary {
   races: RaceResult[]
 }
 
-interface RawRace extends Omit<RaceResult, 'result' | 'heats'> {
+interface RawRace extends Omit<RaceResult, 'result' | 'podium' | 'heats'> {
   levels: (number | null)[] | null
   heats:
     | {
@@ -257,8 +259,11 @@ function toRaceResult({ levels, heats, ...race }: RawRace, playerId: string): Ra
   const last = sorted.at(-1)
 
   let result: string | null = null
+  let podium = false
   if (hasFinal && last?.level === lastLevel) {
     const riders = last.players?.length ?? 0
+    // Everyone in a final of three made the podium, even if second place wasn't recorded.
+    podium = riders <= 3 || last.winner === playerId || last.second === playerId
     if (last.winner === playerId) result = '1st'
     else if (last.second === playerId || riders === 2) result = '2nd'
     else if (last.second && riders === 3) result = '3rd'
@@ -270,6 +275,7 @@ function toRaceResult({ levels, heats, ...race }: RawRace, playerId: string): Ra
   return {
     ...race,
     result,
+    podium,
     heats: sorted.map((heat) => ({
       label: hasFinal && heat.level === lastLevel ? 'Final' : `Round ${heat.level ?? '?'}`,
       redemption: Boolean(heat.redemption),
