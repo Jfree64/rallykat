@@ -7,7 +7,7 @@ export default function RiderNotFound() {
     <main className={s.page}>
       <div className={s.card}>
         <h1 className={s.title}>Profile not found</h1>
-        <p className={s.text}>Check the username and try again.</p>
+        <p className={s.text}>Check the link and try again.</p>
         <div className={s.actions}>
           <Link className={f.buttonPrimary} href="/players">
             Browse players

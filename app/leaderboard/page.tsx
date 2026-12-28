@@ -76,7 +76,7 @@ interface Player {
   handle: string
   mwScore: number
   nickname: string
-  slug: string
+  slug: string | null
   color?: string
 }
 
@@ -152,7 +152,7 @@ export default function Leaderboard() {
           const glow = complementaryColor(carColor)
           const podiumClass = rank === 1 ? s.gold : rank === 3 ? s.bronze : s.metal
           return (
-            <Link href={`/players/${player.slug}`} key={player._id} className={s.playerItem}>
+            <Link href={`/players/${player.slug ?? player._id}`} key={player._id} className={s.playerItem}>
               <span className={`${s.rank} ${podiumClass}`}>{rank}{getRankSuffix(rank)}</span>
               <span className={`${s.player} ${podiumClass}`}>{player.nickname}</span>
               <span className={`${s.score} ${podiumClass}`}>{player.mwScore}</span>

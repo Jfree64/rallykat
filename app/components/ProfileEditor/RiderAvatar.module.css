@@ -6,6 +6,10 @@
   height: var(--size);
 }
 
+.xs {
+  --size: 44px;
+}
+
 .sm {
   --size: 56px;
 }

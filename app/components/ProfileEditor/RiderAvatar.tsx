@@ -4,7 +4,9 @@ type Props = {
   src: string | null
   emoji: string | null
   name: string
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  /** Defer loading the photo until it's near the viewport (for long lists). */
+  lazy?: boolean
   className?: string
 }
 
@@ -19,7 +21,7 @@ function firstGrapheme(value: string): string {
 
 // Avatar with a ring in the inherited --rider-color, plus an emoji badge.
 // Falls back to the emoji (or the name's first letter) when there's no photo.
-export default function RiderAvatar({ src, emoji, name, size = 'md', className }: Props) {
+export default function RiderAvatar({ src, emoji, name, size = 'md', lazy, className }: Props) {
   const initial = firstGrapheme(name.replace(/^@/, '').trim()).toUpperCase() || '?'
 
   return (
@@ -27,7 +29,12 @@ export default function RiderAvatar({ src, emoji, name, size = 'md', className }
       <div className={s.frame}>
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element -- already resized on upload
-          <img className={s.photo} src={src} alt={`${name}’s profile photo`} />
+          <img
+            className={s.photo}
+            src={src}
+            alt={`${name}’s profile photo`}
+            loading={lazy ? 'lazy' : undefined}
+          />
         ) : (
           <span className={emoji ? s.fallbackEmoji : s.fallbackInitial} aria-hidden="true">
             {emoji || initial}

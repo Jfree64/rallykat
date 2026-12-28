@@ -181,7 +181,7 @@ For Google, set the OAuth app's audience to **External** and publish it. While i
 
 ### 7. Link an account to a Sanity player
 
-Riders who have raced already have a `player` document in Sanity. To connect their account to it (so their profile can show their race history):
+Riders who have raced already have a `player` document in Sanity. Until it's connected to their account, they appear twice on `/players`. Connecting them merges the two entries and adds their scores and race history to their profile:
 
 1. In the Studio, open the player and copy its document ID (the `_id`, from the document's **Inspect** menu or the end of the URL).
 2. In Supabase, open **Table Editor → profiles**, find the rider by `username` and paste the ID into `player_id`.
@@ -224,8 +224,8 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | ------------------------- | ------------------------------------------------------------------------------------ |
 | `/`                       | Homepage: background video, next event and countdown, events by series             |
 | `/events/[event]`         | Event: bracket and course map                                                        |
-| `/players`                | All players                                                                          |
-| `/players/[player]`       | A player's page                                                                      |
+| `/players`                | Everyone: Sanity players, plus accounts that have picked a username                  |
+| `/players/[player]`       | A player's results. Redirects to `/u/[username]` if they have a linked account.      |
 | `/leaderboard`            | Season leaderboard                                                                   |
 | `/map`                    | Every course on one map                                                              |
 | `/about`                  | About RallyKat and local chapters                                                    |
@@ -238,7 +238,7 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/auth/signout`           | Sign out (POST only)                                                                 |
 | `/auth/error`             | Explains failed or expired auth links                                                |
 | `/account`                | Edit your profile. Signed-in only. The first visit asks for a username and name.     |
-| `/u/[username]`           | A rider's public profile                                                             |
+| `/u/[username]`           | A rider's public profile, with their results if linked to a player                   |
 | `/api/players`            | JSON: all players                                                                    |
 | `/api/gpx-files`          | JSON: event course maps                                                              |
 
@@ -251,10 +251,11 @@ app/
   (events)/          homepage
   account/           profile editor
   auth/              auth route handlers and server actions
-  components/        Nav, HeroVideo, ProfileEditor, Auth, Form, Bracket, …
+  components/        Nav, HeroVideo, ProfileEditor, RiderProfile, Auth, Form, Bracket, …
   lib/
     sanity.ts        Sanity client and GROQ queries
     profile.ts       profile types, validation, racing styles
+    riders.ts        merges Sanity players and accounts for /players
     supabase/        browser / server / public clients and middleware helper
   u/[username]/      public profiles
 cms/                 Sanity Studio (schemas in cms/schemaTypes)

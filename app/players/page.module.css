@@ -1,86 +1,114 @@
-/* Layout */
-.playersPage {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-}
-
-.playersFilter {
-  margin-top: 4px;
-}
-
-.playersHeader {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 8px;
-  font-weight: 600;
-  padding: 8px 0;
-  border-bottom: 1px solid #6c6c6c;
-}
-
-.playersList {
-  display: flex;
-  flex-direction: column;
-}
-
-.playerItem {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 8px;
-  padding: 10px 0;
-  border-bottom: 1px solid #282828;
-  text-decoration: none;
-  color: white;
-}
-
-.playerItem:hover {
-  cursor: pointer;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 1);
-}
-
-.player {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.score {
-  color: #666;
-}
-
-/* Search */
-.searchBar {
-  position: relative;
-  max-width: 520px;
-}
-
-.searchInput {
+.page {
   width: 100%;
-  padding: 10px 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+.title {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.9rem, 7vw, 3rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.05;
+  text-transform: uppercase;
+  text-shadow: var(--glow);
+}
+
+.search {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7rem 1rem;
   font: inherit;
-  font-size: 1rem;
+  font-size: 1rem; /* Below 16px, iOS zooms in on focus. */
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  outline: none;
+  border-radius: var(--radius);
 }
 
-.searchInput::placeholder {
-  color: var(--fg-subtle);
+.search::placeholder {
+  color: var(--fg-muted);
 }
 
-.searchInput:focus {
-  border-color: var(--accent);
+.search:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.empty {
+  margin: 1.5rem 0;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.empty:empty {
+  margin: 0 0 0.75rem;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 0.5rem;
+  color: var(--fg);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.row:hover {
   background: var(--surface-raised);
 }
 
-.instagram a {
-  color: #777;
-  text-decoration: none;
+.row:focus-visible {
+  outline-offset: -2px;
 }
 
-.instagram a:hover {
-  text-shadow: 0 0 10px #777;
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.nickname {
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--rider-ink);
+  overflow-wrap: anywhere;
+}
+
+.handle {
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+/* On phones the handle sits under the name. */
+@media (max-width: 539px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .row > :first-child {
+    grid-row: 1 / span 2;
+  }
+
+  .handle {
+    grid-column: 2;
+  }
 }

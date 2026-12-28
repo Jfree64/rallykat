@@ -13,6 +13,13 @@ export function normalizeHexColor(value: string | null | undefined): string | nu
   return `#${hex.length === 3 ? hex.replace(/./g, (c) => c + c) : hex}`
 }
 
+// Color names used on older Sanity players; accounts always store hex.
+const NAMED_COLORS: Record<string, string> = {
+  black: '#000000', blue: '#0000ff', gray: '#808080', green: '#008000', grey: '#808080',
+  magenta: '#ff00ff', orange: '#ffa500', pink: '#ffc0cb', purple: '#800080', red: '#ff0000',
+  white: '#ffffff', yellow: '#ffff00',
+}
+
 function toRgb(hex: string): RGB {
   const n = parseInt(hex.slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
@@ -50,7 +57,8 @@ function liftForBlack(rgb: RGB, ratio: number): RGB {
  * --rider-on (text drawn on top of --rider-color).
  */
 export function riderColorVars(color: string | null | undefined): CSSProperties {
-  const rgb = toRgb(normalizeHexColor(color) ?? DEFAULT_PROFILE_COLOR)
+  const named = NAMED_COLORS[color?.trim().toLowerCase() ?? '']
+  const rgb = toRgb(named ?? normalizeHexColor(color) ?? DEFAULT_PROFILE_COLOR)
   const ring = liftForBlack(rgb, 3)
   return {
     '--rider-color': toHex(ring),

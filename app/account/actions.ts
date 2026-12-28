@@ -135,6 +135,9 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
   const oldUsername = current?.username ?? null
   if (profile.username) revalidatePath(`/u/${profile.username}`)
   if (oldUsername && oldUsername !== profile.username) revalidatePath(`/u/${oldUsername}`)
+  // The list shows profile details, and player pages redirect to a linked account's username.
+  revalidatePath('/players')
+  if (oldUsername !== profile.username) revalidatePath('/players/[player]', 'page')
   revalidatePath('/account')
 
   const firstTime = !oldUsername
