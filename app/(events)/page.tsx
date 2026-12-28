@@ -1,185 +1,127 @@
-'use client'
-
-import React, { useState, useEffect } from 'react'
-import { getEvents, SanityEvent } from '../lib/sanity'
+import Link from 'next/link'
+import HeroVideo from '../components/HeroVideo'
+import { getEvents, getSiteSettings, isBuildPhase } from '../lib/sanity'
+import Countdown from './Countdown'
+import Hero from './Hero'
+import RaceName from './RaceName'
+import SeriesGroup from './SeriesGroup'
+import {
+  COUNTDOWN_PLACEHOLDER,
+  LIVE_WINDOW_MS,
+  formatCountdown,
+  groupBySeries,
+  isPast,
+  type Race,
+} from './races'
 import s from './page.module.css'
 
-const formatDate = (date: Date) => {
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  const dayOfWeek = days[date.getDay()]
-  const month = months[date.getMonth()]
-  const day = date.getDate().toString().padStart(2, '0')
+export const revalidate = 60
 
-  return `${dayOfWeek} ${month} ${day}`
-}
+const DEFAULT_EVENT_INFO =
+  '@ WILLOUGHBY PLAYGROUND. REG BEGINS AT 8 PM. RACING AT 9 PM. 4-16 PLAYERS. AGES 4+.'
 
-const calculateTimeLeft = (targetDate: Date) => {
-  const now = new Date()
-  const diff = targetDate.getTime() - now.getTime()
-
-  if (diff <= 0) {
-    return '00:00:00:00'
-  }
-
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
-  const seconds = Math.floor((diff % (1000 * 60)) / 1000)
-
-  return `${days.toString().padStart(2, '0')}:${hours
-    .toString()
-    .padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds
-      .toString().padStart(2, '0')
-      .toUpperCase()
-    }`
-}
-
-// Check if event is more than a week away
-const isMoreThanWeekAway = (eventDate: Date) => {
-  const now = new Date()
-  const diff = eventDate.getTime() - now.getTime()
-  const daysDiff = diff / (1000 * 60 * 60 * 24)
-  return daysDiff > 7
-}
-
-// Mask event name with asterisks if more than a week away
-const maskEventName = (name: string, eventDate: Date) => {
-  if (isMoreThanWeekAway(eventDate)) {
-    return name.replace(/[a-zA-Z0-9]/g, '*')
-  }
-  return name
-}
-
-// Group events by series and order by start date
-const groupEventsBySeries = (events: SanityEvent[]) => {
-  const grouped: Record<string, { events: SanityEvent[], startDate: string }> = {}
-
-  events.forEach(event => {
-    const seriesName = event.series?.name || 'Other Events'
-    const startDate = event.series?.startDate || '9999-12-31' // Put "Other Events" at the end
-
-    if (!grouped[seriesName]) {
-      grouped[seriesName] = { events: [], startDate }
-    }
-    grouped[seriesName].events.push(event)
-  })
-
-  // Convert to array and sort by start date (most recent first)
-  return Object.entries(grouped)
-    .sort(([, a], [, b]) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime())
-    .map(([seriesName, { events }]) => ({ seriesName, events }))
-}
-
-// Check if a series is past (all events have ended)
-const isSeriesPast = (events: SanityEvent[]) => {
-  const now = new Date()
-  return events.every(event => {
-    const eventDate = new Date(event.date + 'T20:00:00-05:00')
-    return eventDate.getTime() < now.getTime()
-  })
-}
-
-export default function Home() {
-  const [events, setEvents] = useState<SanityEvent[]>([])
-  const [timeLefts, setTimeLefts] = useState<Record<string, string>>({})
-  const [loading, setLoading] = useState(true)
-  const [collapsedSeries, setCollapsedSeries] = useState<Set<string>>(new Set())
-
-  useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const fetchedEvents = await getEvents()
-        setEvents(fetchedEvents)
-
-        // Initialize past series as collapsed
-        const groupedEvents = groupEventsBySeries(fetchedEvents)
-        const pastSeries = new Set<string>()
-
-        groupedEvents.forEach(({ seriesName, events }) => {
-          if (isSeriesPast(events)) {
-            pastSeries.add(seriesName)
-          }
-        })
-
-        setCollapsedSeries(pastSeries)
-      } catch (error) {
-        console.error('Error fetching events:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchEvents()
-  }, [])
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const newTimeLefts: Record<string, string> = {}
-      events.forEach(event => {
-        // Convert Sanity date string to Date object and adjust for EST timezone
-        const eventDate = new Date(event.date + 'T20:00:00-05:00')
-        newTimeLefts[event.name] = calculateTimeLeft(eventDate)
-      })
-      setTimeLefts(newTimeLefts)
-    }, 1000)
-
-    return () => clearInterval(timer)
-  }, [events])
-
-  const toggleSeries = (seriesName: string) => {
-    const newCollapsed = new Set(collapsedSeries)
-    if (newCollapsed.has(seriesName)) {
-      newCollapsed.delete(seriesName)
-    } else {
-      newCollapsed.add(seriesName)
-    }
-    setCollapsedSeries(newCollapsed)
-  }
-
-  if (loading) {
-    return <div className={s.home}>Loading events...</div>
-  }
-
-  const groupedEvents = groupEventsBySeries(events)
+function RaceRow({ race, now }: { race: Race; now: number }) {
+  const past = isPast(race, now)
+  const content = (
+    <>
+      <span className={s.raceName}>
+        <RaceName race={race} />
+      </span>
+      <span className={s.raceDate}>
+        {race.dateTime ? <time dateTime={race.dateTime}>{race.dateLabel}</time> : race.dateLabel}
+      </span>
+      <span className={s.raceTime}>
+        {race.startsAt === null ? (
+          COUNTDOWN_PLACEHOLDER
+        ) : past ? (
+          formatCountdown(0)
+        ) : (
+          <Countdown target={race.startsAt} />
+        )}
+      </span>
+    </>
+  )
+  const className = past ? `${s.race} ${s.racePast}` : s.race
 
   return (
-    <div className={s.home}>
-      {groupedEvents.map(({ seriesName, events }) => {
-        const isCollapsed = collapsedSeries.has(seriesName)
+    <li>
+      {race.href ? (
+        // No prefetch: dozens of rows shouldn't compete with the hero for bandwidth.
+        <Link href={race.href} prefetch={false} className={className}>
+          {content}
+        </Link>
+      ) : (
+        <div className={className}>{content}</div>
+      )}
+    </li>
+  )
+}
 
-        return (
-          <div className={s.series} key={seriesName}>
-            <h2
-              className={s.seriesHeader}
-              onClick={() => toggleSeries(seriesName)}
-            >
-              <span className={s.arrow}>{isCollapsed ? '▶' : '▼'}</span>
-              {seriesName}
+export default async function Home() {
+  const [events, settings] = await Promise.all([
+    getEvents().catch((error) => {
+      if (!isBuildPhase()) throw error
+      console.error('Error fetching events:', error)
+      return null
+    }),
+    getSiteSettings(),
+  ])
+
+  // Time-dependent decisions (masking, collapse state) use the render time; client
+  // islands switch to the live clock after hydration.
+  const now = Date.now()
+  const groups = groupBySeries(events ?? [], now)
+  const upcoming = groups
+    .flatMap((group) => group.races)
+    .filter((race) => race.startsAt !== null && race.startsAt + LIVE_WINDOW_MS > now)
+    .sort((a, b) => a.startsAt! - b.startsAt!)
+
+  return (
+    <>
+      <HeroVideo
+        video={settings?.heroVideo}
+        poster={settings?.heroPoster}
+        effect={settings?.screenEffect}
+        intensity={settings?.effectIntensity}
+        dim={settings?.videoDim}
+      />
+
+      <main className={s.home}>
+        <Hero
+          headline={settings?.heroHeadline?.trim() || null}
+          info={settings?.eventInfo?.trim() || DEFAULT_EVENT_INFO}
+          races={upcoming}
+          renderedAt={now}
+        />
+
+        <section id="events" className={s.events} aria-labelledby="events-title">
+          <div className={s.panel}>
+            <h2 id="events-title" className={s.srOnly}>
+              Events
             </h2>
-            {!isCollapsed && (
-              <div className={s.seriesEvents}>
-                {events.map((event) => {
-                  const eventDate = new Date(event.date + 'T20:00:00-05:00')
-                  const maskedName = maskEventName(event.name, eventDate)
-                  const displayName = `${event.emoji} ${maskedName}`
 
-                  return (
-                    <a href={`/events/${event.slug.current}`} key={event._id} className={s.raceItem}>
-                      <div>{displayName}</div>
-                      <div>{formatDate(eventDate)}</div>
-                      <div>{timeLefts[event.name] || '00:00:00:00'}</div>
-                    </a>
-                  )
-                })}
-              </div>
+            {events === null ? (
+              <p className={s.notice}>Unable to load events. Try again later.</p>
+            ) : groups.length === 0 ? (
+              <p className={s.notice}>No events yet.</p>
+            ) : (
+              groups.map((group) => (
+                <SeriesGroup
+                  key={group.key}
+                  name={group.name}
+                  defaultCollapsed={group.races.every((race) => isPast(race, now))}
+                >
+                  <ul className={s.races} role="list">
+                    {group.races.map((race) => (
+                      <RaceRow key={race.id} race={race} now={now} />
+                    ))}
+                  </ul>
+                </SeriesGroup>
+              ))
             )}
           </div>
-        )
-      })}
-      <p>
-        @ WILLOUGHBY PLAYGROUND. REG BEGINS AT 8 PM. RACING AT 9 PM. 4-16 PLAYERS. AGES 4+.
-      </p>
-    </div>
+        </section>
+      </main>
+    </>
   )
-} 
+}

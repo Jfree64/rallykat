@@ -1,0 +1,120 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  overflow: hidden;
+  background: #080808;
+  border: 1px solid color-mix(in srgb, var(--rider-color) 70%, transparent);
+  border-radius: var(--radius-lg);
+  transition: border-color 0.2s ease;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.names p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: 1.35rem;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-shadow: var(--glow);
+}
+
+.nickname {
+  font-style: italic;
+  color: var(--rider-ink);
+}
+
+.handle {
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+}
+
+.placeholder {
+  color: var(--fg-subtle);
+  text-shadow: none;
+}
+
+.chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--rider-color);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--rider-color) 14%, transparent);
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bio {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.bike {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--border);
+}
+
+.bikePhoto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

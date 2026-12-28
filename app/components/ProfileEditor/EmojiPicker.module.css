@@ -1,0 +1,94 @@
+fieldset.picker {
+  gap: 0.75rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.35rem;
+}
+
+.option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+/* Visually hidden but still focusable/clickable over the whole tile. */
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 44px;
+  font-size: 1.4rem;
+  line-height: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.none {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+.option:hover .face {
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
+}
+
+.radio:checked + .face {
+  background: color-mix(in srgb, var(--rider-color, var(--accent)) 22%, transparent);
+  border-color: var(--rider-color, var(--accent));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--rider-color, var(--accent)) 45%, transparent);
+  transform: scale(1.06);
+}
+
+.radio:checked + .none {
+  color: var(--fg);
+}
+
+.radio:focus-visible + .face {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.customRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.customRow .customInput {
+  max-width: 8rem;
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: none;
+  }
+
+  .radio:checked + .face {
+    transform: none;
+  }
+}
+
+.legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+}

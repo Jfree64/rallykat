@@ -183,3 +183,84 @@ export async function getPlayers(): Promise<SanityPlayerRef[]> {
   } | order(efScore desc)`
   return await client.fetch(query)
 }
+
+// `next build` sets NEXT_PHASE. Fetch errors are swallowed only then, so a Sanity outage can't
+// fail a deploy; at runtime they're rethrown so ISR keeps the last good page instead of caching
+// a fallback.
+export const isBuildPhase = () => process.env.NEXT_PHASE === 'phase-production-build'
+
+export type ScreenEffect = 'crt' | 'vhs' | 'lcd' | 'none'
+
+export interface SiteSettings {
+  heroVideo: { url: string; mimeType: string | null; size: number | null } | null
+  heroPoster: { url: string; lqip: string | null } | null
+  screenEffect: ScreenEffect | null
+  /** 0–100 */
+  effectIntensity: number | null
+  /** 0–90, percent black laid over the video for legibility */
+  videoDim: number | null
+  heroHeadline: string | null
+  eventInfo: string | null
+}
+
+// Singleton document edited under "Site Settings" in the studio.
+export async function getSiteSettings(): Promise<SiteSettings | null> {
+  const query = `*[_type == "siteSettings" && _id == "siteSettings"][0]{
+    "heroVideo": heroVideo.asset->{ url, mimeType, size },
+    "heroPoster": heroPoster.asset->{ url, "lqip": metadata.lqip },
+    screenEffect,
+    effectIntensity,
+    videoDim,
+    heroHeadline,
+    eventInfo
+  }`
+  try {
+    return await client.fetch(query, {}, { next: { revalidate: 60, tags: ['siteSettings'] } })
+  } catch (error) {
+    if (!isBuildPhase()) throw error
+    console.error('Error fetching site settings:', error)
+    return null
+  }
+}
+
+export interface SanityPlayerStats {
+  _id: string
+  name: string
+  nickname: string | null
+  emoji: string | null
+  handle: string | null
+  slug: string | null
+  mwScore: number | null
+  wins: number
+  losses: number
+  appearances: number
+}
+
+// Heats are embedded in events (not documents), so aggregate them here.
+export async function getPlayerStats(_id: string): Promise<SanityPlayerStats | null> {
+  const query = `*[_type == "player" && _id == $id][0]{
+    _id,
+    name,
+    nickname,
+    emoji,
+    handle,
+    "slug": slug.current,
+    mwScore,
+    "heats": *[_type == "event" && references($id)].heats[][$id in players[]._ref]{
+      "won": winner._ref == $id,
+      "decided": defined(winner)
+    }
+  }`
+  const result = await client.fetch(query, { id: _id }, { next: { revalidate: 300 } })
+  if (!result) return null
+  const { heats = [], ...player } = result as Omit<SanityPlayerStats, 'wins' | 'losses' | 'appearances'> & {
+    heats: { won: boolean; decided: boolean }[] | null
+  }
+  const list = heats ?? []
+  return {
+    ...player,
+    appearances: list.length,
+    wins: list.filter((h) => h.won).length,
+    losses: list.filter((h) => h.decided && !h.won).length,
+  }
+}
