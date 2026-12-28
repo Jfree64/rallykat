@@ -1,0 +1,46 @@
+.inputWrap {
+  position: relative;
+}
+
+.at {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  transform: translateY(-50%);
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+
+.inputWrap .input {
+  padding-left: 1.9rem;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--fg-subtle);
+}
+
+/* Keep the live region in the a11y tree, but out of the layout when empty. */
+.status:empty {
+  position: absolute;
+}
+
+.icon {
+  font-weight: 900;
+}
+
+.available,
+.yours {
+  color: var(--success);
+}
+
+.taken,
+.invalid,
+.reserved {
+  color: var(--danger);
+}

@@ -58,13 +58,22 @@
 .searchInput {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #ddd;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   outline: none;
 }
 
+.searchInput::placeholder {
+  color: var(--fg-subtle);
+}
+
 .searchInput:focus {
-  border-color: #bbb;
+  border-color: var(--accent);
+  background: var(--surface-raised);
 }
 
 .instagram a {

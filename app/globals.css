@@ -1,7 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,200..900;1,200..900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Fenix&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap');
-@import url("https://use.typekit.net/gbp5ryj.css");
+/* Source Code Pro and Fenix are self-hosted via next/font (see app/layout.tsx). */
 
 @font-face {
   font-family: 'Antique Olive Nord';
@@ -20,18 +17,103 @@
 
 
 :root {
-  font-family: Source Code Pro, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  /* Design tokens — use these instead of hard-coded values in new code. */
+  /* --font-source-code-pro / --font-fenix-family are set on <html> by next/font. */
+  --font-mono: var(--font-source-code-pro, 'Source Code Pro'), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-fenix: var(--font-fenix-family, 'Fenix'), Georgia, serif;
+  --bg: #000;
+  --fg: #fff;
+  --fg-muted: rgba(255, 255, 255, 0.68);
+  --fg-subtle: rgba(255, 255, 255, 0.45);
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-raised: rgba(255, 255, 255, 0.08);
+  --surface-glass: rgba(0, 0, 0, 0.45);
+  --border: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.4);
+  --accent: #ea36af;
+  --accent-hot: #f26522;
+  --brand-gradient: linear-gradient(135deg, #ed1c24 0%, #f7901e 100%);
+  --success: #75fa69;
+  --danger: #ff5a5f;
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --glow: 0 0 10px rgba(255, 255, 255, 0.5);
+  --glow-strong: 0 0 15px rgba(255, 255, 255, 0.7);
+  --nav-height: 76px;
+  /* Top padding on .app that clears the fixed nav. */
+  --app-offset: 68px;
+
+  font-family: var(--font-mono), system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
+  color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
+  margin: 0;
   background-color: #000;
   color: #fff;
+}
+
+::selection {
+  background-color: var(--accent);
+  color: #fff;
+}
+
+/* Zero specificity so any component style can override it. */
+:where(a, button, summary, [role='button'], [tabindex]:not([tabindex='-1'])):where(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:where(img) {
+  max-width: 100%;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 1000;
+  padding: 0.75rem 1.25rem;
+  color: #000;
+  background: #fff;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  text-decoration: none;
+  text-transform: uppercase;
+  transform: translate(-50%, calc(-100% - 1rem));
+}
+
+.skip-link:focus {
+  transform: translate(-50%, 0);
+}
+
+.skip-target {
+  scroll-margin-top: var(--nav-height);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 
@@ -40,7 +122,7 @@ body {
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding-top: 60px;
+  padding-top: var(--app-offset);
 }
 
 .map-container {

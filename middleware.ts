@@ -1,0 +1,38 @@
+import { NextResponse, type NextRequest } from 'next/server'
+import { updateSession } from './app/lib/supabase/middleware'
+
+// Same as USERNAME_PATTERN in app/lib/profile.ts (not imported, to keep zod
+// out of the middleware bundle).
+const USERNAME = /^[a-z0-9_]{3,24}$/
+
+// Public profiles are ISR-cached per username, so turn junk away before it
+// gets a cache entry. Never touches Supabase.
+function checkProfilePath(request: NextRequest) {
+  const raw = request.nextUrl.pathname.slice('/u/'.length)
+  let username: string
+  try {
+    username = decodeURIComponent(raw).trim().replace(/^@/, '').toLowerCase()
+  } catch {
+    return new NextResponse(null, { status: 404 })
+  }
+  if (!USERNAME.test(username)) return new NextResponse(null, { status: 404 })
+  if (username !== raw) {
+    const url = request.nextUrl.clone()
+    url.pathname = `/u/${username}`
+    return NextResponse.redirect(url, 308)
+  }
+  return NextResponse.next()
+}
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  if (pathname === '/u' || pathname.startsWith('/u/')) return checkProfilePath(request)
+  return updateSession(request)
+}
+
+// Only run on routes that read the session server-side, plus /u/* (no
+// Supabase there), so public pages stay static and never wait on Supabase.
+// The browser client refreshes tokens on its own everywhere else.
+export const config = {
+  matcher: ['/account/:path*', '/login', '/signup', '/forgot-password', '/auth/:path*', '/u/:path*'],
+}

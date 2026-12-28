@@ -1,0 +1,237 @@
+.page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+/* Header */
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.heading {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.9rem, 7vw, 3rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.05;
+  text-transform: uppercase;
+  text-shadow: var(--glow);
+  text-wrap: balance;
+}
+
+.subtitle {
+  margin: 0.6rem 0 0;
+  max-width: 52ch;
+  color: var(--fg-muted);
+  font-size: 0.95rem;
+  text-wrap: pretty;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.accountMeta {
+  margin: 0;
+  min-width: 0;
+}
+
+.accountMeta dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+.accountMeta dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.accountActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.accountActions form {
+  display: contents;
+}
+
+.notice {
+  margin-bottom: 1.5rem;
+}
+
+/* Editor: preview + form */
+
+.editor {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.previewCol {
+  min-width: 0;
+}
+
+.previewSticky {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.previewLabel {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+form.form {
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+/* The shared hint/error primitives are often <p>s. */
+.form :where(p) {
+  margin: 0;
+}
+
+.form .section {
+  padding: 1.25rem;
+  background: var(--surface-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* A floated legend becomes a normal flex item, so it sits inside the card
+   (not on its border) and the fieldset's gap applies below it. */
+.form .section > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.section > .sectionTitle {
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-style: italic;
+  color: var(--fg);
+}
+
+.counter {
+  align-self: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter.counterWarn {
+  color: var(--accent-hot);
+}
+
+.banners {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  outline: none;
+}
+
+.banners:empty {
+  display: none;
+}
+
+/* Save bar sticks to the bottom of the screen while editing. */
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 -1rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.72);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.saveStatus {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--fg-muted);
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: 2rem 1.5rem 5rem;
+  }
+
+  .header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .account {
+    flex: none;
+    max-width: 420px;
+  }
+
+  .form .section {
+    padding: 1.5rem;
+  }
+
+  .saveBar {
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 0.6rem 0.6rem 0.6rem 1.25rem;
+    bottom: 1rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: 2.5rem;
+  }
+
+  .previewCol {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+  }
+
+  .previewSticky {
+    position: sticky;
+    top: calc(var(--nav-height) + 1rem);
+  }
+
+  .form {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}

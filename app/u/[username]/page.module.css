@@ -1,0 +1,309 @@
+/* Public rider card. --rider-color / --rider-ink / --rider-on come from
+   riderColorVars() and are always legible on black. */
+
+.page {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 1.5rem 1rem 4rem;
+}
+
+.card {
+  width: 100%;
+  max-width: 760px;
+  overflow: hidden;
+  background: #080808;
+  border: 1px solid var(--rider-color);
+  border-radius: var(--radius-lg);
+}
+
+/* Identity */
+
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 2rem 1.25rem 1.5rem;
+  text-align: center;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.identity p {
+  margin: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 3.4rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-shadow: var(--glow-strong);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.nickname {
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--rider-ink);
+  overflow-wrap: anywhere;
+}
+
+.handle {
+  color: var(--fg-muted);
+  letter-spacing: 0.04em;
+}
+
+.style {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.identity .style {
+  margin-top: 0.6rem;
+}
+
+.styleChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--rider-color) 16%, transparent);
+  border: 1px solid var(--rider-color);
+  border-radius: var(--radius-pill);
+}
+
+/* Bio + facts */
+
+.bio {
+  margin: 0 1.25rem 1.5rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* Items grow to fill each row; the shadow draws hairlines between them and
+   the container clips the ones on the outer edges. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  overflow: hidden;
+  border-block: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.fact {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 0.85rem 1.25rem;
+  box-shadow: -1px -1px 0 var(--border);
+}
+
+.fact dt,
+.stat dt {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+.fact dd {
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.factLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -0.6rem 0;
+  color: var(--rider-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.factLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.factLink:focus-visible,
+.recordLink:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Sections */
+
+.section {
+  padding: 1.5rem 1.25rem;
+}
+
+.section + .section {
+  border-top: 1px dashed var(--border);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.bike {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.bikePhoto {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: cover;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.bikeName {
+  font-size: 1.2rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* Race record */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.stat {
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.stat dd {
+  margin: 0.15rem 0 0;
+  font-family: 'Antique Olive Nord', var(--font-mono);
+  font-size: 2rem;
+  font-style: italic;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.statScore {
+  border-color: var(--rider-color);
+  background: color-mix(in srgb, var(--rider-color) 10%, transparent);
+}
+
+.statScore dd {
+  color: var(--rider-ink);
+}
+
+.recordLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--rider-ink);
+}
+
+.recordLink:hover {
+  text-decoration: underline;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: 2.5rem 1.5rem 5rem;
+  }
+
+  .hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 2rem;
+    padding: 2.5rem 1.75rem 2rem;
+    text-align: left;
+  }
+
+  .identity {
+    align-items: flex-start;
+  }
+
+  .style {
+    justify-content: flex-start;
+  }
+
+  .bio {
+    margin-inline: 1.75rem;
+    font-size: 1.05rem;
+  }
+
+  .fact {
+    padding-inline: 1.75rem;
+  }
+
+  .section {
+    padding: 2rem 1.75rem;
+  }
+
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

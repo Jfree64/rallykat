@@ -1,0 +1,223 @@
+/* Auth pages. Builds on ../Form/form.module.css. */
+
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  /* .app's top padding (--app-offset) clears part of the fixed nav; clear the rest. */
+  padding: calc(var(--nav-height) - var(--app-offset) + 1.5rem) 1rem calc(3rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) and (min-height: 760px) {
+  .page {
+    justify-content: center;
+    padding-bottom: 5rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .card {
+    padding: 1.75rem 1.25rem 1.5rem;
+  }
+}
+
+/* Heading */
+
+.header {
+  margin-bottom: 1.5rem;
+}
+
+.header > :last-child {
+  margin-bottom: 0;
+}
+
+.heading {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.heading:focus {
+  outline: none;
+}
+
+.heading:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+/* Fields */
+
+.passwordField {
+  position: relative;
+}
+
+.passwordInput {
+  padding-right: 4.75rem;
+}
+
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 0.85rem;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  cursor: pointer;
+}
+
+.reveal:hover {
+  color: var(--fg);
+}
+
+.reveal:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  color: var(--fg);
+}
+
+.fieldFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.4rem 0 -0.6rem;
+}
+
+/* Small text link with a 44px-tall hit area that starts below the input. */
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.8rem;
+}
+
+.inlineLink:focus-visible,
+.switch a:focus-visible,
+.actions a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Buttons */
+
+.block {
+  width: 100%;
+}
+
+.submit[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.75;
+  transform: none;
+  box-shadow: none;
+}
+
+.spinner {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 0.7s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.alternatives {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Footer link to the sibling page (sign in ↔ sign up). */
+.switch {
+  margin: 1.5rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+  text-align: center;
+}
+
+.switch a {
+  display: inline-block;
+  padding: 0.75rem 0.25rem;
+  margin: -0.75rem 0;
+}
+
+/* Check-your-email + notice states */
+
+.address {
+  color: var(--fg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  margin: 0 0 1rem;
+  color: var(--fg-muted);
+  font-size: 0.9rem;
+  text-wrap: pretty;
+}
+
+.tips {
+  margin: 0 0 1.5rem;
+  padding: 0.85rem 1rem;
+  font-size: 0.8rem;
+  color: var(--fg-subtle);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.devHint {
+  margin: 1.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--fg-subtle);
+}
+
+.devHint code {
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.signOutForm {
+  display: contents;
+}
