@@ -86,9 +86,10 @@ export type Rival = { _id: string; name: string; slug: string | null; wins: numb
 export function getRivals(races: RaceResult[], limit = 3): Rival[] {
   const rivals = new Map<string, Rival>()
   for (const heat of races.flatMap((race) => race.heats)) {
-    // Losing a three-rider heat doesn't say who finished ahead of whom.
-    if (!heat.won && heat.opponents.length !== 1) continue
-    for (const opponent of heat.opponents) {
+    // Only the winner beats anyone: a three-rider heat doesn't settle it between the other two.
+    // Both riders' pages then show the same record.
+    const settled = heat.won ? heat.opponents : heat.opponents.filter((o) => o._id === heat.winnerId)
+    for (const opponent of settled) {
       const rival = rivals.get(opponent._id) ?? { ...opponent, wins: 0, losses: 0 }
       if (heat.won) rival.wins++
       else rival.losses++

@@ -210,6 +210,7 @@ export interface RaceHeat {
   label: string
   redemption: boolean
   won: boolean
+  winnerId: string
   opponents: { _id: string; name: string; slug: string | null }[]
 }
 
@@ -280,6 +281,7 @@ function toRaceResult({ levels, heats, ...race }: RawRace, playerId: string): Ra
       label: hasFinal && heat.level === lastLevel ? 'Final' : `Round ${heat.level ?? '?'}`,
       redemption: Boolean(heat.redemption),
       won: heat.winner === playerId,
+      winnerId: heat.winner,
       opponents: (heat.players ?? []).flatMap((p) => (p && p._id !== playerId ? [p] : [])),
     })),
   }
