@@ -1,0 +1,60 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  width: 100%;
+  padding: var(--gutter) var(--gutter) clamp(3rem, 9vw, 8rem);
+}
+
+.title {
+  color: var(--ink);
+}
+
+.pattern {
+  display: block;
+  width: 100%;
+  height: clamp(12rem, 40svh, 28rem);
+  color: var(--ink);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  border: 3px solid var(--ink);
+}
+
+.text {
+  flex: 1 1 20rem;
+  align-self: center;
+  margin: 0;
+  padding: 1rem;
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+  font-weight: 700;
+}
+
+.link {
+  display: grid;
+  flex: 1 0 14rem;
+  place-items: center;
+  min-height: 72px;
+  padding: 0.8rem 1.5rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--ink);
+    background: #000;
+  }
+}
+
+.link:focus-visible {
+  outline-color: #000;
+  outline-offset: -9px;
+}

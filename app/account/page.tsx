@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import Fit from '../components/acid/Fit'
 import f from '../components/Form/form.module.css'
 import { PROFILE_COLUMNS, type Profile } from '../lib/profile'
 import { isSupabaseConfigured } from '../lib/supabase/config'
@@ -20,11 +21,13 @@ type Props = {
 export default async function AccountPage({ searchParams }: Props) {
   if (!isSupabaseConfigured) {
     return (
-      <main className={s.page}>
-        <div className={f.card}>
-          <h1 className={f.title}>Accounts</h1>
-          <p className={f.subtitle}>Accounts aren’t available yet.</p>
-          <Link className={f.link} href="/">
+      <main className={s.page} data-ink="paper">
+        <div className={s.unavailable}>
+          <Fit as="h1" print wide={8} narrow={8}>
+            Accounts
+          </Fit>
+          <p>Accounts aren’t available yet.</p>
+          <Link className={f.buttonPrimary} href="/">
             Back to events
           </Link>
         </div>
@@ -49,11 +52,12 @@ export default async function AccountPage({ searchParams }: Props) {
   const onboarding = !profile?.username
 
   return (
-    <main className={s.page}>
+    // Black and white, so the only color is the rider's own.
+    <main className={s.page} data-ink="paper">
       <header className={s.header}>
-        <div className={s.heading}>
-          <h1 className={s.title}>{onboarding ? 'Set up your profile' : 'Profile'}</h1>
-        </div>
+        <Fit as="h1" className={s.title} print wide={11} narrow={11}>
+          {onboarding ? 'Set up your profile' : 'Profile'}
+        </Fit>
 
         <div className={s.account}>
           <dl className={s.accountMeta}>
@@ -62,15 +66,15 @@ export default async function AccountPage({ searchParams }: Props) {
           </dl>
           <div className={s.accountActions}>
             {profile?.username && (
-              <Link className={f.button} href={`/u/${profile.username}`}>
+              <Link className={s.accountAction} href={`/u/${profile.username}`}>
                 View profile
               </Link>
             )}
-            <Link className={f.button} href="/auth/update-password">
+            <Link className={s.accountAction} href="/auth/update-password">
               Change password
             </Link>
             <form method="post" action="/auth/signout">
-              <button type="submit" className={f.buttonGhost}>
+              <button type="submit" className={s.accountAction}>
                 Sign out
               </button>
             </form>

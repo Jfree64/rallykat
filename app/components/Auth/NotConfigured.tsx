@@ -11,10 +11,10 @@ export default function NotConfigured() {
         title="Accounts aren't available yet"
       />
       <div className={s.actions}>
-        <Link href="/" className={`${f.buttonPrimary} ${s.block}`}>
+        <Link href="/" className={`${f.buttonPrimary} ${s.bar}`}>
           See events
         </Link>
-        <Link href="/leaderboard" className={`${f.button} ${s.block}`}>
+        <Link href="/leaderboard" className={`${f.button} ${s.bar}`}>
           Leaderboard
         </Link>
       </div>

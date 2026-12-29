@@ -2,6 +2,7 @@
 
 import { RACING_STYLES } from '../../lib/profile'
 import f from '../Form/form.module.css'
+import OptionPicker from './OptionPicker'
 import s from './RacingStylePicker.module.css'
 
 type Props = {
@@ -16,36 +17,15 @@ const OPTIONS = [
   ...RACING_STYLES,
 ]
 
-export default function RacingStylePicker({ id, value, onChange, error }: Props) {
-  const errorId = `${id}-error`
-
+export default function RacingStylePicker(props: Props) {
   return (
-    <fieldset className={`${f.fieldset} ${s.picker}`} aria-describedby={error ? errorId : undefined}>
-      <legend className={`${f.label} ${s.legend}`}>
-        Racing style <span className={f.optional}>(optional)</span>
-      </legend>
-      <div className={s.grid}>
-        {OPTIONS.map((style) => (
-          <label key={style.value || 'none'} className={s.card}>
-            <input
-              type="radio"
-              name="racing_style"
-              value={style.value}
-              className={s.radio}
-              checked={value === style.value}
-              onChange={() => onChange(style.value)}
-            />
-            <span className={s.face}>
-              <span className={s.label}>{style.label}</span>
-            </span>
-          </label>
-        ))}
-      </div>
-      {error && (
-        <p id={errorId} className={f.error}>
-          {error}
-        </p>
-      )}
-    </fieldset>
+    <OptionPicker
+      {...props}
+      name="racing_style"
+      label="Racing style"
+      options={OPTIONS}
+      className={`${f.block} ${s.styles}`}
+      optional
+    />
   )
 }

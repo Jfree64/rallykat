@@ -3,7 +3,8 @@ import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 import RiderProfile from '../../components/RiderProfile'
 import { describeRecord } from '../../components/RiderProfile/stats'
-import { accountHref, getLinkedUsername, playerHref } from '../../lib/riders'
+import { getPlayerOwner } from '../../lib/playerLink'
+import { accountHref, playerHref } from '../../lib/riders'
 import { getPlayerRecord } from '../../lib/sanity'
 
 export const revalidate = 60
@@ -42,11 +43,11 @@ export default async function PlayerPage({ params }: Props) {
   if (!player) notFound()
 
   // Riders with an account have one page: their own profile, which includes these results.
-  const username = await getLinkedUsername(player._id).catch((error) => {
+  const owner = await getPlayerOwner(player).catch((error) => {
     console.error(error)
     return null
   })
-  if (username) redirect(accountHref(username))
+  if (owner) redirect(accountHref(owner.username))
 
   return <RiderProfile profile={null} player={player} />
 }

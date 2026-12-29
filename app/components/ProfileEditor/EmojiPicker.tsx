@@ -10,6 +10,7 @@ type Props = {
   value: string
   onChange: (value: string) => void
   error?: string
+  className?: string
 }
 
 const PRESETS: readonly string[] = PROFILE_EMOJIS
@@ -26,7 +27,7 @@ function looksLikeEmoji(value: string) {
 
 // Radio grid of curated emojis plus a free-form "any emoji" input.
 // Submits a single hidden `emoji` field.
-export default function EmojiPicker({ id, value, onChange, error }: Props) {
+export default function EmojiPicker({ id, value, onChange, error, className }: Props) {
   const isPreset = PRESETS.includes(value)
   const [custom, setCustom] = useState(isPreset ? '' : value)
   const [customError, setCustomError] = useState<string | null>(null)
@@ -64,11 +65,18 @@ export default function EmojiPicker({ id, value, onChange, error }: Props) {
     const radios = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
     const current = radios.indexOf(document.activeElement as HTMLInputElement)
     if (current === -1 || radios.length < 2) return
-    const columns = Math.max(
-      1,
-      radios.filter((r) => r.getBoundingClientRect().top === radios[0].getBoundingClientRect().top).length,
-    )
-    const target = radios[current + (e.key === 'ArrowDown' ? columns : -columns)]
+    const boxes = radios.map((radio) => radio.getBoundingClientRect())
+    const rows = [...new Set(boxes.map((box) => box.top))]
+    const row = rows[rows.indexOf(boxes[current].top) + (e.key === 'ArrowDown' ? 1 : -1)]
+    // "None" is wider than the rest, so go by position rather than by counting.
+    const middle = (radio: HTMLInputElement) => {
+      const box = boxes[radios.indexOf(radio)]
+      return box.left + box.width / 2
+    }
+    const distance = (radio: HTMLInputElement) => Math.abs(middle(radio) - middle(radios[current]))
+    const target = radios
+      .filter((_, i) => boxes[i].top === row)
+      .sort((a, b) => distance(a) - distance(b))[0]
     e.preventDefault()
     if (target) {
       target.focus()
@@ -77,13 +85,13 @@ export default function EmojiPicker({ id, value, onChange, error }: Props) {
   }
 
   return (
-    <fieldset className={`${f.fieldset} ${s.picker}`} aria-describedby={message ? errorId : undefined}>
-      <legend id={legendId} className={`${f.label} ${s.legend}`}>
+    <fieldset className={[f.fieldset, f.block, className].filter(Boolean).join(' ')} aria-describedby={message ? errorId : undefined}>
+      <legend id={legendId} className={f.label}>
         Emoji <span className={f.optional}>(optional)</span>
       </legend>
 
       <div className={s.grid} role="radiogroup" aria-labelledby={legendId} onKeyDown={handleGridKey}>
-        <label className={s.option}>
+        <label className={`${s.option} ${s.noneOption}`}>
           <input
             type="radio"
             name="emoji_choice"

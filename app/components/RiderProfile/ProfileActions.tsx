@@ -77,11 +77,8 @@ export default function ProfileActions({ profileId, name, path }: Props) {
           Edit profile
         </Link>
       )}
-      <button type="button" className={`${s.button} ${s.share}`} onClick={share}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V20h14v-7.5" />
-        </svg>
-        <span className={s.shareLabel}>Share</span>
+      <button type="button" className={s.button} onClick={share}>
+        Share
       </button>
       <span className={s.toast} role="status">
         {message}

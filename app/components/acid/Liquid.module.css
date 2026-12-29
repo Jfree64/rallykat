@@ -1,0 +1,25 @@
+.liquid {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  touch-action: pan-y;
+}
+
+.liquid[data-ready] {
+  opacity: 1;
+}
+
+/* No WebGL. */
+.still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+}
+
+@media (forced-colors: active) {
+  .liquid {
+    display: none;
+  }
+}

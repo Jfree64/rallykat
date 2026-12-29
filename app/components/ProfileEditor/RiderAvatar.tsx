@@ -19,7 +19,7 @@ function firstGrapheme(value: string): string {
   return Array.from(value)[0] ?? ''
 }
 
-// Avatar with a ring in the inherited --rider-color, plus an emoji badge.
+// Square photo framed in the inherited --rider-color, plus an emoji badge.
 // Falls back to the emoji (or the name's first letter) when there's no photo.
 export default function RiderAvatar({ src, emoji, name, size = 'md', lazy, className }: Props) {
   const initial = firstGrapheme(name.replace(/^@/, '').trim()).toUpperCase() || '?'

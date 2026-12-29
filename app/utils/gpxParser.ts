@@ -45,3 +45,34 @@ export function calculateDistanceFeet(points: TrackPoint[]): number {
   }
   return meters / METERS_PER_FOOT;
 }
+
+const XML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+
+const escapeXml = (text: string) => text.replace(/[&<>"']/g, (char) => XML_ESCAPES[char]);
+
+/** A GPX file with one track. Seven decimals is about 1 cm. */
+export function buildGPX(name: string, points: TrackPoint[]): string {
+  const trackPoints = points.map((p) => `\t\t\t<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}"></trkpt>`);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="RallyKat" xmlns="http://www.topografix.com/GPX/1/1">',
+    '\t<trk>',
+    `\t\t<name>${escapeXml(name)}</name>`,
+    '\t\t<trkseg>',
+    ...trackPoints,
+    '\t\t</trkseg>',
+    '\t</trk>',
+    '</gpx>',
+    '',
+  ].join('\n');
+}
+
+/** "Bikes Don't Fly" → "bikes-don-t-fly" */
+export const courseFileName = (name: string) =>
+  name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'course';

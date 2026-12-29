@@ -1,12 +1,4 @@
-/* Source Code Pro and Fenix are self-hosted via next/font (see app/layout.tsx). */
-
-@font-face {
-  font-family: 'Antique Olive Nord';
-  font-style: italic;
-  font-weight: 400;
-  src: url('/fonts/AntiqueOliveStd-NordItalic.otf') format('opentype');
-  font-display: swap;
-}
+/* Nord and Archivo are self-hosted via next/font (see app/layout.tsx). */
 
 @font-face {
   font-family: 'Nintendoid1';
@@ -18,37 +10,103 @@
 
 :root {
   /* Design tokens — use these instead of hard-coded values in new code. */
-  /* --font-source-code-pro / --font-fenix-family are set on <html> by next/font. */
-  --font-mono: var(--font-source-code-pro, 'Source Code Pro'), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-fenix: var(--font-fenix-family, 'Fenix'), Georgia, serif;
-  --bg: #000;
-  --fg: #fff;
-  --fg-muted: rgba(255, 255, 255, 0.68);
-  --fg-subtle: rgba(255, 255, 255, 0.45);
-  --surface: rgba(255, 255, 255, 0.04);
-  --surface-raised: rgba(255, 255, 255, 0.08);
-  --surface-glass: rgba(0, 0, 0, 0.45);
-  --border: rgba(255, 255, 255, 0.18);
-  --border-strong: rgba(255, 255, 255, 0.4);
-  --accent: #ea36af;
-  --accent-hot: #f26522;
-  --brand-gradient: linear-gradient(135deg, #ed1c24 0%, #f7901e 100%);
-  --success: #75fa69;
-  --danger: #ff5a5f;
-  --radius-sm: 6px;
-  --radius: 12px;
-  --radius-lg: 20px;
-  --radius-pill: 999px;
-  --glow: 0 0 10px rgba(255, 255, 255, 0.5);
-  --glow-strong: 0 0 15px rgba(255, 255, 255, 0.7);
-  --nav-height: 76px;
-  /* Top padding on .app that clears the fixed nav. */
-  --app-offset: 68px;
 
-  font-family: var(--font-mono), system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+  /* Type. The --font-* sources are set on <html> by next/font (see app/layout.tsx).
+     Archivo runs from condensed to expanded: set the width with font-stretch. */
+  --font-display: var(--font-nord), 'Arial Black', sans-serif;
+  --font-text: var(--font-archivo), 'Helvetica Neue', Arial, sans-serif;
+  --font-fenix: var(--font-fenix-family, 'Fenix'), Georgia, serif;
+
+  /* Spot inks. Flat color on black, two at a time: see [data-ink] below. */
+  --orange: #f26522;
+  --cobalt: #3438b8;
+  --acid: #78ff5a;
+  --magenta: #dc1fd0;
+  --yellow: #fff100;
+  --red: #f0322f;
+  --paper: #ececec;
+  --gray: #9b9b9b;
+
+  --bg: #000;
+  --fg: var(--paper);
+  --fg-muted: #a8a8a8;
+  --fg-subtle: #8c8c8c;
+  --surface-raised: #1b1b1b;
+  --border: #4a4a4a;
+  --border-strong: #8c8c8c;
+  --success: var(--acid);
+  --danger: #ff5a4d;
+
+  /* Square corners everywhere. */
+  --radius: 0px;
+
+  /* Rules. */
+  --rule: 2px;
+  --print-pitch: 3px; /* Line to line, in LinePrint and the homepage video. */
+
+  --gutter: clamp(1rem, 2.2vw, 2rem);
+  --nav-height: 58px;
+  /* Top padding on .app that clears the fixed nav. */
+  --app-offset: 58px;
+
+  font-family: var(--font-text);
+  font-stretch: 100%;
+  line-height: 1.45;
+  font-weight: 450;
   color-scheme: dark;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --print-pitch: 5px;
+  }
+}
+
+/* The inks for a page or a part of one. --ink is for type and shapes and always readable on black;
+   --ink-2 is for lines and grids behind it; --ink-on goes on top of --ink. Put data-ink on <main>
+   and the nav and footer follow. */
+:root,
+[data-ink='orange'],
+:root:has(main[data-ink='orange']) {
+  --ink: var(--orange);
+  --ink-2: var(--cobalt);
+  --ink-on: #000;
+  --accent: var(--ink);
+}
+
+[data-ink='acid'],
+:root:has(main[data-ink='acid']) {
+  --ink: var(--acid);
+  --ink-2: var(--magenta);
+  --accent: var(--ink);
+}
+
+[data-ink='yellow'],
+:root:has(main[data-ink='yellow']) {
+  --ink: var(--yellow);
+  --ink-2: var(--red);
+  --accent: var(--ink);
+}
+
+[data-ink='magenta'],
+:root:has(main[data-ink='magenta']) {
+  --ink: var(--magenta);
+  --ink-2: var(--acid);
+  --accent: var(--ink);
+}
+
+[data-ink='red'],
+:root:has(main[data-ink='red']) {
+  --ink: var(--red);
+  --ink-2: var(--cobalt);
+  --accent: var(--ink);
+}
+
+[data-ink='paper'],
+:root:has(main[data-ink='paper']) {
+  --ink: var(--paper);
+  --ink-2: #6e6e6e;
+  --accent: var(--ink);
 }
 
 * {
@@ -58,22 +116,25 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scrollbar-color: var(--ink) #000;
 }
 
 body {
   margin: 0;
-  background-color: #000;
-  color: #fff;
+  background-color: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background-color: var(--accent);
-  color: #fff;
+  background-color: var(--ink);
+  color: var(--ink-on);
 }
 
 /* Zero specificity so any component style can override it. */
 :where(a, button, summary, [role='button'], [tabindex]:not([tabindex='-1'])):where(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -83,21 +144,19 @@ body {
 
 .skip-link {
   position: fixed;
-  top: 0.75rem;
-  left: 50%;
+  top: 0.5rem;
+  left: 0.5rem;
   z-index: 1000;
   padding: 0.75rem 1.25rem;
-  color: #000;
-  background: #fff;
-  border-radius: var(--radius-pill);
-  font-weight: 700;
+  color: var(--ink-on);
+  background: var(--ink);
+  font-weight: 800;
   text-decoration: none;
-  text-transform: uppercase;
-  transform: translate(-50%, calc(-100% - 1rem));
+  transform: translateY(calc(-100% - 1rem));
 }
 
 .skip-link:focus {
-  transform: translate(-50%, 0);
+  transform: none;
 }
 
 .skip-target {

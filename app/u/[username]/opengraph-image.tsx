@@ -10,12 +10,13 @@ export default async function Image({ params }: { params: Promise<{ username: st
   const { username } = await params
   const profile = await getProfile(username)
   if (!profile?.username) return new Response(null, { status: 404 })
-  const player = await getRaceRecord(profile.player_id)
+  const { player } = await getRaceRecord(profile)
   return riderCard({
     name: profile.display_name || player?.name || profileDisplayName(profile),
     handle: `@${profile.username}`,
     color: profile.color || player?.color || null,
     avatarUrl: profileImageUrl(profile.avatar_path),
+    bikeUrl: profileImageUrl(profile.bike_path),
     player,
   })
 }

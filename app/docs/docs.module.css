@@ -1,0 +1,752 @@
+/* A printed manual in white ink: an index down the side, and pages ruled like a form. */
+.layout {
+  --thick: 3px solid var(--ink);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.unwritten {
+  color: var(--fg-muted);
+}
+
+.soon {
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-stretch: 68%;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+/* ---- Index ---- */
+
+.sidebar {
+  border-bottom: var(--thick);
+}
+
+.sidebarToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 var(--gutter);
+  color: var(--ink);
+  background: var(--bg);
+  border: 0;
+  font: inherit;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebarToggle svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.sidebarToggle[aria-expanded='true'] {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.sidebarList {
+  display: none;
+}
+
+.sidebarList.open {
+  display: block;
+}
+
+.sidebar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebarList > ul > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.sidebarLink {
+  --indent: 0rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.35rem var(--gutter) 0.35rem calc(var(--gutter) + var(--indent));
+  color: var(--fg);
+  font-size: 0.95rem;
+  font-weight: 550;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.sidebar ul ul .sidebarLink {
+  --indent: 1rem;
+}
+
+.sidebar ul ul ul .sidebarLink {
+  --indent: 2rem;
+}
+
+.sidebar ul ul ul ul .sidebarLink {
+  --indent: 3rem;
+}
+
+/* Sections. */
+.sidebarList > ul > li > .sidebarLink {
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+}
+
+.sidebar .unwritten {
+  color: var(--fg-muted);
+  font-weight: 450;
+}
+
+.sidebar .soon {
+  font-size: 0.8rem;
+}
+
+.sidebar .sidebarLink[aria-current='page'] {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.sidebar .sidebarLink:focus-visible,
+.sidebarToggle:focus-visible {
+  outline-offset: -5px;
+}
+
+.sidebar .sidebarLink[aria-current='page']:focus-visible,
+.sidebarToggle[aria-expanded='true']:focus-visible {
+  outline-color: #000;
+}
+
+/* ---- Overview ---- */
+
+.scrollTop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  padding: var(--gutter) var(--gutter) clamp(3rem, 7vw, 6rem);
+}
+
+.cover {
+  color: var(--ink);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  border: var(--thick);
+}
+
+.front {
+  display: contents;
+}
+
+.purpose {
+  margin: 0;
+  padding: 0.9rem 0.85rem 0.95rem;
+  color: var(--ink-on);
+  background: var(--ink);
+  font-size: clamp(1.25rem, 0.9rem + 1.5vw, 3.2rem);
+  font-weight: 850;
+  font-stretch: 118%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.wheel {
+  display: flex;
+  flex-direction: column;
+  order: 1;
+  margin: 0;
+  color: var(--ink);
+  border-top: var(--thick);
+}
+
+.wheel svg {
+  display: block;
+  width: 100%;
+  margin: auto;
+  padding: 1rem 0.85rem;
+}
+
+.wheel figcaption {
+  padding: 0 0.85rem 0.8rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.wheel circle,
+.wheel path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.wheel .tire {
+  stroke-width: 26;
+}
+
+.wheel .rim {
+  stroke-width: 6;
+}
+
+.wheel .lost {
+  stroke-width: 4;
+  stroke-linecap: square;
+}
+
+.wheel .won {
+  stroke-width: 15;
+  stroke-linecap: square;
+}
+
+.wheel .hub {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* The rounds get raced one after another when the page opens. */
+.round {
+  animation: race 0.01s steps(1) backwards;
+}
+
+@keyframes race {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Contents ---- */
+
+.contents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contentsSection + .contentsSection {
+  border-top: var(--thick);
+}
+
+.contentsSection h2 {
+  display: grid;
+  margin: 0;
+  font-size: inherit;
+}
+
+.contentsTitle {
+  display: block;
+  padding: 1rem 0.85rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.contentsTitle.unwritten {
+  color: var(--fg-muted);
+}
+
+.contentsTitle .soon {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.contentsName {
+  --fit-max: clamp(3.5rem, 5.6vw, 7rem);
+  --fit-gap: 0.45rem;
+}
+
+.contentsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  /* Grows with the drawing beside it. */
+  min-height: max(48px, 3.1vw);
+  padding: 0.4rem 0.85rem;
+  color: var(--fg);
+  border-top: 1px solid var(--border);
+  font-size: clamp(1.1rem, 1.15vw, 1.5rem);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.contentsRow.unwritten {
+  color: var(--fg-muted);
+  font-weight: 450;
+}
+
+.contents ul ul .contentsRow {
+  padding-left: 2.35rem;
+}
+
+.contents ul ul ul .contentsRow {
+  padding-left: 3.85rem;
+}
+
+/* ---- Page ---- */
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.breadcrumb li {
+  border-right: 1px solid var(--border);
+}
+
+.breadcrumb a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.25rem var(--gutter);
+  color: var(--fg);
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.breadcrumb a:focus-visible {
+  outline-offset: -5px;
+}
+
+.heading {
+  padding: var(--gutter);
+  color: var(--ink);
+}
+
+.title {
+  --fit-max: clamp(6rem, 11vw, 15rem);
+  --fit-gap: clamp(0.4rem, 0.9vw, 0.9rem);
+}
+
+/* ---- Text ---- */
+
+.body {
+  --hang: 0rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 var(--gutter);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.body > * {
+  max-width: 58ch;
+  margin: 0;
+}
+
+.body > * + * {
+  margin-top: 1rem;
+}
+
+/* The opening paragraph says what the page is. */
+.body > p:first-child,
+.pending {
+  max-width: 26em;
+  font-size: clamp(1.3rem, 1rem + 1.1vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+.pending {
+  margin: 0 var(--gutter);
+}
+
+.body h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 1.2rem + 1.2vw, 2.4rem);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* A rule across the page over each part of it. */
+.body h2::before {
+  position: absolute;
+  right: var(--gutter);
+  left: var(--gutter);
+  margin-top: -1.15rem;
+  border-top: var(--thick);
+  content: '';
+}
+
+.body > * + h2 {
+  margin-top: 3.6rem;
+}
+
+.body h3 {
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.body > * + h3 {
+  margin-top: 2rem;
+}
+
+.body h4 {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.body h3 + *,
+.body h4 + * {
+  margin-top: 0.4rem;
+}
+
+.body ul,
+.body ol {
+  padding-left: 1.4rem;
+}
+
+.body ul {
+  list-style: square;
+}
+
+.body li {
+  padding-left: 0.25rem;
+}
+
+.body li + li {
+  margin-top: 0.35rem;
+}
+
+.body li::marker {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.body a {
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+.body blockquote {
+  padding-left: 1rem;
+  border-left: var(--thick);
+}
+
+.body figure {
+  margin-top: 1.75rem;
+}
+
+.body figure + * {
+  margin-top: 1.75rem;
+}
+
+.body img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 44rem;
+  border: var(--thick);
+}
+
+.body figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.95rem;
+  color: var(--fg-muted);
+}
+
+/* ---- Subpages ---- */
+
+.parts {
+  margin: 0 var(--gutter);
+}
+
+.body + .parts {
+  margin-top: 2.5rem;
+}
+
+/* Boxes that share their edges: the gaps show the ink underneath. */
+.pageList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--ink);
+  border: var(--thick);
+}
+
+.pageList li {
+  display: grid;
+  flex: 1 1 min(24rem, 100%);
+  background: var(--bg);
+}
+
+.pageList a,
+.pageList li > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.75rem;
+  padding: 0.95rem 0.9rem 0.65rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 1rem + 1.1vw, 2.1rem);
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.pageList a {
+  color: var(--ink);
+}
+
+.pageList .soon {
+  margin-top: -0.3rem;
+  font-family: var(--font-text);
+  word-spacing: 0;
+}
+
+.pageList a:focus-visible {
+  outline-offset: -8px;
+}
+
+/* ---- Previous and next ---- */
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: clamp(3.5rem, 8vw, 7rem) var(--gutter) var(--gutter);
+  background: var(--ink);
+  border: var(--thick);
+}
+
+.pager a {
+  display: flex;
+  flex: 1 1 17rem;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.75rem;
+  min-height: clamp(8rem, 14vw, 12rem);
+  padding: 0.8rem 0.9rem 0.9rem;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 0.9rem + 2vw, 3rem);
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.pager a:focus-visible {
+  outline-offset: -8px;
+}
+
+.pager span {
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.pager .next {
+  align-items: flex-end;
+  text-align: right;
+}
+
+@media (min-width: 40rem) {
+  .body {
+    font-size: 1.125rem;
+  }
+
+  .contentsSection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .contentsSection > ul {
+    border-left: var(--thick);
+  }
+
+  .contentsSection > ul > li:first-child > .contentsRow {
+    border-top: 0;
+  }
+}
+
+/* The drawing goes under the contents here, so it's kept small. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .wheel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .wheel figcaption {
+    display: grid;
+    align-items: end;
+    padding-block: 0.85rem;
+    border-left: var(--thick);
+  }
+}
+
+@media (min-width: 64rem) {
+  .layout:has(> .sidebar) {
+    display: grid;
+    grid-template-columns: minmax(16rem, 20vw) minmax(0, 1fr);
+  }
+
+  .sidebar {
+    border-right: var(--thick);
+    border-bottom: 0;
+  }
+
+  .sidebarToggle {
+    display: none;
+  }
+
+  .sidebarList {
+    position: sticky;
+    top: var(--nav-height);
+    display: block;
+    max-height: calc(100dvh - var(--nav-height));
+    overflow-y: auto;
+  }
+
+  .sidebarList > ul > li > .sidebarLink {
+    min-height: 44px;
+  }
+
+  .sidebarList > ul > li:has(ul) {
+    padding-bottom: 0.5rem;
+  }
+
+  .sheet {
+    flex-direction: row;
+  }
+
+  .front {
+    display: flex;
+    flex: 0 0 44%;
+    flex-direction: column;
+    border-right: var(--thick);
+  }
+
+  .wheel {
+    flex: 1;
+    order: 0;
+    border: 0;
+  }
+
+  .contents {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .contentsSection {
+    flex: 1 0 auto;
+  }
+}
+
+/* Tighter with a mouse, so the whole index fits beside the page. */
+@media (min-width: 64rem) and (pointer: fine) {
+  .sidebarLink {
+    min-height: 36px;
+  }
+}
+
+/* Headings hang in the margin, as in a manual. */
+@media (min-width: 75rem) {
+  .body {
+    --hang: clamp(14rem, 24vw, 24rem);
+    grid-template-columns: var(--hang) minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .body > * {
+    grid-column: 2;
+  }
+
+  .body > p:first-child {
+    grid-column: 1 / -1;
+    margin-bottom: 1rem;
+  }
+
+  /* Spans a few rows so a long heading doesn't push apart the text beside it. */
+  .body > h2 {
+    grid-row: span 3;
+    grid-column: 1;
+  }
+
+  .body > * + h2,
+  .body h2 + * {
+    margin-top: 3.6rem;
+  }
+}
+
+@media (hover: hover) {
+  a.sidebarLink:hover,
+  a.contentsRow:hover,
+  a.contentsTitle:hover,
+  .breadcrumb a:hover,
+  .body a:hover,
+  .pageList a:hover,
+  .pager a:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+
+  .body a:hover {
+    text-decoration-color: transparent;
+  }
+}

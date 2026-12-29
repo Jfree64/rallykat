@@ -1,26 +1,23 @@
 .colorPicker {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.4rem;
 }
 
 .combo {
   position: relative;
 }
 
+/* Fixed, so a scrolling panel doesn't cut it off. */
 .comboList {
   position: fixed;
-  width: 240px;
-  min-width: 220px;
-  max-height: 200px;
-  overflow: auto;
-  background: rgba(20, 20, 20, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  padding: 6px;
-  display: none;
   z-index: 20;
+  display: none;
+  width: 240px;
+  max-height: 220px;
+  overflow: auto;
+  background: #000;
+  border: 2px solid var(--ink);
 }
 
 .comboOpen {
@@ -28,27 +25,40 @@
 }
 
 .comboItem {
-  width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  background: transparent;
-  border: 0;
-  color: #fff;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem 0 0;
+  font: inherit;
+  font-weight: 700;
   text-align: left;
-  border-radius: 6px;
+  color: var(--fg);
+  background: #000;
+  border: 0;
   cursor: pointer;
 }
 
-.comboItem:hover {
-  background: rgba(255, 255, 255, 0.08);
+.comboItem + .comboItem {
+  border-top: 1px solid var(--border);
+}
+
+.comboItem:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: -3px;
 }
 
 .swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  display: inline-block;
+  align-self: stretch;
+  flex: none;
+  width: 44px;
+  border-right: 1px solid var(--border);
+}
+
+@media (hover: hover) {
+  .comboItem:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
 }

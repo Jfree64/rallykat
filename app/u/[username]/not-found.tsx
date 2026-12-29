@@ -1,19 +1,6 @@
-import Link from 'next/link'
-import f from '../../components/Form/form.module.css'
-import s from './not-found.module.css'
+import NotFound from '../../components/NotFound'
 
+// No rider, so no color.
 export default function RiderNotFound() {
-  return (
-    <main className={s.page}>
-      <div className={s.card}>
-        <h1 className={s.title}>Profile not found</h1>
-        <p className={s.text}>Check the link and try again.</p>
-        <div className={s.actions}>
-          <Link className={f.buttonPrimary} href="/players">
-            Browse players
-          </Link>
-        </div>
-      </div>
-    </main>
-  )
+  return <NotFound title="Profile not found" text="Check the link and try again." href="/players" link="Browse players" />
 }

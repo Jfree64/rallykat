@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import f from '../Form/form.module.css'
 import PasswordInput from './PasswordInput'
+import s from './auth.module.css'
 
 function describedBy(...ids: (string | undefined)[]) {
   return ids.filter(Boolean).join(' ') || undefined
@@ -17,7 +18,7 @@ interface EmailFieldProps {
 export function EmailField({ id = 'email', label = 'Email', defaultValue, error, autoFocus }: EmailFieldProps) {
   const errorId = `${id}-error`
   return (
-    <div className={f.field}>
+    <div className={`${f.field} ${f.cell} ${s.field}`}>
       <label htmlFor={id} className={f.label}>
         {label}
       </label>
@@ -56,8 +57,6 @@ interface PasswordFieldProps {
   required?: boolean
   minLength?: number
   autoFocus?: boolean
-  /** Rendered under the input, e.g. a "Forgot password?" link. */
-  footer?: ReactNode
 }
 
 export function PasswordField({
@@ -69,12 +68,11 @@ export function PasswordField({
   required,
   minLength,
   autoFocus,
-  footer,
 }: PasswordFieldProps) {
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
   return (
-    <div className={f.field}>
+    <div className={`${f.field} ${f.cell} ${s.field}`}>
       <label htmlFor={id} className={f.label}>
         {label}
       </label>
@@ -87,18 +85,18 @@ export function PasswordField({
         autoFocus={autoFocus}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(error ? errorId : undefined, hint ? hintId : undefined)}
-      />
+      >
+        {hint && (
+          <p id={hintId} className={`${f.hint} ${s.hint}`}>
+            {hint}
+          </p>
+        )}
+      </PasswordInput>
       {error && (
         <p id={errorId} className={f.error}>
           {error}
         </p>
       )}
-      {hint && (
-        <p id={hintId} className={f.hint}>
-          {hint}
-        </p>
-      )}
-      {footer}
     </div>
   )
 }

@@ -1,0 +1,157 @@
+/* Like the license above it: one black cell, and the rest outlined in black. */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 3px;
+  margin: 0;
+  background: #000;
+  border: 3px solid #000;
+}
+
+.board dd {
+  margin: 0;
+}
+
+.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.label {
+  font-size: clamp(1rem, 1.35vw, 1.3rem);
+  font-weight: 600;
+  font-stretch: 68%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.lead {
+  --fit-max: 32rem;
+  --tick: 3rem;
+  grid-row: span var(--cells);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: clamp(1rem, 2vw, 2rem) 1rem;
+  align-content: space-between;
+  padding: clamp(0.8rem, 1.4vw, 1.4rem);
+  color: var(--ink);
+}
+
+.lead dd {
+  display: contents;
+}
+
+.lead dd > .label {
+  text-align: right;
+}
+
+.lead dd > :not(.label) {
+  grid-column: 1 / -1;
+}
+
+.leadValue {
+  align-self: end;
+}
+
+/* The number, with what it is in a column beside it. */
+.cell {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: clamp(6rem, 9.2vw, 10rem);
+  padding: 0.6rem clamp(0.7rem, 1.4vw, 1.4rem);
+  background: var(--ink);
+}
+
+.cell dt {
+  position: absolute;
+  top: 0.8rem;
+  right: clamp(0.7rem, 1.4vw, 1.4rem);
+}
+
+.cell dd {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+
+.note {
+  position: absolute;
+  right: clamp(0.7rem, 1.4vw, 1.4rem);
+  bottom: 0.8rem;
+}
+
+.value {
+  padding-top: 0.12em; /* Nord's capitals sit high in their line. */
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 8.4vw, 9rem);
+  line-height: 0.76;
+  letter-spacing: -0.02em;
+}
+
+.suffix {
+  font-size: 0.55em;
+}
+
+.heats {
+  --tick: clamp(2.5rem, 6vw, 6.2rem);
+  grid-column: 1 / -1;
+}
+
+/* Keeps the marks off the labels. */
+.heats dd {
+  padding-right: clamp(5.5rem, 8vw, 8rem);
+}
+
+/* Two columns under the lead, where an odd one out takes a whole row. */
+@media (max-width: 40rem) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .alone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lead {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .odd {
+    grid-column: 1 / -1;
+  }
+
+  .cell {
+    container-type: inline-size;
+    align-content: space-between;
+    gap: 0.6rem;
+    min-height: 0;
+    padding: 0.75rem 0.8rem 0.7rem;
+  }
+
+  .cell dt,
+  .note {
+    position: static;
+  }
+
+  .cell dd {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem 0.75rem;
+    padding: 0;
+  }
+
+  .cell:not(.odd, .heats) dd {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .value {
+    font-size: min(4rem, 32cqi); /* Fits "100%" in half a row. */
+  }
+
+  .heats {
+    --tick: 2.5rem;
+    grid-column: 1 / -1;
+  }
+}

@@ -1,6 +1,7 @@
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {visionTool} from '@sanity/vision'
+import {docsTemplates} from './docsStructure'
 import {schemaTypes} from './schemaTypes'
 import {singletonTypes, structure} from './structure'
 
@@ -25,6 +26,7 @@ export default defineConfig({
 
   schema: {
     types: schemaTypes,
+    templates: (prev) => [...prev, ...docsTemplates],
   },
 
   document: {

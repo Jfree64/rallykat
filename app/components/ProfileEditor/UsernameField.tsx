@@ -86,7 +86,7 @@ export default function UsernameField({ id, value, onChange, userId, savedUserna
   const describedBy = [hintId, status !== 'idle' && statusId, error && errorId].filter(Boolean).join(' ')
 
   return (
-    <div className={f.field}>
+    <div className={`${f.field} ${f.cell}`}>
       <label className={f.label} htmlFor={id}>
         Username
       </label>

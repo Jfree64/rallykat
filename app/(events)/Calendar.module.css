@@ -1,0 +1,238 @@
+/* A month on graph paper. */
+.calendar {
+  container: calendar / inline-size;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: var(--gutter);
+}
+
+.title {
+  margin: 0;
+  padding-top: 0.12em;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4.6vw, 4.5rem);
+  font-weight: 400;
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.step,
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  color: var(--ink-on);
+  background: var(--ink);
+  border: 0;
+  cursor: pointer;
+}
+
+.step svg,
+.close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.step:disabled {
+  color: var(--ink-2);
+  background: none;
+  cursor: default;
+}
+
+/* ---------- Month grid ---------- */
+
+.grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.grid th {
+  padding: 0 0 0.5rem;
+  font-size: clamp(0.8rem, 0.6rem + 0.7cqi, 1.05rem);
+  font-weight: 700;
+  text-align: left;
+  color: var(--ink);
+}
+
+/* On a cell, height acts as a minimum: rows with a race grow to fit it. */
+.day,
+.blank {
+  height: clamp(2.75rem, 8cqi, 6.5rem);
+  padding: clamp(3px, 0.6cqi, 8px);
+  vertical-align: top;
+  border: var(--rule) solid var(--ink-2);
+}
+
+.number {
+  display: block;
+  width: fit-content;
+  margin-bottom: 4px;
+  font-size: clamp(0.8rem, 0.6rem + 0.8cqi, 1.15rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--fg);
+}
+
+.day[aria-current='date'] .number {
+  padding: 0.05em 0.3em;
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 0.25rem;
+  overflow: hidden;
+  font: inherit;
+  color: var(--ink-on);
+  text-align: center;
+  text-decoration: none;
+  background: var(--ink);
+  border: 0;
+}
+
+.tile + .tile {
+  margin-top: 4px;
+}
+
+.flyer {
+  background: #000;
+  cursor: pointer;
+}
+
+.flyer img {
+  object-fit: cover;
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: 0;
+}
+
+.tileEmoji {
+  font-size: clamp(1.4rem, 5cqi, 3.5rem);
+  line-height: 1;
+}
+
+.tileName {
+  max-width: 100%;
+  font-size: clamp(0.75rem, 1.4cqi, 1.05rem);
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+/* Phone-sized cells only fit the emoji; the name stays for screen readers. */
+@container calendar (max-width: 40rem) {
+  .tileName:not(.tileNameOnly) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Flyer dialog ---------- */
+
+.dialog {
+  width: min(28rem, 92vw);
+  max-height: 94dvh;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--fg);
+  background: #000;
+  border: 3px solid var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.86);
+}
+
+html:has(.dialog[open]) {
+  overflow: hidden;
+}
+
+.dialogBody {
+  position: relative;
+}
+
+.close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.dialogFlyer {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dialogText {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border-top: 3px solid var(--ink);
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-stretch: 122%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.dialogDate {
+  margin: 0.35rem 0 0;
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .step:not(:disabled):hover,
+  .close:hover {
+    background: var(--paper);
+  }
+
+  a.tile:hover,
+  .flyer:hover {
+    z-index: 1;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile {
+    transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}

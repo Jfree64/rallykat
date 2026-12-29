@@ -1,0 +1,84 @@
+/* A sheet of graph paper, with --columns squares across. */
+.viewer {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: #000;
+  border: 3px solid var(--ink);
+}
+
+.viewer::before {
+  --square: calc(100cqi / var(--columns, 18));
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--ink-2) 2px, transparent 2px),
+    linear-gradient(90deg, var(--ink-2) 2px, transparent 2px);
+  background-size: var(--square) var(--square);
+  background-position: -1px -1px;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.ready {
+  visibility: visible;
+}
+
+.stage canvas {
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
+  /* Sideways drags turn the bike; up and down still scrolls the page. */
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.stage canvas:active {
+  cursor: grabbing;
+}
+
+.message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.spin {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 6rem;
+  min-height: 46px;
+  padding: 0.4rem 1rem;
+  font: inherit;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  background: #000;
+  border: solid var(--ink);
+  border-width: 0 0 3px 3px;
+  cursor: pointer;
+}
+
+.spin:focus-visible {
+  outline-offset: -8px;
+}
+
+@media (hover: hover) {
+  .spin:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+}

@@ -4,22 +4,30 @@ The website for [RallyKat](https://www.instagram.com/rallykatworldwide/), an ope
 
 The site covers:
 
-- **Events**: upcoming and past races grouped by series, with a countdown to the next one. The homepage has a looping background video set from the CMS.
+- **Events**: upcoming and past races grouped by series, with a countdown to the next one. The homepage has a looping video set from the CMS.
 - **Brackets and courses**: heat-by-heat results and a GPX course map for each event.
+- **Mapmaker**: draw a course on satellite imagery, export it as GPX or an Instagram video, and add it to an event.
 - **Players and leaderboard**: rider pages and the season standings.
-- **Rider accounts**: sign up, then build a public profile with a name, nickname, bio, profile picture, bike photo, emoji, color and racing style.
+- **Rider accounts**: sign up, then build a public profile with a name, nickname, bio, profile picture, bike photo, 3D bike, gear ratio, emoji, color and racing style.
 
 ## Stack
 
 | Piece        | What it does                                                                                       |
 | ------------ | -------------------------------------------------------------------------------------------------- |
 | Next.js 15   | App Router, React 19, TypeScript, CSS Modules                                                      |
-| Sanity       | Content: events, heats, players, series and site settings. The Studio lives in [`cms/`](cms/)      |
+| Sanity       | Content: events, heats, players, series, docs and site settings. The Studio lives in [`cms/`](cms/) |
 | Supabase     | Auth, plus a `profiles` table and a `profile-images` storage bucket for rider profiles             |
 | Mapbox GL    | Course maps                                                                                        |
+| three.js     | 3D bikes on rider profiles, loaded only when one scrolls into view                                 |
 | Netlify      | Hosting (`netlify.toml`, `@netlify/plugin-nextjs`)                                                 |
 
-Fonts: Source Code Pro and Fenix are self-hosted with `next/font` (see `app/layout.tsx`). Antique Olive Nord ships in `public/fonts/`. Design tokens (colors, radii, glow) are CSS variables in `app/globals.css`.
+### Design
+
+The site is printed in flat inks on black, two to a page. Colors, borders and fonts are CSS variables in `app/globals.css`.
+
+- **Ink**: `data-ink="orange"` (or `acid`, `yellow`, `magenta`, `red`, `paper`) on a page's `<main>` sets `--ink` and `--ink-2` for everything in it, plus the nav and footer. It works on smaller parts too, which is how each series gets its own color. `--ink-2` is for lines and shapes: some of them are too dark to read as text.
+- **Type**: Antique Olive Nord Italic (`--font-display`) for anything big, and Archivo (`--font-text`) for the rest, from condensed to expanded with `font-stretch`. Both are self-hosted with `next/font` in `app/layout.tsx`. Link previews read Nord from `public/fonts/`.
+- **`app/components/acid/`**: `Fit` sets a line of Nord to exactly the width of its container, `Liquid` stirs type or a checkered flag with the pointer (WebGL, one per page at most), `LiquidPattern` is a still version in SVG, `LinePrint` prints a photo or video in lines of one ink, and `CourseMark` draws a race's course as an emblem.
 
 ## Local development
 
@@ -45,6 +53,13 @@ All of these are `NEXT_PUBLIC_`, so they're inlined at build time. Restart `npm 
 | `NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS`  | No       | Comma-separated OAuth providers to show on the login page, e.g. `google,apple`                               |
 | `NEXT_PUBLIC_SITE_URL`                  | Yes      | Required in production. Canonical site URL without a trailing slash, e.g. `https://<your-domain>`. Used for page metadata (canonical, `og:url`) and as a fallback when building auth redirect URLs. On Netlify it falls back to the site's `URL`; anywhere else, leaving it unset makes metadata point at `http://localhost:3000`. |
 
+To add courses to events from `/map`, also set these two. They're server-only, so never give them a `NEXT_PUBLIC_` prefix:
+
+| Variable             | Notes                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `SANITY_WRITE_TOKEN` | Sanity API token with **Editor** permission, from [sanity.io/manage](https://www.sanity.io/manage) → API → Tokens |
+| `COURSE_EDITORS`     | Comma-separated emails of the RallyKat accounts that can add courses                                        |
+
 ### Scripts
 
 | Command         | What it does                     |
@@ -66,15 +81,33 @@ npm run deploy   # publishes the hosted Studio (studioHost "rallykat")
 
 Editors sign in with their Sanity account. Published changes show up on the site within a few minutes; pages are cached and revalidated in the background.
 
+### Race flyers
+
+Each event has a **Flyer** image: use the Instagram flyer (3:4, at least 1080 px wide). It shows on the homepage, in the event list and on race day in the calendar. Races without one show their emoji and name instead.
+
+You can add a flyer early. Like the race's name, it stays hidden on the site until a week before the race.
+
+### Docs
+
+**Docs** holds the guide to running a RallyKat race: race format, materials, course design and promotion. Published pages show up on the site under `/docs`, each at its own address from its slug (`/docs/single-elimination`). Moving a page to another parent doesn't change its address, but changing its slug does.
+
+- Pages nest. A page with subpages opens a list, with the page itself at the top; any other page opens straight in the editor.
+- To add a subpage, open its parent's list and press **+**. If the parent has no subpages yet, press **+** in **Docs** and pick the **Parent page** yourself.
+- **Order** sets a page's position among its neighbors.
+- A page with no **Body** and no subpages is marked "Soon" and isn't linked.
+- **To do** is for what's missing or unchecked. It shows under the page's name in the Studio, never on the site. Clear it when the page is done.
+
 ### Homepage video
 
 Open **Site Settings** (pinned at the top of the Studio) and use the **Homepage video** tab:
 
 - **Background video**: MP4 (H.264) or WebM.
 - **Poster image**: shown while the video loads, on slow connections, and to visitors who prefer reduced motion.
-- **Screen effect**: CRT scanlines (default), VHS tape, LCD pixel grid or none. Plus **Effect intensity** (0–100) and **Video dimming** (0–90) to keep the text over the video readable.
+- **Screen effect**: CRT lines (default), VHS tape, LCD pixel grid or none. Plus **Effect intensity** (0–100) and **Video dimming** (0–90).
 
-The **Homepage text** tab has an optional headline and the event info line ("@ WILLOUGHBY PLAYGROUND…"). Leave the event info blank to use the default.
+The site prints the video in black and white lines that get thicker where the picture is lighter, and the pointer smears it (`app/components/HeroVideo/AcidCanvas.tsx`). The smearing needs the site's origin in the Sanity project's CORS origins. Anywhere else, such as a deploy preview, the video looks the same but doesn't smear. The VHS and LCD effects replace the lines.
+
+The **Homepage text** tab has the **Homepage title** and the event info line ("@ PULASKI PLAYGROUND…"). The title is the big line at the top of the page, with the next race named below the video. Leave it blank to show the race's name there instead, or "Next race TBA" when nothing is scheduled. Leave the event info blank to use the default.
 
 **Keep the video small.** Most visitors are on their phones at the race, so the video is meant to be low-res. The screen effect hides the low resolution and makes it look deliberate. Aim for:
 
@@ -125,6 +158,8 @@ Apply it either way:
   ```
 
 Add new schema changes as new files in `supabase/migrations/`. Don't edit ones that have already been applied.
+
+Apply new migrations **before** deploying the code that uses them. The site selects profile columns by name, so `/account` and `/u/[username]` fail while one is missing.
 
 ### 3. Auth URL configuration
 
@@ -179,9 +214,15 @@ To run Google sign-in on your own domain instead of `<project-ref>.supabase.co`,
 
 For Google, set the OAuth app's audience to **External** and publish it. While it's in testing, only the test users you list can sign in. Google also refuses sign-ins from in-app browsers such as Instagram's, so the site hides its button there and riders use email (`app/lib/oauthProviders.ts`).
 
-### 7. Link an account to a Sanity player
+### 7. Link accounts to Sanity players
 
-Riders who have raced already have a `player` document in Sanity. Until it's connected to their account, they appear twice on `/players`. Connecting them merges the two entries and adds their scores and race history to their profile:
+Riders who have raced already have a `player` document in Sanity. Linking merges the two entries on `/players` and adds their scores and race history to their profile.
+
+**By Instagram (automatic).** When a rider's Instagram on `/account` matches a player's **Instagram Handle** in the Studio, they're linked. Case, `@` and full instagram.com links don't matter. It happens on read (`app/lib/playerLink.ts`), so nothing is stored: removing the handle unlinks them. Players with no handle in the Studio can't be matched, so fill it in there.
+
+Nobody checks that the handle is really theirs. If two accounts use the same one, the older account gets the results.
+
+**By hand.** This overrides the Instagram match. Use it for riders without Instagram, or to give results back to the right person:
 
 1. In the Studio, open the player and copy its document ID (the `_id`, from the document's **Inspect** menu or the end of the URL).
 2. In Supabase, open **Table Editor → profiles**, find the rider by `username` and paste the ID into `player_id`.
@@ -204,6 +245,41 @@ Set `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and the local publishable 
 
 Stop the stack with `npx supabase stop`.
 
+## 3D bikes
+
+Riders can build a 3D bike on `/account`: road, track, mountain, basket, BMX or cargo, with a choice of handlebars, wheels, hardware, colors, underglow and a logo. It spins on their profile next to their gear ratio.
+
+The models are smooth. The pixel look comes from `app/components/Bike/BikeScene.ts`, which draws them about 320 pixels wide with flat shades and an outline, then scales that up.
+
+[`scripts/bikes.py`](scripts/bikes.py) draws the models and exports them with headless [Blender](https://www.blender.org/) 4.2 or later. The results are committed in `public/bikes/`, so you only need Blender to change them:
+
+```sh
+blender -b --factory-startup -P scripts/bikes.py                  # all of them
+blender -b --factory-startup -P scripts/bikes.py -- --only track  # just one
+```
+
+On a Mac, `blender` is `/Applications/Blender.app/Contents/MacOS/Blender`. Add `--sheet <folder>` after the `--` to render larger previews of the options.
+
+Logos go on the downtube, or on the box of the cargo bike. `app/lib/bikeLogo.ts` shrinks the upload in the browser to a PNG of at most 96×16 pixels, usually 1–2 KB, and it's saved as a `data:` URL in `profiles.bike_logo`. There's no file in storage.
+
+To add an option, such as new handlebars:
+
+1. Draw it in `scripts/bikes.py` as a part named `bars_<name>` or `wheels_<name>`, then export.
+2. Add the name to `app/lib/bike.ts`.
+3. Allow it in the database: add a migration that updates the check constraint from `*_profile_bike*.sql`.
+
+## Mapmaker
+
+`/map` shows every race's course. Anyone can also use it to:
+
+- **Draw** a course on satellite imagery, or **Edit** one that's there. Click to add points, drag to move them, and drag the dot between two points to add a bend. Right-click or Backspace deletes a point. Drawn and uploaded courses are saved in that browser only.
+- **Upload** or **download** a GPX file.
+- **Make a video**: an MP4 of one full turn, shaped for a reel, post or square. It's made in the browser (`app/map/recordVideo.ts`) and needs one that can encode H.264, such as Chrome, Edge or Safari.
+
+Accounts listed in `COURSE_EDITORS` also get **Add to event**. It uploads the course as the event's GPX file, sets its length and publishes right away, replacing any map the event had. If the event has unpublished changes in the Studio, the draft gets the new map too.
+
+A race's course stays off `/map` until a week before the race, like its name on the homepage.
+
 ## Deploying to Netlify
 
 Netlify builds with `npm run build` (see `netlify.toml`). Under **Site configuration → Environment variables**, add:
@@ -214,6 +290,7 @@ Netlify builds with `npm run build` (see `netlify.toml`). Under **Site configura
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 - `NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS` (optional)
+- `SANITY_WRITE_TOKEN` and `COURSE_EDITORS` (optional, for adding courses to events)
 - `NEXT_PUBLIC_SITE_URL`: the production URL. If it's missing, the build falls back to Netlify's `URL`.
 
 These are baked in at build time, so trigger a new deploy after changing any of them. Also add the production and deploy-preview URLs to Supabase's redirect URLs (step 3 above).
@@ -222,12 +299,14 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 
 | Route                     | What's there                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------ |
-| `/`                       | Homepage: background video, next event and countdown, events by series             |
-| `/events/[event]`         | Event: bracket and course map                                                        |
-| `/players`                | Everyone, searchable: Most Wanted standings first, then other players and accounts that have picked a username |
+| `/`                       | Homepage: video, next event and countdown, events by series or on a calendar         |
+| `/events/[event]`         | Event: bracket and course map. Picking a rider shows their stats and a link to their profile. |
+| `/players`                | Everyone, searchable, by name: players plus accounts that have picked a username |
 | `/players/[player]`       | A player's stats and results. Redirects to `/u/[username]` if they have a linked account.      |
-| `/leaderboard`            | Season leaderboard                                                                   |
-| `/map`                    | Every course on one map                                                              |
+| `/leaderboard`            | Most Wanted standings                                                                |
+| `/map`                    | Every course in 3D, plus tools to draw one, make a video and add it to an event      |
+| `/docs`                   | How to run a race, from **Docs** in the Studio                                       |
+| `/docs/[slug]`            | One docs page, with the full list in a sidebar                                       |
 | `/about`                  | About RallyKat and local chapters                                                    |
 | `/login`                  | Log in with a password, magic link or OAuth                                          |
 | `/signup`                 | Create an account                                                                    |
@@ -241,7 +320,7 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/u/[username]`           | A rider's public profile, with their stats and results if linked to a player         |
 | `/u/[username]/opengraph-image`, `/players/[player]/opengraph-image` | Link preview images (PNG), drawn by `app/lib/riderCard.tsx` |
 | `/api/players`            | JSON: all players                                                                    |
-| `/api/gpx-files`          | JSON: event course maps                                                              |
+| `/api/gpx-files`          | JSON: event course maps, except for races more than a week away                      |
 
 `middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
 
@@ -252,19 +331,25 @@ app/
   (events)/          homepage
   account/           profile editor
   auth/              auth route handlers and server actions
-  components/        Nav, HeroVideo, ProfileEditor, RiderProfile, Auth, Form, Bracket, …
+  components/        acid (type and graphics), Nav, HeroVideo, ProfileEditor, RiderProfile, Bike, Auth, Form, Bracket, CourseMap, …
   lib/
     sanity.ts        Sanity client and GROQ queries
+    docs.ts          loads the docs as a tree, and finds one page and its neighbors
+    courseEditors.ts who can add courses to events
     account.ts       loads one account and its results for /u/[username]
     riderCard.tsx    link preview image for a rider
     profile.ts       profile types, validation, racing styles
-    riders.ts        merges Sanity players and accounts for /players
+    bike.ts          3D bike options and gear ratios
+    playerLink.ts    matches accounts to players by Instagram or player_id
+    riders.ts        merges Sanity players and accounts for /players and /leaderboard
     supabase/        browser / server / public clients and middleware helper
+  map/               the Mapmaker: drawing, video export and adding courses to events
   u/[username]/      public profiles
 cms/                 Sanity Studio (schemas in cms/schemaTypes)
 supabase/
   migrations/        database schema, RLS policies and storage bucket
   templates/         auth email templates
   config.toml        local Supabase config
-public/              static files: fonts, GPX tracks, icons
+public/              static files: fonts, GPX tracks, icons, 3D bikes
+scripts/bikes.py     builds the 3D bikes with Blender
 ```

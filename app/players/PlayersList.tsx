@@ -1,9 +1,8 @@
 'use client'
 
-import Link from 'next/link'
-import { useMemo, useState } from 'react'
-import RiderAvatar from '../components/ProfileEditor/RiderAvatar'
-import { riderColorVars } from '../components/ProfileEditor/riderColor'
+import { useMemo, useRef, useState } from 'react'
+import LiquidPattern from '../components/acid/LiquidPattern'
+import RiderList from '../components/RiderList'
 import type { Rider } from '../lib/riders'
 import s from './page.module.css'
 
@@ -18,98 +17,71 @@ const count = (n: number) => `${n} ${n === 1 ? 'player' : 'players'}`
 
 export default function PlayersList({ riders }: { riders: Rider[] }) {
   const [query, setQuery] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
+  const barStart = useRef<HTMLDivElement>(null)
 
   const matches = useMemo(() => {
     const q = normalize(query.trim().replace(/^@/, ''))
     return q ? riders.filter((rider) => rider.keywords.some((k) => normalize(k).includes(q))) : riders
   }, [riders, query])
 
-  const ranked = matches.filter((rider) => rider.rank)
-  const unranked = matches.filter((rider) => !rider.rank)
+  const search = (value: string) => {
+    setQuery(value)
+    // From halfway down the sheet, the results would be out of sight above. Go back to where the
+    // bar starts to stick.
+    if (!bar.current || !barStart.current) return
+    const past = bar.current.getBoundingClientRect().top - barStart.current.getBoundingClientRect().top
+    if (past > 0) window.scrollBy({ top: -past, behavior: 'instant' })
+  }
 
-  let status = count(matches.length)
-  if (riders.length === 0) status = 'No players yet.'
-  else if (matches.length === 0) status = `No players match “${query.trim()}”.`
+  let empty: string | null = null
+  if (riders.length === 0) empty = 'No players yet.'
+  else if (matches.length === 0) empty = `No players match “${query.trim()}”.`
 
   return (
     <>
-      <div className={s.searchBar}>
+      <div ref={barStart} />
+      <div ref={bar} className={s.searchBar}>
         <input
+          ref={input}
           type="search"
           className={s.search}
           placeholder="Search by name or handle"
           aria-label="Search players"
           autoComplete="off"
+          enterKeyHint="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => search(e.target.value)}
         />
+        {query && (
+          <button
+            type="button"
+            className={s.clear}
+            onClick={() => {
+              search('')
+              input.current?.focus()
+            }}
+          >
+            Clear
+          </button>
+        )}
+        <p className={s.status} role="status">
+          {/* The whole sentence is set big below. */}
+          {empty ? <span className={s.srOnly}>{empty}</span> : count(matches.length)}
+          {empty && <span aria-hidden="true">{count(0)}</span>}
+        </p>
       </div>
-      <p className={s.status} role="status">
-        {status}
-      </p>
-      {ranked.length > 0 && (
-        <section className={s.group} aria-labelledby="ranked">
-          <h2 id="ranked" className={s.groupTitle}>
-            Most Wanted
-          </h2>
-          <ol className={s.list}>
-            {ranked.map((rider) => (
-              <Row key={rider.id} rider={rider} />
-            ))}
-          </ol>
-        </section>
-      )}
-      {unranked.length > 0 && (
-        <section className={s.group} aria-labelledby="unranked">
-          <h2 id="unranked" className={s.groupTitle}>
-            {ranked.length > 0 ? 'More players' : 'Players'}
-          </h2>
-          <ul className={`${s.list} ${s.unranked}`}>
-            {unranked.map((rider) => (
-              <Row key={rider.id} rider={rider} />
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className={s.sheet}>
+        {empty ? (
+          <div className={s.empty} aria-hidden="true">
+            <p>{empty}</p>
+            <LiquidPattern seed="empty" width={1400} height={600} stripes={14} />
+          </div>
+        ) : (
+          <RiderList riders={matches} />
+        )}
+      </div>
     </>
-  )
-}
-
-function Row({ rider }: { rider: Rider }) {
-  return (
-    <li>
-      <Link href={rider.href} className={s.row} style={riderColorVars(rider.color)} prefetch={false}>
-        {rider.rank && (
-          <span className={rider.rank <= 3 ? `${s.rank} ${s.podium}` : s.rank}>
-            <span className={s.srOnly}>Rank </span>
-            {rider.rank}
-          </span>
-        )}
-        <span aria-hidden="true">
-          <RiderAvatar
-            src={rider.avatarUrl}
-            emoji={rider.avatarUrl ? null : rider.emoji}
-            name={rider.name}
-            size="sm"
-            lazy
-          />
-        </span>
-        <span className={s.names}>
-          <span className={s.name}>{rider.name}</span>
-          {(rider.nickname || rider.handle) && (
-            <span className={s.secondary}>
-              {rider.nickname && <span className={s.nickname}>“{rider.nickname}”</span>}
-              {rider.handle && <span className={s.handle}>{rider.handle}</span>}
-            </span>
-          )}
-        </span>
-        {rider.points !== null && (
-          <span className={s.points}>
-            {rider.points}
-            <span className={s.unit}> pts</span>
-          </span>
-        )}
-      </Link>
-    </li>
   )
 }

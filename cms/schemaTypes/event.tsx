@@ -21,6 +21,13 @@ export default {
       type: "string",
     },
     {
+      name: "flyer",
+      title: "Flyer",
+      type: "image",
+      description:
+        "Shown on the homepage, in the event list and on race day in the calendar. Use the Instagram flyer (3:4, at least 1080 px wide). Safe to add early: like the name, it stays hidden on the site until a week before the race.",
+    },
+    {
       name: "map",
       title: "GPX Map File",
       type: "file",

@@ -1,0 +1,42 @@
+.tones {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* Multiplied onto the ink, white comes out as ink. */
+.print {
+  position: absolute;
+  inset: 0;
+  background: var(--print-ink, var(--ink));
+  isolation: isolate;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  mix-blend-mode: multiply;
+}
+
+.picture > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  filter: url('#print-tones');
+}
+
+/* The picture is laid half over soft stripes, and the contrast then pushes everything to black or
+   white, so the lighter the picture, the thicker the line. */
+.lines {
+  background: repeating-linear-gradient(#dcdcdc, #000 calc(var(--print-pitch) / 2), #dcdcdc var(--print-pitch));
+  filter: contrast(14);
+}
+
+.lines > * {
+  opacity: 0.5;
+}

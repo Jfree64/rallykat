@@ -1,0 +1,59 @@
+/* "None", then the six bikes. */
+.types > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.types > div > :first-child {
+  grid-column: 1 / -1;
+}
+
+fieldset.parts {
+  --card-width: 8rem;
+}
+
+.types label > span {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  padding: 0.6rem 0.4rem;
+  text-align: center;
+}
+
+/* The section already draws rules around it. */
+.viewer.viewer {
+  border: 0;
+}
+
+.thumb {
+  width: 100%;
+  max-width: 108px;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.dot {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  outline: 2px solid currentColor;
+}
+
+fieldset.half {
+  grid-column: auto;
+}
+
+@container (min-width: 480px) {
+  .types > div {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 700px) {
+  .types > div {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .types > div > :first-child {
+    grid-column: auto;
+  }
+}

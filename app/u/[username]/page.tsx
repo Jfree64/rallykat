@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await getProfile(normalizeParam(raw)).catch(() => null)
   if (!profile?.username) return { title: 'Profile not found' }
 
-  const record = await getRaceRecord(profile.player_id)
+  const { player: record } = await getRaceRecord(profile)
   const name = profile.display_name || record?.name || profileDisplayName(profile)
   const title = `${name} (@${profile.username})`
   const style = getRacingStyle(profile.racing_style)
@@ -67,6 +67,6 @@ export default async function RiderPage({ params }: Props) {
   const profile = await getProfile(username)
   if (!profile?.username) notFound()
 
-  const record = await getRaceRecord(profile.player_id)
-  return <RiderProfile profile={profile} player={record} />
+  const { player, failed } = await getRaceRecord(profile)
+  return <RiderProfile profile={profile} player={player} resultsFailed={failed} />
 }

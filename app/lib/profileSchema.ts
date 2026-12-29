@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { BIKE_COLOR_FIELDS, BIKE_HARDWARE, CHAINRING_TEETH, COG_TEETH, getBikeType, isBikeLogo } from './bike'
 import {
   EDITABLE_PROFILE_FIELDS,
   RACING_STYLES,
@@ -23,6 +24,28 @@ const optionalText = (max: number, label: string) =>
     .max(max, `${label} must be ${max} characters or fewer`)
     .transform((v) => (v === '' ? null : v))
 
+const optionalColor = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .transform((v) => (v === '' ? null : v))
+  .refine((v) => v === null || /^#[0-9a-f]{6}$/.test(v), 'Use a hex color like #ea36af')
+
+const optionalTeeth = ({ min, max }: { min: number; max: number }, label: string) =>
+  z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === '' || (/^\d{1,3}$/.test(v) && Number(v) >= min && Number(v) <= max),
+      `${label} must be between ${min} and ${max} teeth`,
+    )
+    .transform((v) => (v === '' ? null : Number(v)))
+
+const optionalChoice = z
+  .string()
+  .trim()
+  .transform((v) => (v === '' ? null : v))
+
 const ownedImagePath = z
   .string()
   .trim()
@@ -30,7 +53,7 @@ const ownedImagePath = z
 
 // Pass the result of `profileFormValues(formData)`. Image paths are checked
 // separately (`isOwnImagePath`, then that the object exists).
-export const profileFormSchema = z.object({
+const profileFields = z.object({
   username: z
     .string()
     .trim()
@@ -49,18 +72,14 @@ export const profileFormSchema = z.object({
     .trim()
     .transform((v) => (v === '' ? null : v))
     .refine((v) => v === null || isSingleEmoji(v), 'Pick a single emoji'),
-  color: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .transform((v) => (v === '' ? null : v))
-    .refine((v) => v === null || /^#[0-9a-f]{6}$/.test(v), 'Use a hex color like #ea36af'),
+  color: optionalColor,
   racing_style: z
     .string()
     .transform((v) => (v === '' ? null : v))
     .refine((v) => v === null || RACING_STYLE_VALUES.includes(v), 'Pick a racing style')
     .transform((v) => v as RacingStyle | null),
-  bike_name: optionalText(60, 'Bike'),
+  bike_brand: optionalText(40, 'Brand'),
+  bike_name: optionalText(60, 'Model'),
   hometown: optionalText(60, 'Hometown'),
   instagram: z
     .string()
@@ -72,7 +91,46 @@ export const profileFormSchema = z.object({
     .transform((v) => (v === '' ? null : v)),
   avatar_path: ownedImagePath,
   bike_path: ownedImagePath,
+  bike_type: optionalChoice.refine((v) => v === null || getBikeType(v) !== null, 'Pick a kind of bike'),
+  bike_bars: optionalChoice,
+  bike_wheels: optionalChoice,
+  bike_hardware: optionalChoice.refine((v) => v === null || Object.hasOwn(BIKE_HARDWARE, v), 'Pick silver or black'),
+  bike_frame_color: optionalColor,
+  bike_fork_color: optionalColor,
+  bike_bars_color: optionalColor,
+  bike_accent_color: optionalColor,
+  bike_rims_color: optionalColor,
+  bike_glow_color: optionalColor,
+  bike_logo: optionalChoice.refine((v) => v === null || isBikeLogo(v), 'Upload that logo again'),
+  gear_chainring: optionalTeeth(CHAINRING_TEETH, 'Chainring'),
+  gear_cog: optionalTeeth(COG_TEETH, 'Cog'),
 })
+
+export const profileFormSchema = profileFields
+  .superRefine((v, ctx) => {
+    const type = getBikeType(v.bike_type)
+    const offers = (options: readonly string[], value: string | null) => value === null || options.includes(value)
+    if (type && !offers(type.bars, v.bike_bars)) {
+      ctx.addIssue({ code: 'custom', path: ['bike_bars'], message: 'Pick handlebars that fit this bike' })
+    }
+    if (type && !offers(type.wheels, v.bike_wheels)) {
+      ctx.addIssue({ code: 'custom', path: ['bike_wheels'], message: 'Pick wheels that fit this bike' })
+    }
+    if ((v.gear_chainring === null) !== (v.gear_cog === null)) {
+      const missing = v.gear_cog === null ? 'gear_cog' : 'gear_chainring'
+      ctx.addIssue({ code: 'custom', path: [missing], message: 'Enter both the chainring and the cog' })
+    }
+  })
+  // Don't keep leftovers from another kind of bike, or from no bike at all.
+  .transform((v) => {
+    const type = getBikeType(v.bike_type)
+    const clean = { ...v }
+    if (!type) clean.bike_bars = clean.bike_wheels = clean.bike_hardware = clean.bike_logo = null
+    for (const field of BIKE_COLOR_FIELDS) {
+      if (!type?.paint.includes(field)) clean[field] = null
+    }
+    return clean
+  })
 
 export type ProfileFormInput = z.input<typeof profileFormSchema>
 

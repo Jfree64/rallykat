@@ -1,70 +1,44 @@
-fieldset.picker {
-  gap: 0.75rem;
+/* Nine of them, set like the names of moves in a fighting game. */
+.styles > div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 0.5rem;
+/* An odd one out on phones: "None" gets the first row. */
+.styles > div > :first-child {
+  grid-column: 1 / -1;
 }
 
-.card {
-  position: relative;
-  display: block;
-  cursor: pointer;
+.styles label > span {
+  min-height: clamp(3.5rem, 5.4vw, 6rem);
+  padding-inline: 0.65rem;
 }
 
-.radio {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.face {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  height: 100%;
-  min-height: 48px;
-  padding: 0.65rem 0.85rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.label {
-  font-size: 0.85rem;
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: 0.04em;
+.styles label > span > span {
+  padding-top: 0.14em; /* Nord's capitals sit high in their line. */
+  font-family: var(--font-display);
+  font-size: clamp(0.8rem, 4.2cqi, 1.05rem); /* "Sandbagger" has to fit half a 320px screen. */
+  font-weight: 400;
+  font-stretch: 100%;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
   text-transform: uppercase;
 }
 
-.card:hover .face {
-  background: var(--surface-raised);
-  border-color: var(--border-strong);
-}
-
-.radio:checked + .face {
-  background: color-mix(in srgb, var(--rider-color, var(--accent)) 16%, transparent);
-  border-color: var(--rider-color, var(--accent));
-}
-
-.radio:focus-visible + .face {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .face {
-    transition: none;
+@container (min-width: 480px) {
+  .styles > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
 
-.legend {
-  margin-bottom: 0.5rem;
-  padding: 0;
+  .styles > div > :first-child {
+    grid-column: auto;
+  }
+
+  .styles label > span {
+    padding-inline: 0.85rem;
+  }
+
+  .styles label > span > span {
+    font-size: clamp(1.05rem, 1.65vw, 2rem);
+  }
 }

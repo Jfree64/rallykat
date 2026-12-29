@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
+import LiquidPattern from '../acid/LiquidPattern'
 import s from './RiderCover.module.css'
 
 type Props = {
   src: string | null
   alt: string
-  /** A few letters set large behind the fallback, like a race number. */
+  /** A few letters that decide the pattern when there's no photo. */
   mark: string
   className?: string
   children?: ReactNode
@@ -20,17 +21,17 @@ export function initials(name: string): string {
     .toUpperCase()
 }
 
-// The bike photo, or a graphic in the inherited rider color when there isn't one.
+// The bike photo as a one-ink halftone in the rider's color, or a pattern in it when there isn't one.
 export default function RiderCover({ src, alt, mark, className, children }: Props) {
   return (
-    <div className={`${s.cover} ${src ? '' : s.fallback} ${className ?? ''}`}>
+    <div className={className ? `${s.cover} ${className}` : s.cover}>
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- already resized on upload
-        <img className={s.photo} src={src} alt={alt} fetchPriority="high" />
-      ) : (
-        <span className={s.mark} aria-hidden="true">
-          {mark}
+        <span className={s.print}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- already resized on upload */}
+          <img className={s.photo} src={src} alt={alt} fetchPriority="high" />
         </span>
+      ) : (
+        <LiquidPattern seed={mark} width={900} height={400} stripes={9} className={s.pattern} />
       )}
       {children}
     </div>

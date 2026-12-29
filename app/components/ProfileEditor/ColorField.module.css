@@ -1,20 +1,12 @@
-fieldset.field {
-  gap: 0.75rem;
-}
-
+/* A color bar, like the one printed along the edge of a sheet to check the inks. */
 .swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 0.4rem;
+  grid-template-columns: repeat(calc(var(--count) / 2), minmax(0, 1fr));
 }
 
 .swatch,
 .wheel {
   position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
   cursor: pointer;
 }
 
@@ -22,6 +14,7 @@ fieldset.field {
 .wheelInput {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   margin: 0;
@@ -31,64 +24,64 @@ fieldset.field {
   cursor: pointer;
 }
 
-.chip,
-.wheelChip {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+.chip {
+  display: block;
+  height: 3.5rem;
 }
 
-.swatch:hover .chip,
-.wheel:hover .wheelChip {
-  transform: scale(1.08);
-}
-
-.radio:checked + .chip,
-.wheelActive .wheelChip {
-  border-color: #fff;
+/* Black and white, so it shows on every color. */
+.radio:checked + .chip {
   box-shadow:
-    0 0 0 3px #000,
-    0 0 0 5px #fff,
-    0 0 14px rgba(255, 255, 255, 0.5);
+    inset 0 0 0 4px var(--paper),
+    inset 0 0 0 9px #000;
 }
 
-.radio:focus-visible + .chip,
-.wheelInput:focus-visible + .wheelChip {
-  outline: 2px solid var(--fg);
-  outline-offset: 6px;
+.radio:focus-visible + .chip {
+  position: relative;
+  outline: 3px solid var(--paper);
+  outline-offset: 3px;
 }
 
 .custom {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(7.5rem, 1fr);
   gap: 0.75rem;
 }
 
-/* Rainbow ring marks the "pick any color" control. */
-.wheel::before {
-  content: '';
-  position: absolute;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: conic-gradient(#ff3b30, #ffd60a, #75fa69, #22d3ee, #3b82f6, #8b5cf6, #ea36af, #ff3b30);
-  pointer-events: none;
+.wheel {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding-right: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  border: 2px solid var(--ink);
 }
 
 .wheelChip {
-  position: relative;
-  width: 30px;
-  height: 30px;
-  border: 2px solid #000;
+  align-self: stretch;
+  flex: none;
+  width: 3.5rem;
+  border-right: 2px solid var(--ink);
 }
 
-.hex {
-  flex: 1;
-  max-width: 10rem;
+.wheelActive {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.wheelActive .wheelChip {
+  border-right-color: #000;
+}
+
+.wheel:focus-within {
+  outline: 3px solid var(--paper);
+  outline-offset: 2px;
 }
 
 .hexInput {
@@ -96,19 +89,23 @@ fieldset.field {
   font-variant-numeric: tabular-nums;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chip,
-  .wheelChip {
-    transition: none;
+@media (hover: hover) {
+  .radio:not(:checked):hover + .chip {
+    box-shadow: inset 0 0 0 4px #000;
   }
 
-  .swatch:hover .chip,
+  .wheel:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+
   .wheel:hover .wheelChip {
-    transform: none;
+    border-right-color: #000;
   }
 }
 
-.legend {
-  margin-bottom: 0.5rem;
-  padding: 0;
+@container (min-width: 700px) {
+  .swatches {
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  }
 }

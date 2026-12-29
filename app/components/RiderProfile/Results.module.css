@@ -1,0 +1,312 @@
+.series {
+  border-top: 3px solid var(--ink);
+}
+
+.series + .series {
+  margin-top: 1.75rem;
+}
+
+.seriesName {
+  margin: 0;
+  padding: 0.7rem 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-stretch: 68%;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.races,
+.heats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.race {
+  color: var(--ink);
+  border-top: 3px solid var(--ink);
+}
+
+.races > li:last-child .race:not([open]) {
+  border-bottom: 3px solid var(--ink);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: clamp(6rem, 12vw, 12rem) minmax(0, 1fr) auto clamp(4rem, 7vw, 7rem) 1.75rem;
+  align-items: center;
+  gap: 0 clamp(1rem, 2vw, 2rem);
+  min-height: clamp(64px, 6.4vw, 96px);
+  padding-right: clamp(0.75rem, 1.4vw, 1.4rem);
+  list-style: none;
+  cursor: pointer;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: -6px;
+}
+
+.result {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  padding: 0.4rem;
+  font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+  font-weight: 600;
+  font-stretch: 68%;
+  text-align: center;
+  text-transform: uppercase;
+  border-right: 3px solid var(--ink);
+}
+
+.podium {
+  color: var(--ink-on);
+  background: var(--ink);
+  /* Two in a row stay two. */
+  border-top: 3px solid #000;
+  border-right: 0;
+}
+
+.place {
+  padding-top: 0.12em; /* Nord's capitals sit high in their line. */
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.4vw, 4.2rem);
+  font-weight: 400;
+  font-stretch: 100%;
+  line-height: 0.76;
+  letter-spacing: -0.02em;
+}
+
+.placeSuffix {
+  font-size: 0.55em;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 1.25rem;
+  min-width: 0;
+  padding-block: 0.6rem;
+}
+
+.raceName {
+  font-size: clamp(1.25rem, 2.5vw, 2.25rem);
+  font-weight: 800;
+  font-stretch: 122%;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.date {
+  font-weight: 550;
+}
+
+.ticks {
+  --tick: clamp(1.25rem, 2.4vw, 2.2rem);
+}
+
+.record {
+  padding-top: 0.12em;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.4vw, 2.2rem);
+  line-height: 0.76;
+  text-align: right;
+}
+
+.plus {
+  display: block;
+  width: 100%;
+  fill: currentColor;
+}
+
+.race[open] .plusStem {
+  display: none;
+}
+
+/* The whole line is ink when they won. */
+.winner .summary {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.winner .summary:focus-visible {
+  outline-color: #000;
+}
+
+.winner .result {
+  border-top: 0;
+  border-right: 3px solid #000;
+}
+
+/* ---------- Heats ---------- */
+
+.detail {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 3px;
+  padding-top: 3px;
+}
+
+.race:not(.winner) .detail {
+  border-top: 3px solid var(--ink);
+}
+
+/* The heats and the link after them share one grid. */
+.heats {
+  display: contents;
+}
+
+.heat {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  line-height: 1.15;
+  border: 3px solid var(--ink);
+}
+
+.won {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.round,
+.outcome {
+  font-weight: 600;
+  font-stretch: 68%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.opponents {
+  font-size: 1.2rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+/* Padding makes a bigger target without a taller cell. */
+.opponent {
+  display: inline-block;
+  margin: -0.7rem -0.3rem;
+  padding: 0.7rem 0.3rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.opponent:focus-visible {
+  outline-offset: -4px;
+}
+
+.won .opponent:focus-visible {
+  outline-color: #000;
+}
+
+.eventLink {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0.7rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+}
+
+@media (hover: hover) {
+  .summary:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+
+  .race:not(.winner) .summary:hover .podium,
+  .winner .summary:hover {
+    background: var(--paper);
+  }
+
+  .opponent:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.15em;
+  }
+
+  .eventLink:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+}
+
+@media (max-width: 64rem) {
+  /* Fewer columns than heats, so the leftovers wrap. */
+  .detail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .summary {
+    grid-template-columns: 4.75rem minmax(0, 1fr) auto 1.25rem;
+    gap: 0 0.75rem;
+    padding-right: 0.5rem;
+  }
+
+  .result {
+    grid-row: 1 / 3;
+  }
+
+  .place {
+    font-size: 2.1rem;
+  }
+
+  .title {
+    flex-direction: column;
+    gap: 0.15rem;
+    padding-block: 0.7rem 0;
+  }
+
+  /* On its own line under the name. */
+  .ticks {
+    --tick: 1.1rem;
+    grid-row: 2;
+    grid-column: 2 / -1;
+    padding-block: 0.5rem 0.7rem;
+  }
+
+  .record,
+  .plus {
+    padding-top: 0.5rem;
+  }
+
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heat {
+    grid-template-rows: auto;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 52px;
+    padding: 0.5rem 0.7rem;
+  }
+
+  .opponents {
+    font-size: 1.05rem;
+  }
+}

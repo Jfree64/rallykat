@@ -8,6 +8,12 @@ export const client = createClient({
   perspective: 'published'
 })
 
+export interface SanityFlyer {
+  url: string
+  width: number
+  height: number
+}
+
 export interface SanityEvent {
   _id: string
   name: string
@@ -16,6 +22,7 @@ export interface SanityEvent {
   slug: {
     current: string
   }
+  flyer?: SanityFlyer | null
   series?: {
     _id: string
     name: string
@@ -31,6 +38,8 @@ export interface SanityPlayerRef {
   nickname: string
   email: string
   instagram: string
+  color?: string | null
+  mwScore: number
   efScore: number
   score: number
   wins: number
@@ -69,7 +78,6 @@ export interface SanityEventMapItem {
   eventName: string
   seriesName: string | null
   date: string
-  mapName: string | null
   url: string
   slug?: string | null
 }
@@ -81,6 +89,11 @@ export async function getEvents(): Promise<SanityEvent[]> {
     date,
     emoji,
     slug,
+    "flyer": flyer.asset->{
+      url,
+      "width": metadata.dimensions.width,
+      "height": metadata.dimensions.height
+    },
     "mapUrl": map.asset->url,
     "series": *[_type == "series" && references(^._id)][0] {
       _id,
@@ -112,7 +125,7 @@ export async function getEventBySlugWithHeats(slug: string): Promise<SanityEvent
       level,
       round,
       redemption,
-      players[]->{ _id, name, emoji, handle, nickname, score, efScore },
+      players[]->{ _id, name, emoji, handle, nickname, color, score, efScore, mwScore },
       winner->{ _id, name, emoji, handle, score, efScore }
     }
   }`
@@ -122,7 +135,7 @@ export async function getEventBySlugWithHeats(slug: string): Promise<SanityEvent
 
 export async function getEventMapItems(): Promise<SanityEventMapItem[]> {
   const query = `*[_type == "event" && defined(map) && defined(map.asset)]{
-    _id,
+    "id": _id,
     "eventName": name,
     date,
     "seriesName": *[_type == "series" && references(^._id)][0].name,
@@ -140,6 +153,7 @@ export interface PlayerSummary {
   emoji: string | null
   handle: string | null
   color: string | null
+  instagram: string | null
   slug: string | null
   mwScore: number | null
   efScore: number | null
@@ -153,6 +167,7 @@ const PLAYER_SUMMARY = `
   emoji,
   handle,
   color,
+  instagram,
   "slug": slug.current,
   mwScore,
   efScore,
@@ -229,7 +244,6 @@ export interface RaceResult {
 }
 
 export interface PlayerRecord extends PlayerSummary {
-  instagram: string | null
   /** Leaderboard position, counted the way /leaderboard does (ties share a rank). */
   mwRank: number | null
   wins: number
@@ -292,7 +306,6 @@ export async function getPlayerRecord(slugOrId: string): Promise<PlayerRecord | 
   const player = await client.fetch<Omit<PlayerRecord, 'wins' | 'losses' | 'races'> | null>(
     `*[_type == "player" && (slug.current == $key || _id == $key)][0]{
       ${PLAYER_SUMMARY},
-      instagram,
       "mwRank": select(mwScore > 0 => count(array::unique(*[_type == "player" && mwScore > ^.mwScore].mwScore)) + 1)
     }`,
     { key: slugOrId },

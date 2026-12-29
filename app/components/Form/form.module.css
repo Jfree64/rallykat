@@ -1,58 +1,21 @@
-/* Shared form primitives for auth + account pages. */
-
-.card {
-  width: 100%;
-  max-width: 440px;
-  margin: 0 auto;
-  padding: 2rem;
-  background: var(--surface-glass);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.title {
-  margin: 0 0 0.25rem;
-  font-size: 1.75rem;
-  font-weight: 800;
-  font-style: italic;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  text-shadow: var(--glow);
-}
-
-.subtitle {
-  margin: 0 0 1.5rem;
-  color: var(--fg-muted);
-  font-size: 0.9rem;
-  text-wrap: pretty;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
+/* Form parts shared by the auth and account pages, and the map's color picker. They're printed in
+   --ink, so a rider's own color works too as long as it's readable on black. */
 
 .fieldset {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.9rem;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  min-width: 0;
 }
 
-.legend {
-  margin-bottom: 0.75rem;
+/* Browsers draw a legend on the fieldset's edge. Floating it makes it an ordinary item inside. */
+.fieldset > legend {
+  float: left;
+  width: 100%;
   padding: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--fg-subtle);
 }
 
 .field {
@@ -62,66 +25,68 @@
   min-width: 0;
 }
 
-.row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1.25rem;
-}
-
 .label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .optional {
-  font-weight: 400;
-  color: var(--fg-subtle);
-  text-transform: none;
+  font-weight: 450;
+  font-stretch: 100%;
   letter-spacing: 0;
+  color: var(--fg-muted);
 }
 
 .input,
-.textarea,
-.select {
+.textarea {
   width: 100%;
-  min-height: 44px;
-  padding: 0.65rem 0.85rem;
+  min-height: 48px;
+  padding: 0.6rem 0.75rem;
   font: inherit;
   font-size: 1rem;
+  font-weight: 600;
   color: var(--fg);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  caret-color: currentColor;
+  background: #000;
+  border: 2px solid var(--ink);
+  border-radius: 0;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .textarea {
   min-height: 6rem;
+  line-height: 1.4;
   resize: vertical;
-  line-height: 1.5;
 }
 
 .input::placeholder,
 .textarea::placeholder {
+  font-weight: 450;
   color: var(--fg-subtle);
+  opacity: 1;
 }
 
-.input:hover,
-.textarea:hover,
-.select:hover {
-  border-color: var(--border-strong);
-}
-
+/* The box being written in turns to paper. Ink would run into the solid buttons and titles. */
 .input:focus-visible,
-.textarea:focus-visible,
-.select:focus-visible {
-  border-color: var(--accent);
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+.textarea:focus-visible {
+  color: #000;
+  background: var(--paper);
+  border-color: var(--paper);
+}
+
+.input:focus-visible::placeholder,
+.textarea:focus-visible::placeholder {
+  color: #5c5c5c;
+}
+
+.input:focus-visible::selection,
+.textarea:focus-visible::selection {
+  color: var(--paper);
+  background: #000;
 }
 
 .input[aria-invalid='true'],
@@ -131,35 +96,118 @@
 
 .hint {
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--fg-subtle);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--fg-muted);
+  text-wrap: pretty;
+}
+
+.error,
+.formError,
+.formSuccess {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #000;
+  text-wrap: pretty;
 }
 
 .error {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--danger);
+  padding: 0.4rem 0.75rem;
+  font-size: 0.95rem;
+  background: var(--danger);
 }
 
 .formError,
 .formSuccess {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  font-size: 0.9rem;
-  border-radius: var(--radius-sm);
+  padding: 0.85rem 1rem;
+  font-size: 1.05rem;
 }
 
 .formError {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--danger) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent);
+  background: var(--danger);
 }
 
 .formSuccess {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--success) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
+  background: var(--success);
 }
+
+/* Only works on black. These sit on solid color. */
+.formError .link,
+.formSuccess .link {
+  color: inherit;
+}
+
+/* ---- Cells ---- */
+
+/* A box on a paper form: the label printed in the corner, the rest of it to write in. Goes on a
+   .field. The box itself is the input, so all of it is clickable and autofill colors all of it.
+   Set --cell-x on a parent to line the writing up with whatever is around it. */
+.cell {
+  position: relative;
+  gap: 0;
+  background: #000;
+}
+
+.cell > .label {
+  position: absolute;
+  top: 0.85rem;
+  left: var(--cell-x, 1rem);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cell .input,
+.cell .textarea {
+  min-height: 5.25rem;
+  padding: 2.35rem var(--cell-x, 1rem) 0.8rem;
+  font-size: clamp(1.2rem, 1rem + 0.7vw, 1.75rem);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  background: none;
+  border: 0;
+}
+
+.cell .hint {
+  padding: 0 var(--cell-x, 1rem) 0.85rem;
+}
+
+.cell > .error {
+  position: relative;
+  padding: 0.55rem var(--cell-x, 1rem);
+}
+
+.cell:has(.input:focus-visible),
+.cell:has(.textarea:focus-visible) {
+  background: var(--paper);
+}
+
+.cell:has(.input:focus-visible) :is(.label, .optional, .hint),
+.cell:has(.textarea:focus-visible) :is(.label, .optional, .hint) {
+  color: #000;
+}
+
+.cell .input:-webkit-autofill {
+  -webkit-text-fill-color: var(--fg);
+  caret-color: var(--fg);
+  /* Browsers don't allow changing the background of an autofilled input. */
+  box-shadow: inset 0 0 0 100vmax var(--surface-raised);
+}
+
+.cell .input:-webkit-autofill:focus-visible {
+  -webkit-text-fill-color: #000;
+  caret-color: #000;
+  box-shadow: inset 0 0 0 100vmax var(--paper);
+}
+
+/* A box on the form that holds more than one thing. */
+.block {
+  padding: 0.85rem var(--cell-x, 1rem) 1.25rem;
+  background: #000;
+}
+
+/* ---- Buttons ---- */
 
 .button,
 .buttonPrimary,
@@ -167,90 +215,107 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.65rem 1.25rem;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.6rem 1.1rem;
   font: inherit;
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: center;
   text-decoration: none;
-  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  border-radius: 0;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
 .button {
-  color: var(--fg);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
+  color: var(--ink);
+  background: #000;
 }
 
 .buttonPrimary {
-  color: #000;
-  background: var(--fg);
-  border: 1px solid var(--fg);
+  color: var(--ink-on);
+  background: var(--ink);
 }
 
 .buttonGhost {
-  color: var(--fg-muted);
-  background: transparent;
-  border: 1px solid transparent;
-}
-
-.button:hover,
-.buttonPrimary:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--glow);
-}
-
-.buttonGhost:hover {
   color: var(--fg);
+  background: none;
+  border-color: transparent;
 }
 
 .button:focus-visible,
 .buttonPrimary:focus-visible,
 .buttonGhost:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--fg);
   outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .button:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+
+  .buttonPrimary:hover,
+  .buttonGhost:hover {
+    color: #000;
+    background: var(--paper);
+    border-color: var(--paper);
+  }
 }
 
 .button:disabled,
 .buttonPrimary:disabled,
 .buttonGhost:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.75rem;
   color: var(--fg-subtle);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
+  background: #000;
+  border: 2px dashed var(--border-strong);
+  cursor: not-allowed;
 }
 
 .link {
-  color: var(--accent);
   font-weight: 700;
-  text-decoration: none;
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
 }
 
-.link:hover {
-  text-shadow: 0 0 10px var(--accent);
+@media (hover: hover) {
+  .link:hover {
+    color: var(--ink-on);
+    text-decoration: none;
+    background: var(--ink);
+  }
+
+  .formError .link:hover,
+  .formSuccess .link:hover {
+    color: var(--fg);
+    background: #000;
+  }
+}
+
+/* Work in progress: four squares of a checkered flag, flipping. */
+.checker {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  background: conic-gradient(currentColor 25%, transparent 0 50%, currentColor 0 75%, transparent 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .checker {
+    animation: flip 0.5s steps(2) infinite;
+  }
+}
+
+@keyframes flip {
+  to {
+    transform: rotate(180deg);
+  }
 }
 
 .srOnly {
@@ -260,23 +325,7 @@
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .button,
-  .buttonPrimary,
-  .buttonGhost,
-  .input,
-  .textarea,
-  .select {
-    transition: none;
-  }
-
-  .button:hover,
-  .buttonPrimary:hover {
-    transform: none;
-  }
 }

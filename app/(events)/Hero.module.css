@@ -1,0 +1,321 @@
+/* A gig poster: the title across the top, a framed picture beside a strip of stirred type, and
+   the small print along the bottom. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  padding: var(--gutter);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.title {
+  color: var(--ink);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 21vw, 20rem);
+  gap: var(--gutter);
+  height: clamp(20rem, 58svh, 44rem);
+}
+
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 3px solid var(--ink);
+}
+
+.video {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.column {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ---- Countdown ---- */
+
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  container-type: inline-size;
+  color: var(--ink);
+  border-top: 3px solid var(--ink);
+}
+
+.unit {
+  padding: max(1.6cqi, 0.5rem) 1.6cqi max(1cqi, 0.4rem);
+}
+
+.unit + .unit {
+  border-left: 3px solid var(--ink);
+}
+
+.digits {
+  display: flex;
+  font-family: var(--font-display);
+  font-size: 11.6cqi;
+  line-height: 0.78;
+}
+
+.digit {
+  flex: 1;
+  text-align: center;
+}
+
+.pending {
+  opacity: 0;
+}
+
+.unitLabel {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: clamp(0.75rem, 1.6cqi, 1rem);
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.live {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0.12em 0.3em 0.05em;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 7vw, 6.5rem);
+  line-height: 0.9;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+/* ---- Small print ---- */
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--gutter);
+}
+
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 999 1 34rem;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  line-height: 1;
+}
+
+.label p,
+.label dl,
+.label dd {
+  margin: 0;
+}
+
+.rating {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.12em;
+  padding: 0.13em 0.22em 0.05em;
+  font-family: var(--font-display);
+  font-size: clamp(3.6rem, 6.2vw, 5.6rem);
+  line-height: 0.85;
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.rating span {
+  font-family: var(--font-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-stretch: 68%;
+  text-transform: uppercase;
+}
+
+.labelRows {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+}
+
+.labelRows > p {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  font-size: clamp(1.05rem, 1.5vw, 1.4rem);
+  font-weight: 600;
+  font-stretch: 68%;
+  text-transform: uppercase;
+}
+
+.labelRows > p + p {
+  border-top: 3px solid var(--ink);
+}
+
+.labelRows > .venue {
+  font-weight: 850;
+  font-stretch: 122%;
+  letter-spacing: -0.01em;
+}
+
+.times {
+  display: flex;
+  flex: 1 1 20rem;
+  border-left: 3px solid var(--ink);
+}
+
+.times > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem 0.55rem;
+}
+
+.times > div + div {
+  border-left: 3px solid var(--ink);
+}
+
+.times dt {
+  font-size: clamp(0.85rem, 4.3vw, 1.05rem);
+  font-weight: 600;
+  font-stretch: 68%;
+  text-transform: uppercase;
+}
+
+.times dd {
+  --fit-max: 6.4rem;
+}
+
+.plainInfo {
+  flex: 999 1 34rem;
+  margin: 0;
+  padding: 1rem;
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+  font-weight: 600;
+  font-stretch: 75%;
+  white-space: pre-line;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+}
+
+.next {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem 0.55rem;
+  border: 3px solid var(--ink);
+}
+
+.nextLabel {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-stretch: 68%;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.nextName {
+  margin: 0;
+  font-size: clamp(1.4rem, 2vw, 2rem);
+  font-weight: 800;
+  font-stretch: 122%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 3.4rem);
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.ctas {
+  display: flex;
+  flex: 1 1 11rem;
+  flex-direction: column;
+}
+
+.ctaPrimary,
+.ctaSecondary {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 54px;
+  padding: 0.6rem 1.25rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-decoration: none;
+  border: 3px solid var(--ink);
+}
+
+.ctaPrimary {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.ctaSecondary {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .ctaPrimary:hover,
+  .ctaSecondary:hover {
+    color: #000;
+    background: var(--paper);
+    border-color: var(--paper);
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    gap: 0.9rem;
+  }
+
+  .stage {
+    gap: 0.9rem;
+    height: clamp(17rem, 46svh, 26rem);
+  }
+
+  .labelRows > p {
+    font-size: clamp(0.9rem, 4.6vw, 1.05rem);
+  }
+
+  .times {
+    border-top: 3px solid var(--ink);
+    border-left: 0;
+  }
+}

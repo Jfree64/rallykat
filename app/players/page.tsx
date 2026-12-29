@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { getRiders } from '../lib/riders'
+import Fit from '../components/acid/Fit'
+import { getRiders, type Rider } from '../lib/riders'
 import PlayersList from './PlayersList'
 import s from './page.module.css'
 
@@ -11,11 +12,16 @@ export const metadata: Metadata = {
   description: 'Everyone who races RallyKat.',
 }
 
+// A directory, so by name. Accounts without a name show their @username: sort those by the letter.
+const sortName = (rider: Rider) => rider.name.replace(/^@/, '')
+
 export default async function PlayersPage() {
-  const riders = await getRiders()
+  const riders = (await getRiders()).sort((a, b) => sortName(a).localeCompare(sortName(b), 'en'))
   return (
-    <main className={s.page}>
-      <h1 className={s.title}>Players</h1>
+    <main className={s.page} data-ink="acid">
+      <Fit as="h1" className={s.title} print>
+        Players
+      </Fit>
       <PlayersList riders={riders} />
     </main>
   )

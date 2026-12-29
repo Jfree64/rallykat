@@ -50,7 +50,7 @@ export default function AuthErrorDetails({ reason: initialReason }: { reason: Au
           <Link
             key={action}
             href={ACTIONS[action].href}
-            className={`${i === 0 ? f.buttonPrimary : action === 'home' ? f.buttonGhost : f.button} ${s.block}`}
+            className={`${i === 0 ? f.buttonPrimary : f.button} ${s.bar}`}
           >
             {ACTIONS[action].label}
           </Link>

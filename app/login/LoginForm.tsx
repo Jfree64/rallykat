@@ -60,54 +60,46 @@ function LoginFlow({ next, providers, onReset }: LoginFormProps & { onReset: () 
     <>
       <AuthHeading title="Sign in" />
 
-      {providers.length > 0 && (
-        <div className={s.alternatives}>
-          <OAuthButtons providers={providers} next={next} />
-          <div className={f.divider}>or</div>
-        </div>
-      )}
+      <OAuthButtons providers={providers} next={next} />
 
-      <form ref={formRef} action={formAction} className={f.form}>
+      <form ref={formRef} action={formAction} className={s.form}>
         <input type="hidden" name="next" value={next} />
         <FormMessage status={state.status} message={state.message} />
 
         <EmailField defaultValue={state.email} error={state.fieldErrors?.email} autoFocus={providers.length === 0} />
-        <PasswordField
-          autoComplete="current-password"
-          error={state.fieldErrors?.password}
-          footer={
-            <div className={s.fieldFooter}>
-              <Link href="/forgot-password" className={`${f.link} ${s.inlineLink}`}>
-                Forgot password?
-              </Link>
-            </div>
-          }
-        />
+        <PasswordField autoComplete="current-password" error={state.fieldErrors?.password} />
 
-        {/* First submit button = what Enter does, so "Sign in" stays first. */}
-        <SubmitButton name="intent" value="password" pendingLabel="Signing in…">
-          Sign in
-        </SubmitButton>
-
-        {state.needsConfirmation && (
-          <SubmitButton name="intent" value="resend" variant="secondary" pendingLabel="Sending…">
-            Resend confirmation email
+        <div className={s.pair}>
+          {/* First submit button = what Enter does, so "Sign in" stays first. */}
+          <SubmitButton name="intent" value="password" pendingLabel="Signing in…">
+            Sign in
           </SubmitButton>
-        )}
 
-        <div className={f.divider}>or</div>
+          {state.needsConfirmation && (
+            <SubmitButton name="intent" value="resend" variant="secondary" pendingLabel="Sending…">
+              Resend confirmation email
+            </SubmitButton>
+          )}
 
-        <SubmitButton name="intent" value="magic_link" variant="secondary" pendingLabel="Sending link…">
-          Email me a sign-in link
-        </SubmitButton>
+          <SubmitButton name="intent" value="magic_link" variant="secondary" pendingLabel="Sending link…">
+            Email me a sign-in link
+          </SubmitButton>
+        </div>
       </form>
 
-      <p className={s.switch}>
-        No account?{' '}
-        <Link href={`/signup${nextQuery}`} className={f.link}>
-          Create one
-        </Link>
-      </p>
+      <div className={s.pair}>
+        <p className={s.switch}>
+          <Link href="/forgot-password" className={f.link}>
+            Forgot password?
+          </Link>
+        </p>
+        <p className={s.switch}>
+          No account?{' '}
+          <Link href={`/signup${nextQuery}`} className={f.link}>
+            Create one
+          </Link>
+        </p>
+      </div>
     </>
   )
 }

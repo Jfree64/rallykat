@@ -8,7 +8,7 @@ const MAX_VIDEO_MB = 3
 // The site never plays anything bigger (HeroVideo's MAX_VIDEO_BYTES), so block publishing it.
 const HARD_MAX_VIDEO_MB = 8
 const EVENT_INFO_FALLBACK =
-  '@ WILLOUGHBY PLAYGROUND. REG BEGINS AT 8 PM. RACING AT 9 PM. 4-16 PLAYERS. AGES 4+.'
+  '@ PULASKI PLAYGROUND. REG OPENS AT 8 PM. RACING BEGINS AT 9 PM. 4-16 PLAYERS. AGES 4+.'
 
 const FFMPEG_VIDEO =
   'ffmpeg -i input.mov -t 15 -an -vf "scale=-2:360,fps=24" -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -movflags +faststart hero.mp4'
@@ -138,10 +138,10 @@ export default defineType({
       type: 'string',
       group: 'video',
       fieldset: 'look',
-      description: 'Makes the low-res video read as a retro screen.',
+      description: 'How the black and white video is drawn.',
       options: {
         list: [
-          {title: 'CRT scanlines', value: 'crt'},
+          {title: 'CRT lines', value: 'crt'},
           {title: 'VHS tape', value: 'vhs'},
           {title: 'LCD pixel grid', value: 'lcd'},
           {title: 'None', value: 'none'},
@@ -168,16 +168,17 @@ export default defineType({
       group: 'video',
       fieldset: 'look',
       description:
-        '0–90. Percent of black laid over the video so the text on top stays readable. Default 40.',
+        '0–90. How much to darken the video. Default 40.',
       initialValue: 40,
       validation: (rule) => rule.min(0).max(90),
     }),
     defineField({
       name: 'heroHeadline',
-      title: 'Headline',
+      title: 'Homepage title',
       type: 'string',
       group: 'text',
-      description: 'Optional big line over the video. Keep it short so it fits on a phone.',
+      description:
+        'The big line above the video. The next race is named below it, or it replaces "Next race TBA" when nothing is scheduled. Leave blank to show only the race. Keep it short so it fits on a phone.',
       validation: (rule) => rule.max(60),
     }),
     defineField({

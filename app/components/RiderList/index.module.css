@@ -1,0 +1,1175 @@
+/* A sheet of die-cut labels. pack.ts decides where each one goes at every screen size; this cuts
+   the shapes and sets the type inside. A row is two units tall, a strip one, a tall label four. */
+
+.defs {
+  position: absolute;
+}
+
+.sheet {
+  --unit: 4.5rem;
+  --gap: 6px;
+  --line: 2px;
+  --cut: 1.15rem;
+  --name-size: 0.9375rem;
+  --row: calc(var(--unit) * 2 + var(--gap));
+  /* Nord leans 12 degrees: tan(12deg) of a row. */
+  --lean: calc(var(--row) * 0.2126);
+
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: var(--unit);
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cell {
+  --slant-left: 0;
+  --slant-right: 0;
+  --notch-left: 0;
+  --notch-right: 0;
+  --tuck-left: 0;
+  --tuck-right: 0;
+  /* Interlocking edges cross into the neighbor's box, and the clip-paths keep the gap between them.
+     A tucked label reaches into the corner cut from the tall one next to it. */
+  --reach: calc(var(--row) - var(--gap) * 0.414);
+
+  position: relative;
+  grid-area: var(--phone);
+  min-width: 0;
+  container-type: inline-size;
+  margin-right: calc(var(--lean) * -0.5 * var(--slant-right) - var(--reach) * var(--tuck-right));
+  margin-left: calc(var(--lean) * -0.5 * var(--slant-left) - var(--reach) * var(--tuck-left));
+}
+
+.cell:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--paper);
+  outline-offset: 2px;
+}
+
+/* ---------- Shape ---------- */
+
+/* An octagon with corners of any size, down to none. The label is this shape in the rider's color,
+   and .body the same shape one line smaller, in black. */
+.label {
+  --color: var(--rider-color, var(--ink));
+  --text: var(--rider-ink, var(--ink));
+  --on: var(--rider-on, var(--ink-on));
+
+  --tl: 0px;
+  --tr: 0px;
+  --br: 0px;
+  --bl: 0px;
+  --tl-x: max(var(--tl), var(--slant-left) * var(--lean), var(--tuck-left) * var(--row));
+  --tl-y: max(var(--tl), max(var(--slant-left), var(--tuck-left)) * var(--row));
+  --tr-xy: max(var(--tr) * (1 - var(--slant-right)), var(--tuck-right) * var(--row));
+  --br-x: max(var(--br) * (1 - var(--tuck-right)), var(--slant-right) * var(--lean), var(--notch-right) * var(--row));
+  --br-y: max(var(--br) * (1 - var(--tuck-right)), max(var(--slant-right), var(--notch-right)) * var(--row));
+  --bl-xy: max(var(--bl) * (1 - var(--slant-left) - var(--tuck-left)), var(--notch-left) * var(--row));
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  color: var(--fg);
+  background: var(--color);
+  text-decoration: none;
+  outline: none; /* The clip-path would cut it off, so it's on the cell. */
+  clip-path: polygon(
+    var(--tl-x) 0,
+    calc(100% - var(--tr-xy)) 0,
+    100% var(--tr-xy),
+    100% calc(100% - var(--br-y)),
+    calc(100% - var(--br-x)) 100%,
+    var(--bl-xy) 100%,
+    0 calc(100% - var(--bl-xy)),
+    0 var(--tl-y)
+  );
+  scroll-margin-top: calc(var(--nav-height) + 6rem);
+}
+
+.cutTop {
+  --tr: var(--cut);
+}
+
+.cutBottom {
+  --br: var(--cut);
+}
+
+.cutTwo {
+  --tr: var(--cut);
+  --bl: var(--cut);
+}
+
+.round,
+.half {
+  --radius: min(var(--row) / 2, 40cqi);
+
+  border-radius: var(--radius);
+}
+
+.half {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.body {
+  /* How much smaller each cut is, to keep the line one width all the way around. */
+  --in: calc(var(--line) * 0.586);
+  --in-x: calc(var(--in) - var(--line) * 0.396 * max(var(--slant-left), var(--slant-right)));
+  --in-y: calc(var(--in) + var(--line) * 0.308 * max(var(--slant-left), var(--slant-right)));
+
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  /* What sticks out into a neighbor's corner stays solid. */
+  margin: var(--line);
+  margin-right: max(var(--line), var(--row) * var(--tuck-right));
+  margin-left: max(var(--line), var(--row) * var(--tuck-left));
+  overflow: hidden;
+  container-type: size;
+  clip-path: polygon(
+    max(0px, var(--tl-x) * (1 - var(--tuck-left)) - var(--in-x)) 0,
+    calc(100% - max(0px, var(--tr-xy) * (1 - var(--tuck-right)) - var(--in))) 0,
+    100% max(0px, var(--tr-xy) * (1 - var(--tuck-right)) - var(--in)),
+    100% calc(100% - max(0px, var(--br-y) - var(--in-y))),
+    calc(100% - max(0px, var(--br-x) - var(--in-x))) 100%,
+    max(0px, var(--bl-xy) - var(--in)) 100%,
+    0 calc(100% - max(0px, var(--bl-xy) - var(--in))),
+    0 max(0px, var(--tl-y) * (1 - var(--tuck-left)) - var(--in-y))
+  );
+}
+
+/* The black. It stops where a panel starts: under one, it would show as a hairline around it. */
+.body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ground);
+}
+
+.round .body,
+.half .body {
+  border-radius: calc(var(--radius) - var(--line));
+}
+
+.half .body {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* ---------- Ink ---------- */
+
+/* Type and drawing in color on black, or black on a solid label. A picture is printed in one ink:
+   its grays on white or black, with the rider's color multiplied over them. "Panel" is the area
+   filled the other way around from the rest of the label. */
+.label {
+  --ground: #000;
+  --name: var(--fg);
+  --type: var(--text);
+  --art: var(--drawing, var(--ink-2));
+  --face-ground: #000;
+  --face-mark: #fff;
+  --face-expose: 1.15;
+  --panel-ground: #fff;
+  --panel-mark: #000;
+  --panel-expose: 0.75;
+}
+
+.solid {
+  --ground: var(--color);
+  --name: var(--on);
+  --type: var(--on);
+  --art: var(--on);
+  --face-ground: #fff;
+  --face-mark: #000;
+  --face-expose: 0.75;
+  --panel-ground: #000;
+  --panel-mark: #fff;
+  --panel-expose: 1.15;
+}
+
+.face {
+  --expose: var(--face-expose);
+
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--face-mark);
+  background: var(--face-ground);
+}
+
+.face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color);
+  mix-blend-mode: multiply;
+}
+
+.emoji,
+.photo {
+  filter: grayscale(1) brightness(var(--expose)) contrast(1.6);
+}
+
+/* ---------- Contents ---------- */
+
+.letter {
+  position: relative;
+  flex: none;
+  width: 1.9rem;
+  padding-top: 0.62rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 0.8;
+  text-align: center;
+  color: var(--on);
+}
+
+.letter + .body {
+  --bl-xy: 0px; /* That corner is the letter's. */
+
+  margin-left: 0;
+}
+
+.who,
+.handle,
+.art,
+.tally {
+  position: absolute;
+}
+
+/* Over the picture's black. */
+.who,
+.handle {
+  z-index: 1;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-width: var(--who);
+  line-height: 1.02;
+}
+
+.name {
+  /* Smaller if that's what it takes to not break up the longest word. */
+  font-size: max(0.75rem, min(var(--name-size), var(--who) / var(--word-em)));
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  color: var(--name);
+}
+
+.nickname {
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--type);
+}
+
+/* The handle, as big as fits in --room by --rise. The box is exactly its capitals. */
+.type {
+  display: block;
+  width: max-content;
+  height: 0.714em;
+  margin-left: calc(var(--start) * -1em);
+  padding-top: 0.083em;
+  font-family: var(--font-display);
+  font-size: min(var(--room) / var(--em), var(--rise) / 0.714);
+  line-height: 0.714;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--type);
+}
+
+.emoji {
+  font-size: var(--emoji);
+  line-height: 1.25;
+  white-space: nowrap;
+  clip-path: inset(4% 0); /* Apple's have stray pixels in the corners, which the contrast brings out. */
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pattern {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.art,
+.rule,
+.tally {
+  display: none;
+}
+
+.art {
+  overflow: hidden;
+  color: var(--art);
+}
+
+/* A rule under the handle that drops a step partway along. */
+.rule {
+  width: var(--room);
+  margin-top: 0.55rem;
+  height: calc(0.5rem + 2px);
+  background: var(--art);
+  clip-path: polygon(
+    0 0,
+    calc(var(--kink) + 1px) 0,
+    calc(var(--kink) + 0.5rem + 1px) 0.5rem,
+    100% 0.5rem,
+    100% 100%,
+    calc(var(--kink) + 0.5rem) 100%,
+    var(--kink) 2px,
+    0 2px
+  );
+}
+
+/* A mark for every point this season. */
+.tally {
+  width: calc(var(--points) * 7px - 4px);
+  height: 0.7rem;
+  background: repeating-linear-gradient(90deg, var(--art) 0 3px, transparent 3px 7px);
+}
+
+.body > *,
+.body::before {
+  --pad: 0.6rem;
+  /* Room taken by a leaning edge at the top of the left side, and the bottom of the right. */
+  --lean-l: calc(var(--lean) * 0.85 * var(--slant-left));
+  --lean-r: calc(var(--lean) * var(--slant-right));
+  --notched: max(var(--notch-left), var(--notch-right));
+  /* A panel's edge leans too. */
+  --panel-lean: calc(100cqb * 0.2126);
+  --panel-edge: polygon(var(--panel-lean) 0, 100% 0, 100% 100%, 0 100%);
+  --ground-edge: polygon(0 0, 100% 0, calc(100% - var(--panel-lean)) 100%, 0 100%);
+}
+
+/* ---- One row, up to about twice as wide as tall ---- */
+
+/* a: the handle across the top, then a rule, then the name and emoji. */
+.who {
+  --who: calc(100cqi - var(--pad) * 3 - 3.2rem - var(--lean-r));
+
+  bottom: var(--pad);
+  left: var(--pad);
+}
+
+.handle {
+  --room: calc(100cqi - var(--pad) * 2 - var(--lean-l));
+  --rise: calc(100cqb - var(--pad) * 2 - 4.5rem);
+
+  top: var(--pad);
+  left: calc(var(--pad) + var(--lean-l));
+}
+
+.face {
+  --emoji: 2.9rem;
+
+  right: calc(var(--pad) + var(--lean-r));
+  bottom: var(--pad);
+  width: 3.2rem;
+  height: 3rem;
+}
+
+.a .rule {
+  display: block;
+}
+
+/* c: the name and emoji on top, the handle across the bottom. */
+.c .who {
+  --who: calc(100cqi - var(--pad) * 3 - 3.4rem - var(--lean-l));
+
+  top: var(--pad);
+  bottom: auto;
+  left: calc(var(--pad) + var(--lean-l));
+}
+
+.c .face {
+  top: calc(var(--pad) + 0.15rem);
+  right: calc(var(--pad) + 0.5rem);
+  bottom: auto;
+}
+
+.c .handle {
+  --room: calc(100cqi - var(--pad) * 2 - var(--lean-l) * 0.25 - var(--lean-r));
+
+  top: auto;
+  bottom: var(--pad);
+  left: calc(var(--pad) + var(--lean-l) * 0.25);
+}
+
+/* b: the emoji fills a panel at the round end. */
+.b .body::before {
+  right: calc(45% - var(--panel-lean));
+  clip-path: var(--ground-edge);
+}
+
+.b .face {
+  --expose: var(--panel-expose);
+  --emoji: 6.5rem;
+
+  inset: 0 0 0 auto;
+  width: 45%;
+  height: auto;
+  color: var(--panel-mark);
+  background: var(--panel-ground);
+  clip-path: var(--panel-edge);
+}
+
+.b .who {
+  --who: calc(58cqi - var(--pad) - var(--lean-l));
+
+  top: var(--pad);
+  bottom: auto;
+  left: calc(var(--pad) + var(--lean-l));
+}
+
+.b .handle {
+  --room: calc(55cqi - var(--pad) * 1.5 - var(--lean-l) * 0.25);
+
+  top: auto;
+  bottom: var(--pad);
+  left: calc(var(--pad) + var(--lean-l) * 0.25);
+}
+
+/* Round: down the middle. */
+.round .who {
+  --who: 68cqi;
+
+  inset: auto 16% calc(var(--pad) * 0.9);
+  align-items: center;
+  text-align: center;
+}
+
+.round .handle {
+  --room: calc(100cqi - var(--row) * 0.4);
+  --rise: calc(100cqb - var(--pad) * 2 - 5.4rem);
+
+  inset: calc(var(--pad) + 2.75rem) 0 auto;
+}
+
+.round .type {
+  margin-inline: auto;
+}
+
+.round .face {
+  --emoji: 2.3rem;
+
+  inset: var(--pad) 0 auto;
+  width: auto;
+  height: 2.5rem;
+}
+
+.round .rule {
+  display: none;
+}
+
+/* ---- One row, wider ---- */
+
+@container (min-aspect-ratio: 22 / 10) {
+  /* a: a panel on the right. */
+  .who {
+    --who: calc(100cqi - 100cqb - var(--pad) * 2);
+  }
+
+  .handle {
+    --room: calc(100cqi - 100cqb - var(--pad) * 2 - var(--lean-l));
+    --rise: calc(100cqb - var(--pad) * 2 - 3.8rem);
+  }
+
+  .a .body::before {
+    right: calc(100cqb + var(--lean-r) * 0.6 - var(--panel-lean));
+    clip-path: var(--ground-edge);
+  }
+
+  .face {
+    --expose: var(--panel-expose);
+    --emoji: 8rem;
+
+    inset: 0 0 0 auto;
+    width: calc(100cqb + var(--lean-r) * 0.6);
+    height: auto;
+    color: var(--panel-mark);
+    background: var(--panel-ground);
+    clip-path: var(--panel-edge);
+  }
+
+  .a .tally {
+    display: block;
+    right: calc(100cqb + var(--pad) + var(--lean-r) * 0.6);
+    bottom: calc(var(--pad) + 0.15rem);
+  }
+
+  /* c: the emoji on black on the left, a strip of pattern on the right. */
+  .c .face {
+    --expose: var(--face-expose);
+
+    inset: 0 auto 0 calc(var(--lean-l) * 0.6);
+    width: 100cqb;
+    color: var(--face-mark);
+    background: var(--face-ground);
+    clip-path: none;
+  }
+
+  .c .who {
+    --who: calc(100cqi - 100cqb - 4.2rem - var(--pad) - var(--lean-l) - var(--lean-r) * 0.5);
+
+    left: calc(100cqb + var(--pad) * 0.5 + var(--lean-l));
+  }
+
+  .c .handle {
+    --room: calc(100cqi - 100cqb - 5rem - var(--pad) * 1.5 - var(--lean-l) * 0.6 - var(--lean-r));
+
+    left: calc(100cqb + var(--pad) * 0.5 + var(--lean-l) * 0.6);
+  }
+
+  .c .art {
+    display: block;
+    inset: 0 0 0 auto;
+    width: calc(3rem + 100cqb * 0.2126 + var(--lean-r) * 0.5);
+    clip-path: var(--panel-edge);
+  }
+
+  /* b: like a, with more room for the emoji. */
+  .b .body::before {
+    right: calc(100cqb * 1.3 - var(--panel-lean));
+  }
+
+  .b .face {
+    --emoji: 8rem;
+
+    width: calc(100cqb * 1.3);
+  }
+
+  .b .who {
+    --who: calc(100cqi - 100cqb * 1.25 - var(--pad) * 2);
+  }
+
+  .b .handle {
+    --room: calc(100cqi - 100cqb * 1.3 - var(--pad) * 2);
+  }
+
+  /* Round: a panel in one end, pattern in the other. */
+  .round .body::before {
+    right: 0;
+    left: calc(100cqb * 1.15 - var(--panel-lean));
+    clip-path: polygon(var(--panel-lean) 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .round.c .body::before {
+    left: 0;
+    clip-path: none;
+  }
+
+  .round .face {
+    --emoji: 7.5rem;
+
+    inset: 0 auto 0 0;
+    width: calc(100cqb * 1.15);
+    height: auto;
+    padding-right: calc(100cqb * 0.12);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 100cqb * 0.2126) 100%, 0 100%);
+  }
+
+  .round .handle {
+    --room: calc(100cqi - 100cqb * 1.75);
+    --rise: calc(100cqb - var(--pad) * 2 - 3.6rem);
+
+    inset: var(--pad) auto auto calc(100cqb * 1.15 + var(--pad));
+  }
+
+  .round .type {
+    margin-inline: calc(var(--start) * -1em) 0;
+  }
+
+  .round .who {
+    --who: calc(100cqi - 100cqb * 1.7);
+
+    inset: auto auto var(--pad) calc(100cqb + var(--pad));
+    align-items: start;
+    text-align: left;
+  }
+
+  .round .art {
+    display: block;
+    inset: 0 0 0 auto;
+    width: calc(100cqb * 0.6);
+    clip-path: var(--panel-edge);
+  }
+}
+
+/* ---- Half a row: one line ---- */
+
+@container (max-height: 6.5rem) {
+  .who,
+  .b .who,
+  .c .who,
+  .round .who {
+    --who: calc(100cqi - 100cqb * 1.15 - 32cqi - var(--pad) * 2);
+
+    inset: 0 auto 0 var(--pad);
+    justify-content: center;
+    align-items: start;
+    text-align: left;
+  }
+
+  .handle,
+  .b .handle,
+  .c .handle,
+  .round .handle {
+    --room: 32cqi;
+    --rise: 2.3rem;
+
+    inset: 0 calc(100cqb * 1.1 + var(--pad)) 0 auto;
+    display: grid;
+    align-items: center;
+  }
+
+  .type,
+  .round .type {
+    margin-inline: calc(var(--start) * -1em) 0;
+  }
+
+  .a:not(.round) .body::before,
+  .b .body::before {
+    right: calc(100cqb * 1.2 - var(--panel-lean));
+  }
+
+  .face,
+  .b .face {
+    --emoji: 5rem;
+
+    width: calc(100cqb * 1.2);
+  }
+
+  .round .body::before {
+    right: 0;
+  }
+
+  .c .who,
+  .round .who {
+    --who: calc(100cqi - 100cqb - 32cqi - var(--pad) * 2.5);
+
+    left: calc(100cqb + var(--pad) * 0.5);
+  }
+
+  .c .face {
+    --emoji: 3.6rem;
+  }
+
+  .round .face {
+    --emoji: 4.5rem;
+  }
+
+  .round .who {
+    --who: calc(100cqi - 100cqb * 1.15 - 32cqi - 2rem - var(--pad));
+
+    left: calc(100cqb * 1.15 + var(--pad) * 0.5);
+  }
+
+  .c .handle {
+    right: calc(var(--pad) * 1.4);
+  }
+
+  .round .handle {
+    right: 2rem;
+  }
+
+  .c .art,
+  .round .art,
+  .a .rule,
+  .a .tally {
+    display: none;
+  }
+}
+
+@container (max-height: 6.5rem) and (min-width: 17.01rem) {
+  .plain .handle {
+    --room: calc(100cqi - 100cqb * 1.1 - var(--pad) * 3 - 1rem);
+
+    right: auto;
+    left: var(--pad);
+  }
+
+  .plain.c .handle,
+  .plain.round .handle {
+    left: calc(100cqb * 1.1 + var(--pad));
+  }
+}
+
+/* Too short for one line: the handle goes under the name. */
+@container (max-height: 6.5rem) and (max-width: 17rem) {
+  .who,
+  .b .who,
+  .c .who,
+  .round .who {
+    --who: calc(100cqi - 100cqb * 1.1 - var(--pad) * 1.6);
+
+    inset: calc(var(--pad) * 0.9) auto auto var(--pad);
+
+    /* One line. A nickname that doesn't fit after the name wraps, out of sight. */
+    flex-flow: row wrap;
+    justify-content: start;
+    gap: 0.4rem;
+    width: var(--who);
+    height: 1.05rem;
+    overflow: hidden;
+  }
+
+  .handle,
+  .b .handle,
+  .c .handle,
+  .round .handle {
+    --room: calc(100cqi - 100cqb - var(--pad) * 2);
+    --rise: 1.6rem;
+
+    inset: auto auto calc(var(--pad) * 0.9) var(--pad);
+    display: block;
+  }
+
+  .c .who,
+  .c .handle,
+  .round .who,
+  .round .handle {
+    left: calc(100cqb + var(--pad) * 0.4);
+  }
+
+  .name {
+    font-size: max(0.6875rem, min(var(--name-size), var(--who) / var(--name-em)));
+  }
+
+  /* The name can take two lines. */
+  .long .name {
+    font-size: max(0.75rem, min(var(--name-size), var(--who) / var(--word-em)));
+  }
+
+  .long .who {
+    height: auto;
+    max-height: 2.1rem;
+  }
+
+  .long .handle {
+    --rise: 1.1rem;
+  }
+
+  .long .nickname {
+    display: none;
+  }
+
+  .face,
+  .b .face,
+  .round .face {
+    --emoji: 3.4rem;
+
+    width: calc(100cqb * 1.1);
+  }
+
+  .a .body::before,
+  .b .body::before {
+    right: calc(100cqb * 1.1 - var(--panel-lean));
+  }
+
+  .round.a .body::before {
+    right: 0;
+    left: calc(100cqb * 1.1 - var(--panel-lean));
+  }
+}
+
+/* ---- One row, narrow: the name gets a line to itself ---- */
+
+@container (max-width: 12rem) and (min-height: 6.51rem) {
+  .who {
+    --who: calc(100cqi - var(--pad) * 2 - var(--lean-r));
+  }
+
+  .handle {
+    --rise: calc(100cqb - var(--pad) * 4 - 4.9rem);
+  }
+
+  /* Right under the handle. */
+  .face {
+    --emoji: min(3rem, 27cqb);
+
+    top: calc(var(--pad) * 1.6 + (100cqi - var(--pad) * 2) / var(--em) * 0.714);
+    bottom: auto;
+    width: calc(var(--emoji) * 1.15);
+    height: calc(var(--emoji) * 1.05);
+  }
+
+  .a .rule {
+    display: none;
+  }
+
+  .c .who {
+    --who: calc(100cqi - var(--pad) * 2 - var(--lean-l));
+  }
+
+  .c .face {
+    top: auto;
+    right: var(--pad);
+    bottom: calc(var(--pad) * 1.6 + (100cqi - var(--pad) * 2) / var(--em) * 0.714);
+  }
+
+  .round .face {
+    top: var(--pad);
+    right: 0;
+    bottom: auto;
+    width: auto;
+  }
+}
+
+/* No room for a panel. */
+@container (max-width: 8.5rem) and (min-height: 6.51rem) {
+  .b .body::before {
+    right: 0;
+    clip-path: none;
+  }
+
+  .b .who {
+    --who: calc(100cqi - var(--pad) * 1.5);
+  }
+
+  .b .face {
+    --expose: var(--face-expose);
+    --emoji: 2.3rem;
+
+    inset: 0 var(--pad) 0 auto;
+    width: 2.6rem;
+    color: var(--face-mark);
+    background: var(--face-ground);
+    clip-path: none;
+  }
+
+  .b .handle {
+    --room: calc(100cqi - var(--pad) * 2.5);
+  }
+}
+
+/* ---- Two rows: a poster ---- */
+
+@container (min-height: 15rem) {
+  .a .body::before,
+  .b .body::before {
+    inset: 0 0 calc(50% - var(--gap) / 2);
+    clip-path: none;
+  }
+
+  /* a, b: the handle, the name, and a panel as tall as the row below. */
+  .handle,
+  .b .handle {
+    --room: calc(100cqi - var(--pad) * 2);
+    --rise: calc(100cqb / 2 - var(--pad) * 2 - 3.5rem);
+
+    inset: var(--pad) auto auto var(--pad);
+  }
+
+  .who,
+  .b .who {
+    --who: calc(100cqi - var(--pad) * 2);
+
+    inset: calc(50% - var(--pad) - 2.6rem) auto auto var(--pad);
+  }
+
+  .face,
+  .b .face {
+    --expose: var(--panel-expose);
+    --emoji: min(10rem, 62cqi);
+
+    inset: calc(50% + var(--gap) / 2) 0 0;
+    width: auto;
+    height: auto;
+    color: var(--panel-mark);
+    background: var(--panel-ground);
+    clip-path: none;
+  }
+
+  /* Away from a cut corner. */
+  .emoji {
+    transform: translate(
+      calc(var(--row) * 0.2 * (var(--notch-left) - var(--notch-right))),
+      calc(var(--row) * -0.1 * max(var(--notch-left), var(--notch-right)))
+    );
+  }
+
+  .b .handle {
+    --room: calc(100cqi - var(--pad) * 2 - var(--row) * 0.2);
+  }
+
+  .a .rule {
+    display: none;
+  }
+
+  /* c: the emoji as big as it goes, between the name and the handle. */
+  .c .who {
+    --who: calc(100cqi - var(--pad) * 2);
+
+    inset: var(--pad) auto auto var(--pad);
+  }
+
+  .c .face {
+    --expose: var(--face-expose);
+    --emoji: min(11rem, 62cqi);
+
+    inset: calc(3rem + (50% - 3rem) * var(--notched)) 0 calc((var(--pad) * 2 + 6rem) * (1 - var(--notched)));
+    color: var(--face-mark);
+    background: var(--face-ground);
+  }
+
+  /* Next to a cut corner the two trade places, so the cut is only in the picture. */
+  .c .handle {
+    --rise: calc(6.5rem - 0.8rem * var(--notched));
+
+    inset: auto auto calc(var(--pad) + 50% * var(--notched)) var(--pad);
+  }
+
+  .round .body::before {
+    inset: 0;
+    clip-path: none;
+  }
+
+  .round .face {
+    --expose: var(--face-expose);
+    --emoji: min(9rem, 58cqi);
+
+    inset: 8% 0 48%;
+    width: auto;
+    height: auto;
+    padding: 0;
+    color: var(--face-mark);
+    background: var(--face-ground);
+    clip-path: none;
+  }
+
+  .round .handle {
+    --room: calc(100cqi - var(--pad) * 4);
+    --rise: 6rem;
+
+    inset: 54% 0 auto;
+  }
+
+  .round .who {
+    --who: 68cqi;
+
+    inset: calc(56% + min(6rem, 26cqi) + var(--pad)) 12% auto;
+    align-items: center;
+    text-align: center;
+  }
+
+  .round .type {
+    margin-inline: auto;
+  }
+
+  .round .art {
+    display: none;
+  }
+}
+
+/* ---- Two rows, narrow: the handle on its side ---- */
+
+@container (min-height: 20rem) and (max-aspect-ratio: 66 / 100) {
+  .a .body::before,
+  .b .body::before {
+    inset: 0;
+    clip-path: none;
+  }
+
+  .handle,
+  .b .handle,
+  .c .handle,
+  .round .handle {
+    --room: calc(100cqb - var(--pad) * 3 - 3.2rem);
+    --rise: calc(48cqi - var(--pad));
+
+    inset: var(--pad) auto calc(var(--pad) * 2 + 3.2rem) var(--pad);
+    display: block;
+    width: auto;
+    height: auto;
+  }
+
+  .type,
+  .round .type {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin: 0;
+    transform: rotate(-90deg) translateX(calc(var(--start) * -1em));
+    transform-origin: 0 0;
+  }
+
+  .who,
+  .b .who,
+  .c .who {
+    --who: calc(100cqi - var(--pad) * 2);
+
+    inset: auto auto var(--pad) var(--pad);
+  }
+
+  .face,
+  .b .face,
+  .c .face {
+    --emoji: 5.5rem;
+    --expose: var(--face-expose);
+
+    inset: var(--pad) var(--pad) auto auto;
+    width: calc(52cqi - var(--pad) * 2);
+    height: 6rem;
+    color: var(--face-mark);
+    background: var(--face-ground);
+    clip-path: none;
+  }
+
+  .art,
+  .c .art {
+    display: block;
+    inset: calc(var(--pad) * 2 + 6rem) 0 calc(var(--pad) * 2 + 3.2rem) auto;
+    width: calc(52cqi - var(--pad));
+    clip-path: none;
+  }
+}
+
+/* ---------- Hover ---------- */
+
+/* Turns inside out: solid if it was an outline, and the other way around. The picture shows its
+   real colors. Not only for mice: on a phone it's what a tap looks like. */
+.label:is(:hover, :focus-visible):not(.solid) {
+  --ground: var(--color);
+  --name: var(--on);
+  --type: var(--on);
+  --art: var(--on);
+  --face-ground: var(--color);
+  --face-mark: var(--on);
+  --panel-ground: #000;
+  --panel-mark: var(--color);
+}
+
+.solid:is(:hover, :focus-visible) {
+  --ground: #000;
+  --name: var(--fg);
+  --type: var(--text);
+  --art: var(--drawing, var(--ink-2));
+  --face-ground: #000;
+  --face-mark: var(--color);
+  --panel-ground: var(--color);
+  --panel-mark: var(--on);
+}
+
+.label:is(:hover, :focus-visible) .face::after {
+  display: none;
+}
+
+.label:is(:hover, :focus-visible) :is(.emoji, .photo) {
+  filter: none;
+}
+
+/* ---------- Leftover sheet ---------- */
+
+.rest {
+  display: var(--phone-rest);
+  grid-area: var(--phone);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+/* ---------- Sizes ---------- */
+
+/* Which edges interlock differs per size, like the grid areas do. */
+@media (max-width: 639.98px) {
+  .cell[data-phone~='slantLeft'] { --slant-left: 1; }
+  .cell[data-phone~='slantRight'] { --slant-right: 1; }
+  .cell[data-phone~='notchLeft'] { --notch-left: 1; }
+  .cell[data-phone~='notchRight'] { --notch-right: 1; }
+  .cell[data-phone~='tuckLeft'] { --tuck-left: 1; }
+  .cell[data-phone~='tuckRight'] { --tuck-right: 1; }
+}
+
+@media (min-width: 640px) {
+  .sheet {
+    --unit: 5rem;
+    --gap: 8px;
+    --line: 3px;
+    --cut: 1.4rem;
+    --name-size: 1rem;
+
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .cell,
+  .rest {
+    grid-area: var(--tablet);
+  }
+
+  .rest {
+    display: var(--tablet-rest);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1199.98px) {
+  .cell[data-tablet~='slantLeft'] { --slant-left: 1; }
+  .cell[data-tablet~='slantRight'] { --slant-right: 1; }
+  .cell[data-tablet~='notchLeft'] { --notch-left: 1; }
+  .cell[data-tablet~='notchRight'] { --notch-right: 1; }
+  .cell[data-tablet~='tuckLeft'] { --tuck-left: 1; }
+  .cell[data-tablet~='tuckRight'] { --tuck-right: 1; }
+}
+
+@media (min-width: 1200px) {
+  .sheet {
+    --unit: 5.25rem;
+
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .cell,
+  .rest {
+    grid-area: var(--desktop);
+  }
+
+  .rest {
+    display: var(--desktop-rest);
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1599.98px) {
+  .cell[data-desktop~='slantLeft'] { --slant-left: 1; }
+  .cell[data-desktop~='slantRight'] { --slant-right: 1; }
+  .cell[data-desktop~='notchLeft'] { --notch-left: 1; }
+  .cell[data-desktop~='notchRight'] { --notch-right: 1; }
+  .cell[data-desktop~='tuckLeft'] { --tuck-left: 1; }
+  .cell[data-desktop~='tuckRight'] { --tuck-right: 1; }
+}
+
+@media (min-width: 1600px) {
+  .sheet {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+  }
+
+  .cell,
+  .rest {
+    grid-area: var(--wide);
+  }
+
+  .rest {
+    display: var(--wide-rest);
+  }
+
+  .cell[data-wide~='slantLeft'] { --slant-left: 1; }
+  .cell[data-wide~='slantRight'] { --slant-right: 1; }
+  .cell[data-wide~='notchLeft'] { --notch-left: 1; }
+  .cell[data-wide~='notchRight'] { --notch-right: 1; }
+  .cell[data-wide~='tuckLeft'] { --tuck-left: 1; }
+  .cell[data-wide~='tuckRight'] { --tuck-right: 1; }
+}

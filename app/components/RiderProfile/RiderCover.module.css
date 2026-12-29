@@ -1,27 +1,21 @@
 /* Sized by its parent through --cover-height, so the /account preview can reuse it small. */
 
 .cover {
-  container-type: inline-size;
   position: relative;
   height: var(--cover-height, 240px);
   overflow: hidden;
-  background: #0b0b0b;
+  isolation: isolate;
+  color: var(--rider-ink, var(--ink));
+  background: #000;
 }
 
-/* Keeps the nav readable over bright photos and lets the cover fade into the page. */
-.cover::after {
-  content: '';
+/* A halftone without a canvas: the photo and a screen of soft dots blend into grays, then the
+   contrast pushes every gray to black or white. The ink multiplies in last. */
+.print {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.72) 0,
-    rgba(0, 0, 0, 0.3) 30%,
-    transparent 50%,
-    rgba(0, 0, 0, 0.25) 72%,
-    #000 100%
-  );
-  pointer-events: none;
+  overflow: hidden;
+  filter: contrast(26);
 }
 
 .photo {
@@ -29,34 +23,43 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 58%; /* Bikes sit low in the frame. */
+  object-position: var(--photo-position, center 58%); /* Bikes sit low in the frame. */
+  filter: grayscale(1) brightness(1.45) contrast(1.5);
 }
 
-.fallback {
-  background:
-    repeating-linear-gradient(
-      112deg,
-      transparent 0 calc(var(--cover-height, 240px) * 0.16),
-      rgba(0, 0, 0, 0.26) calc(var(--cover-height, 240px) * 0.16) calc(var(--cover-height, 240px) * 0.3)
-    ),
-    linear-gradient(
-      112deg,
-      #050505 12%,
-      color-mix(in srgb, var(--rider-color) 38%, #050505) 48%,
-      color-mix(in srgb, var(--rider-color) 82%, #000) 100%
-    );
-}
-
-.mark {
+.print::after {
+  content: '';
   position: absolute;
-  right: 4%;
-  bottom: 24%;
-  font-family: 'Antique Olive Nord', var(--font-mono);
-  font-size: min(var(--cover-height, 240px) * 0.6, 20cqw); /* Clears the avatar on phones. */
-  font-style: italic;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  color: rgba(0, 0, 0, 0.42);
-  user-select: none;
+  inset: 0;
+  background: radial-gradient(closest-side, #fff, #000) 0 0 / var(--dot, 4px) var(--dot, 4px);
+  mix-blend-mode: hard-light;
+  opacity: 0.5;
+}
+
+.cover:has(.print)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.pattern {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (forced-colors: active) {
+  .print {
+    filter: none;
+  }
+
+  .print::after,
+  .cover:has(.print)::after {
+    display: none;
+  }
 }

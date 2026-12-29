@@ -13,7 +13,6 @@ const eslintConfig = [
       'app/components/Bracket/**',
       'app/components/MiniMap/**',
       'app/leaderboard/page.tsx',
-      'app/map/page.tsx',
       'app/utils/romanize.ts',
     ],
     rules: {

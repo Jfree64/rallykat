@@ -1,0 +1,37 @@
+.row {
+  --cell-x: 0.65rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 2px;
+  padding: 2px;
+  background: var(--ink);
+}
+
+.row .input {
+  font-variant-numeric: tabular-nums;
+}
+
+.row .result {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding-top: 0.12em; /* Nord's figures sit high in their line. */
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 10vw, 3.75rem);
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  color: var(--ink-on);
+  background: #000;
+}
+
+/* The answer. */
+.row .known {
+  background: var(--ink);
+}
+
+@container (min-width: 380px) {
+  .row {
+    --cell-x: 0.9rem;
+  }
+}

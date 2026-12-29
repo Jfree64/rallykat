@@ -25,7 +25,7 @@ export default function BikePhoto({ src, alt, caption }: { src: string; alt: str
           <img src={src} alt={alt} loading="lazy" />
           <figcaption className={s.lightboxBar}>
             <span>{caption}</span>
-            <button type="button" className={s.button} onClick={close}>
+            <button type="button" className={s.close} onClick={close}>
               Close
             </button>
           </figcaption>

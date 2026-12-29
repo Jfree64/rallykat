@@ -5,12 +5,14 @@ import {
   EDITABLE_PROFILE_FIELDS,
   PROFILE_COLUMNS,
   PROFILE_IMAGES_BUCKET,
+  instagramKey,
   isOwnImagePath,
   type EditableProfileField,
   type Profile,
   type ProfileFormErrors,
   type ProfileImageKind,
 } from '../lib/profile'
+import { matchInstagram } from '../lib/playerLink'
 import { profileFormSchema, profileFormValues } from '../lib/profileSchema'
 import { getCurrentUser } from '../lib/supabase/server'
 
@@ -59,9 +61,9 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
 
   const { data: current, error: readError } = await supabase
     .from('profiles')
-    .select('username, avatar_path, bike_path')
+    .select('username, instagram, avatar_path, bike_path')
     .eq('id', user.id)
-    .maybeSingle<Pick<Profile, 'username' | 'avatar_path' | 'bike_path'>>()
+    .maybeSingle<Pick<Profile, 'username' | 'instagram' | 'avatar_path' | 'bike_path'>>()
   if (readError) {
     console.error('Error reading profile:', readError)
     return fail({ form: 'Unable to load your profile. Try again.' })
@@ -135,15 +137,31 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
   const oldUsername = current?.username ?? null
   if (profile.username) revalidatePath(`/u/${profile.username}`)
   if (oldUsername && oldUsername !== profile.username) revalidatePath(`/u/${oldUsername}`)
-  // The list shows profile details, and player pages redirect to a linked account's username.
+  // Both lists show profile details, and player pages redirect to a linked account's username.
   revalidatePath('/players')
-  if (oldUsername !== profile.username) revalidatePath('/players/[player]', 'page')
+  revalidatePath('/leaderboard')
+  const instagramChanged = instagramKey(current?.instagram) !== instagramKey(profile.instagram)
+  if (oldUsername !== profile.username || instagramChanged) revalidatePath('/players/[player]', 'page')
   revalidatePath('/account')
 
   const firstTime = !oldUsername
+  let message = firstTime ? 'Profile created.' : 'Profile saved.'
+  if (instagramChanged) {
+    // Already saved, so a failure here only costs the extra line.
+    const match = await matchInstagram(profile).catch((err) => {
+      console.error('Error matching Instagram to a player:', err)
+      return null
+    })
+    if (match) {
+      message += match.taken
+        ? ' The race results for that Instagram are already on another account.'
+        : ' Your race results are now on your profile.'
+    }
+  }
+
   return {
     status: 'success',
-    message: firstTime ? 'Profile created.' : 'Profile saved.',
+    message,
     profile,
     firstTime,
   }

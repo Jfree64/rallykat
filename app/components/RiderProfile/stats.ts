@@ -11,14 +11,17 @@ export type Stat = {
   /** Small text attached to the number: "st", "%". */
   suffix?: string
   /** What the number refers to: a season, or how many heats. */
-  note: string
-  primary?: boolean
+  note?: string
+  /** What to count it in when it's the biggest number on the page: "13 pts". */
+  unit?: string
 }
 
 export type Season = { name: string; points: number; rank: number | null }
 
 /** Seasons the rider has points in, newest first. */
-export function getSeasons(player: PlayerRecord | null): Season[] {
+export function getSeasons(
+  player: (Pick<PlayerRecord, 'mwScore' | 'efScore' | 'score'> & { mwRank?: number | null }) | null,
+): Season[] {
   return [
     { name: 'Most Wanted', points: player?.mwScore ?? 0, rank: player?.mwRank ?? null },
     { name: 'Empire Fall', points: player?.efScore ?? 0, rank: null },
@@ -26,21 +29,26 @@ export function getSeasons(player: PlayerRecord | null): Season[] {
   ].filter((season) => season.points > 0)
 }
 
-/** The headline numbers. Anything we have no data for is left out rather than shown as zero. */
+/**
+ * The headline numbers, most important first. Anything we have no data for is left out rather than
+ * shown as zero.
+ */
 export function getHeadlineStats(player: PlayerRecord | null): Stat[] {
   if (!player) return []
   const stats: Stat[] = []
   const [latest] = getSeasons(player)
   if (latest?.rank) {
-    stats.push({
-      label: 'Rank', value: latest.rank, suffix: ordinalSuffix(latest.rank), note: latest.name, primary: true,
-    })
+    stats.push({ label: 'Rank', value: latest.rank, suffix: ordinalSuffix(latest.rank), note: latest.name })
   }
-  if (latest) stats.push({ label: 'Points', value: latest.points, note: latest.name, primary: true })
+  if (latest) stats.push({ label: 'Points', value: latest.points, note: latest.name, unit: latest.points === 1 ? 'pt' : 'pts' })
+  // Nobody's first number should be a zero, and showing up counts.
+  if (!latest && player.wins === 0 && player.races.length > 0) {
+    stats.push({ label: 'Races', value: player.races.length, note: player.races[0].series ?? undefined, unit: player.races.length === 1 ? 'race' : 'races' })
+  }
 
   const heats = player.wins + player.losses
   if (heats > 0) {
-    stats.push({ label: 'Heat wins', value: player.wins, note: `of ${heats}` })
+    stats.push({ label: 'Heat wins', value: player.wins, note: `of ${heats}`, unit: player.wins === 1 ? 'win' : 'wins' })
     stats.push({ label: 'Win rate', value: Math.round((player.wins / heats) * 100), suffix: '%', note: 'All heats' })
   }
   // Some events have no final recorded, so they can't count for or against.
