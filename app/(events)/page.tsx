@@ -1,57 +1,80 @@
+import Image from 'next/image'
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
+import CourseMark from '../components/acid/CourseMark'
+import Fit from '../components/acid/Fit'
+import LiquidPattern from '../components/acid/LiquidPattern'
 import HeroVideo from '../components/HeroVideo'
+import { getCourseShape, type CourseShape } from '../lib/courseShape'
 import { getEvents, getSiteSettings, isBuildPhase } from '../lib/sanity'
+import { getSeriesInks } from '../lib/seriesInk'
+import Calendar from './Calendar'
 import Countdown from './Countdown'
+import EventsView from './EventsView'
 import Hero from './Hero'
 import RaceName from './RaceName'
 import SeriesGroup from './SeriesGroup'
-import {
-  COUNTDOWN_PLACEHOLDER,
-  LIVE_WINDOW_MS,
-  formatCountdown,
-  groupBySeries,
-  isPast,
-  type Race,
-} from './races'
+import { LIVE_WINDOW_MS, groupBySeries, isPast, type Race } from './races'
 import s from './page.module.css'
 
 export const revalidate = 60
 
 const DEFAULT_EVENT_INFO =
-  '@ WILLOUGHBY PLAYGROUND. REG BEGINS AT 8 PM. RACING AT 9 PM. 4-16 PLAYERS. AGES 4+.'
+  '@ PULASKI PLAYGROUND. REG OPENS AT 8 PM. RACING BEGINS AT 9 PM. 4-16 PLAYERS. AGES 4+.'
 
-function RaceRow({ race, now }: { race: Race; now: number }) {
-  const past = isPast(race, now)
+const COLUMNS = { min: 4, max: 7 }
+
+function RaceCard({ race, course, now }: { race: Race; course: CourseShape | null; now: number }) {
   const content = (
     <>
-      <span className={s.raceName}>
-        <RaceName race={race} />
-      </span>
-      <span className={s.raceDate}>
-        {race.dateTime ? <time dateTime={race.dateTime}>{race.dateLabel}</time> : race.dateLabel}
-      </span>
-      <span className={s.raceTime}>
-        {race.startsAt === null ? (
-          COUNTDOWN_PLACEHOLDER
-        ) : past ? (
-          formatCountdown(0)
+      <span className={s.poster}>
+        {race.flyer ? (
+          <Image
+            src={race.flyer.url}
+            alt=""
+            fill
+            sizes="(min-width: 1000px) 25vw, (min-width: 640px) 33vw, 50vw"
+          />
         ) : (
-          <Countdown target={race.startsAt} />
+          <span className={s.drawn} aria-hidden="true">
+            {course && !race.masked ? (
+              <CourseMark course={course} seed={race.id} />
+            ) : (
+              <LiquidPattern seed={race.id} className={s.pattern} />
+            )}
+            <span className={s.drawnName}>
+              <Fit wide={5.6} narrow={5.6}>
+                {race.masked ? '?' : race.name.replace(/^-/, '')}
+              </Fit>
+            </span>
+          </span>
+        )}
+      </span>
+      <span className={s.caption}>
+        <span className={s.raceDate}>
+          {race.dateTime ? <time dateTime={race.dateTime}>{race.dateLabel}</time> : race.dateLabel}
+        </span>
+        <span className={s.raceName}>
+          <RaceName race={race} showEmoji={!race.flyer} />
+        </span>
+        {race.startsAt !== null && !isPast(race, now) && (
+          <span className={s.raceTime}>
+            <Countdown target={race.startsAt} />
+          </span>
         )}
       </span>
     </>
   )
-  const className = past ? `${s.race} ${s.racePast}` : s.race
 
   return (
     <li>
       {race.href ? (
-        // No prefetch: dozens of rows shouldn't compete with the hero for bandwidth.
-        <Link href={race.href} prefetch={false} className={className}>
+        // No prefetch: dozens of cards shouldn't compete with the hero for bandwidth.
+        <Link href={race.href} prefetch={false} className={s.race}>
           {content}
         </Link>
       ) : (
-        <div className={className}>{content}</div>
+        <div className={s.race}>{content}</div>
       )}
     </li>
   )
@@ -71,57 +94,94 @@ export default async function Home() {
   // islands switch to the live clock after hydration.
   const now = Date.now()
   const groups = groupBySeries(events ?? [], now)
-  const upcoming = groups
+  const inkOf = getSeriesInks(events ?? [])
+  const dated = groups
     .flatMap((group) => group.races)
-    .filter((race) => race.startsAt !== null && race.startsAt + LIVE_WINDOW_MS > now)
+    .filter((race) => race.startsAt !== null)
     .sort((a, b) => a.startsAt! - b.startsAt!)
+  const upcoming = dated.filter((race) => race.startsAt! + LIVE_WINDOW_MS > now)
+
+  // Races without a flyer show their course instead.
+  const mapUrls = new Map((events ?? []).map((event) => [event._id, (event as { mapUrl?: string | null }).mapUrl]))
+  const courses = new Map(
+    await Promise.all(
+      groups
+        .flatMap((group) => group.races)
+        .filter((race) => !race.flyer && !race.masked)
+        .map(async (race) => [race.id, await getCourseShape(mapUrls.get(race.id))] as const),
+    ),
+  )
 
   return (
-    <>
-      <HeroVideo
-        video={settings?.heroVideo}
-        poster={settings?.heroPoster}
-        effect={settings?.screenEffect}
-        intensity={settings?.effectIntensity}
-        dim={settings?.videoDim}
+    <main className={s.home} data-ink="orange">
+      <Hero
+        headline={settings?.heroHeadline?.trim() || null}
+        info={settings?.eventInfo?.trim() || DEFAULT_EVENT_INFO}
+        races={upcoming}
+        renderedAt={now}
+        screen={
+          <HeroVideo
+            video={settings?.heroVideo}
+            poster={settings?.heroPoster}
+            effect={settings?.screenEffect}
+            intensity={settings?.effectIntensity}
+            dim={settings?.videoDim}
+          />
+        }
       />
 
-      <main className={s.home}>
-        <Hero
-          headline={settings?.heroHeadline?.trim() || null}
-          info={settings?.eventInfo?.trim() || DEFAULT_EVENT_INFO}
-          races={upcoming}
-          renderedAt={now}
-        />
+      <section id="events" className={s.events} aria-labelledby="events-title">
+        <h2 id="events-title" className={s.srOnly}>
+          Events
+        </h2>
 
-        <section id="events" className={s.events} aria-labelledby="events-title">
-          <div className={s.panel}>
-            <h2 id="events-title" className={s.srOnly}>
-              Events
-            </h2>
-
-            {events === null ? (
-              <p className={s.notice}>Unable to load events. Try again later.</p>
-            ) : groups.length === 0 ? (
-              <p className={s.notice}>No events yet.</p>
-            ) : (
-              groups.map((group) => (
+        {events === null ? (
+          <p className={s.notice}>Unable to load events. Try again later.</p>
+        ) : groups.length === 0 ? (
+          <p className={s.notice}>No events yet.</p>
+        ) : (
+          <EventsView
+            list={groups.map((group, i) => {
+              const columns = Math.min(COLUMNS.max, Math.max(COLUMNS.min, group.races.length))
+              const spare = columns - group.races.length
+              return (
                 <SeriesGroup
                   key={group.key}
                   name={group.name}
-                  defaultCollapsed={group.races.every((race) => isPast(race, now))}
+                  ink={inkOf(group.key)}
+                  races={group.races}
+                  // Past series start collapsed, except the latest when nothing is coming up.
+                  defaultCollapsed={
+                    group.races.every((race) => isPast(race, now)) && !(i === 0 && upcoming.length === 0)
+                  }
                 >
-                  <ul className={s.races} role="list">
+                  <ul className={s.races} style={{ '--columns': columns } as CSSProperties} role="list">
                     {group.races.map((race) => (
-                      <RaceRow key={race.id} race={race} now={now} />
+                      <RaceCard key={race.id} race={race} course={courses.get(race.id) ?? null} now={now} />
                     ))}
+                    {spare > 0 && (
+                      <li
+                        className={group.races.length % 2 ? `${s.spare} ${s.odd}` : s.spare}
+                        style={{ '--spare': spare } as CSSProperties}
+                        aria-hidden="true"
+                      >
+                        <LiquidPattern
+                          seed={group.key}
+                          width={300 * spare}
+                          height={400}
+                          stripes={8 + spare * 2}
+                          className={s.pattern}
+                        />
+                      </li>
+                    )}
                   </ul>
                 </SeriesGroup>
-              ))
-            )}
-          </div>
-        </section>
-      </main>
-    </>
+              )
+            })}
+            calendar={dated.length > 0 ? <Calendar races={dated} renderedAt={now} /> : null}
+          />
+        )}
+      </section>
+    </main>
   )
 }

@@ -1,61 +1,28 @@
-'use client'
-
-import { useEffect, useState } from "react"
-import { SanityPlayerRef } from "../lib/sanity"
+import type { Metadata } from 'next'
+import Fit from '../components/acid/Fit'
+import { getRiders, type Rider } from '../lib/riders'
+import PlayersList from './PlayersList'
 import s from './page.module.css'
-import Link from "next/link"
 
-const PlayersPage = () => {
-  const [players, setPlayers] = useState<SanityPlayerRef[]>([])
-  const [query, setQuery] = useState('')
-  const [filteredPlayers, setFilteredPlayers] = useState<SanityPlayerRef[]>([])
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1)
+// Saving a profile also refreshes this page immediately.
+export const revalidate = 60
 
-  useEffect(() => {
-    fetch('/api/players')
-      .then((res) => res.json())
-      .then((data) => {
-        setPlayers(data.players)
-      })
-  }, [])
+export const metadata: Metadata = {
+  title: 'Players',
+  description: 'Everyone who races RallyKat.',
+}
 
-  useEffect(() => {
-    const normalizedQuery = query.trim().toLowerCase()
-    const byQuery = (p: SanityPlayerRef) => {
-      if (!normalizedQuery) return true
-      const name = p.name?.toLowerCase() || ''
-      const nickname = p.nickname?.toLowerCase() || ''
-      return name.includes(normalizedQuery) || nickname.includes(normalizedQuery)
-    }
-    const next = players.filter((p) => byQuery(p))
-    setFilteredPlayers(next)
-  }, [players, query])
+// A directory, so by name. Accounts without a name show their @username: sort those by the letter.
+const sortName = (rider: Rider) => rider.name.replace(/^@/, '')
 
+export default async function PlayersPage() {
+  const riders = (await getRiders()).sort((a, b) => sortName(a).localeCompare(sortName(b), 'en'))
   return (
-    <main className={s.playersPage}>
-      <h1>Players</h1>
-      <div className={s.searchBar}>
-        <input
-          type="text"
-          className={s.searchInput}
-          placeholder="Search by name or nickname"
-          value={query}
-          onChange={(e) => { setQuery(e.target.value) }}
-        />
-      </div>
-      <div className={s.playersHeader}>
-        <span className={s.player}>Player</span>
-        <span className={s.score}>Handle</span>
-      </div>
-      <div className={s.playersList}> {filteredPlayers.map((player) => (
-        <Link href={`/players/${player.slug}`} key={player._id} className={s.playerItem}>
-          <span className={s.player}>{player.emoji} {player.name} {player.nickname ? `(${player.nickname})` : ''}</span>
-          <span className={s.score}>@{player.handle}</span>
-        </Link>
-      ))} </div>
+    <main className={s.page} data-ink="acid">
+      <Fit as="h1" className={s.title} print>
+        Players
+      </Fit>
+      <PlayersList riders={riders} />
     </main>
   )
 }
-
-export default PlayersPage

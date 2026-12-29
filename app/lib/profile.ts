@@ -1,3 +1,4 @@
+import type { BikeColumns } from './bike'
 import { PROFILE_IMAGES_BUCKET, profileDisplayName, profileImageUrl } from './profileImage'
 
 // Keep in sync with supabase/migrations/*_profiles.sql
@@ -44,7 +45,7 @@ export const RESERVED_USERNAMES = new Set([
   'settings', 'signin', 'signout', 'signup', 'staff', 'support', 'u', 'undefined',
 ])
 
-export interface Profile {
+export interface Profile extends BikeColumns {
   id: string
   username: string | null
   display_name: string | null
@@ -53,12 +54,20 @@ export interface Profile {
   emoji: string | null
   color: string | null
   racing_style: RacingStyle | null
+  bike_brand: string | null
+  /** The model. Riders from before there was a brand field may have both in here. */
   bike_name: string | null
   hometown: string | null
   instagram: string | null
   avatar_path: string | null
   bike_path: string | null
-  /** Sanity `player` _id, linked by an admin in the Supabase dashboard. Read-only for users. */
+  /** Teeth. Set together with `gear_cog` or not at all. */
+  gear_chainring: number | null
+  gear_cog: number | null
+  /**
+   * Sanity `player` _id, set by an admin in the Supabase dashboard. Read-only for users.
+   * Usually empty: accounts link by Instagram handle (see ./playerLink), and this overrides that.
+   */
   player_id: string | null
   created_at: string
   updated_at: string
@@ -66,16 +75,25 @@ export interface Profile {
 
 // Columns safe to select for public display.
 export const PROFILE_COLUMNS =
-  'id, username, display_name, nickname, bio, emoji, color, racing_style, bike_name, hometown, instagram, avatar_path, bike_path, player_id, created_at, updated_at'
+  'id, username, display_name, nickname, bio, emoji, color, racing_style, bike_brand, bike_name, hometown, instagram, avatar_path, bike_path, bike_type, bike_bars, bike_wheels, bike_hardware, bike_frame_color, bike_fork_color, bike_bars_color, bike_accent_color, bike_rims_color, bike_glow_color, bike_logo, gear_chainring, gear_cog, player_id, created_at, updated_at'
 
-// Columns users may write (mirrors the column grants in the migration).
+// Columns users may write (mirrors the column grants in the migrations).
 export const EDITABLE_PROFILE_FIELDS = [
   'username', 'display_name', 'nickname', 'bio', 'emoji', 'color', 'racing_style',
-  'bike_name', 'hometown', 'instagram', 'avatar_path', 'bike_path',
+  'bike_brand', 'bike_name', 'hometown', 'instagram', 'avatar_path', 'bike_path',
+  'bike_type', 'bike_bars', 'bike_wheels', 'bike_hardware',
+  'bike_frame_color', 'bike_fork_color', 'bike_bars_color', 'bike_accent_color', 'bike_rims_color',
+  'bike_glow_color', 'bike_logo',
+  'gear_chainring', 'gear_cog',
 ] as const
 
 export type EditableProfileField = (typeof EDITABLE_PROFILE_FIELDS)[number]
 export type ProfileUpdate = Pick<Profile, EditableProfileField>
+
+/** "Bianchi Pista", or null if neither is filled in. */
+export function bikeTitle(bike: { bike_brand: string | null; bike_name: string | null } | null): string | null {
+  return [bike?.bike_brand?.trim(), bike?.bike_name?.trim()].filter(Boolean).join(' ') || null
+}
 
 // True if the string is exactly one emoji grapheme (incl. ZWJ sequences and flags).
 export function isSingleEmoji(value: string): boolean {
@@ -94,6 +112,11 @@ export function normalizeInstagram(value: string): string {
     .replace(/^(?:https?:\/\/)?(?:(?:www|m)\.)?(?:instagram\.com|instagr\.am)\//i, '')
     .replace(/^@/, '')
     .replace(/\/?(?:[?#].*)?$/, '')
+}
+
+/** For comparing handles: Instagram ignores case. Null when there's no handle. */
+export function instagramKey(value: string | null | undefined): string | null {
+  return normalizeInstagram(value ?? '').toLowerCase() || null
 }
 
 // Field errors from the profile server action (validation lives in ./profileSchema).

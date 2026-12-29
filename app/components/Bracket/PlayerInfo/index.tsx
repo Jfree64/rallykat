@@ -1,31 +1,94 @@
-import s from '../index.module.css'
-import { SanityPlayerRef } from '../../../lib/sanity'
+import Link from 'next/link'
+import type { Rider } from '../../../lib/riders'
+import type { SanityPlayerRef } from '../../../lib/sanity'
+import Fit from '../../acid/Fit'
+import RiderAvatar from '../../ProfileEditor/RiderAvatar'
+import { riderColorVars } from '../../ProfileEditor/riderColor'
+import { getSeasons } from '../../RiderProfile/stats'
+import type { Rank } from '../geometry'
+import s from './index.module.css'
 
-export default function PlayerInfo({ selectedPlayer, selectedPlayerStats, selectedFinalRank }: { selectedPlayer: SanityPlayerRef | null; selectedPlayerStats: { appearances: number; wins: number; losses: number } | null; selectedFinalRank?: 1 | 2 | 3 }) {
-  if (!selectedPlayer) return null
+const PAPER = '#ececec'
+
+interface Props {
+  player: SanityPlayerRef
+  /** Their profile details. Missing if profiles couldn't be loaded. */
+  rider?: Rider
+  stats: { appearances: number; wins: number; losses: number }
+  finalRank?: Rank
+  onClose: () => void
+}
+
+function Rows({ title, rows }: { title: string; rows: [string, number][] }) {
   return (
-    <div className={s.playerInfo}>
-      <div className={s.playerInfoHeader}>
-        <h2>Player Info</h2>
-      </div>
-      <label>Name</label>
-      <p>{selectedPlayer.name}{selectedPlayer.nickname ? ` (${selectedPlayer.nickname})` : ''}</p>
-      <label>Handle</label>
-      <p>{selectedPlayer.emoji} {selectedPlayer.handle}</p>
-      <label>Event Stats</label>
-      {selectedPlayerStats && (
-        <>
-          <p>Wins: {selectedPlayerStats.wins}</p>
-          <p>Losses: {selectedPlayerStats.losses}</p>
-          <p>Heats: {selectedPlayerStats.appearances}</p>
-        </>
-      )}
-      {selectedFinalRank && <p>Final Rank: {selectedFinalRank}</p>}
-      <label>Series Stats</label>
-      {typeof selectedPlayer.score === 'number' && <p>Points: {selectedPlayer.score}</p>}
-      {typeof selectedPlayer.efScore === 'number' && <p>EF Score: {selectedPlayer.efScore}</p>}
-    </div>
+    <>
+      <h4 className={s.label}>{title}</h4>
+      <dl className={s.rows}>
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   )
 }
 
+export default function PlayerInfo({ player, rider, stats, finalRank, onClose }: Props) {
+  const { name, nickname, handle, emoji, color, avatarUrl, href } = rider ?? {
+    ...player,
+    avatarUrl: null,
+    href: `/players/${player._id}`,
+  }
+  const seasons = getSeasons(player)
+  const results: [string, number][] = [
+    ['Wins', stats.wins],
+    ['Losses', stats.losses],
+    ['Heats', stats.appearances],
+  ]
+  if (finalRank) results.push(['Final Rank', finalRank])
 
+  return (
+    // Clicks on the bracket itself clear the selection.
+    <section
+      className={s.card}
+      style={riderColorVars(color || PAPER)}
+      aria-label="Player info"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className={s.band}>
+        <span aria-hidden="true">
+          <RiderAvatar src={avatarUrl} emoji={emoji} name={name} size="sm" />
+        </span>
+        <div className={s.names}>
+          <Fit as="h3" className={s.name} wide={5.5} narrow={7}>
+            {name}
+          </Fit>
+          {(handle || nickname) && (
+            <p className={s.secondary}>
+              {nickname && nickname.toLowerCase() !== name.toLowerCase() && <span>“{nickname}”</span>}
+              {handle && <span>{handle}</span>}
+            </p>
+          )}
+        </div>
+        <button type="button" className={s.close} aria-label="Close player info" onClick={onClose}>
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M2 2l16 16M18 2L2 18" />
+          </svg>
+        </button>
+      </div>
+
+      <Rows title="Event Stats" rows={results} />
+      {seasons.length > 0 && (
+        <div className={s.seasons}>
+          <Rows title="Season Points" rows={seasons.map((season) => [season.name, season.points])} />
+        </div>
+      )}
+
+      <Link href={href} className={s.profileLink}>
+        View profile
+      </Link>
+    </section>
+  )
+}

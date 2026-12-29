@@ -1,0 +1,19 @@
+.mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--mark-stroke, 1);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.mark .solid {
+  stroke-width: calc(var(--mark-stroke, 1) * 3);
+}

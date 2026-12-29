@@ -27,6 +27,7 @@ type Props = {
   /** Locks the control, e.g. while the profile is saving. */
   disabled?: boolean
   error?: string
+  className?: string
 }
 
 type Status = 'idle' | 'processing' | 'uploading'
@@ -60,6 +61,7 @@ export default function ImageUpload({
   onBusyChange,
   disabled = false,
   error,
+  className,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -192,7 +194,7 @@ export default function ImageUpload({
     status === 'processing' ? 'Resizing…' : status === 'uploading' ? 'Uploading…' : unsaved ? notice : ''
 
   return (
-    <div className={`${f.field} ${s.upload} ${s[kind]}`}>
+    <div className={[f.fieldset, f.block, s[kind], className].filter(Boolean).join(' ')}>
       <span className={f.label} id={`${id}-label`}>
         {label} <span className={f.optional}>(optional)</span>
       </span>
@@ -210,8 +212,13 @@ export default function ImageUpload({
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element -- already resized on upload
             <img className={s.thumb} src={src} alt={`Current ${label.toLowerCase()}`} />
-          ) : null}
-          {busy && <span className={s.spinner} aria-hidden="true" />}
+          ) : (
+            // How a layout marks where a picture goes.
+            <svg className={s.empty} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 0L100 100M100 0L0 100" />
+            </svg>
+          )}
+          {busy && <span className={`${f.checker} ${s.working}`} aria-hidden="true" />}
         </div>
 
         <div className={s.controls}>

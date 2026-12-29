@@ -46,7 +46,7 @@ export default function CheckEmail({
       {tips && <p className={s.tips}>{tips}</p>}
       <div className={s.actions}>
         {actions}
-        <Link href={resetHref} className={`${f.buttonGhost} ${s.block}`} onClick={handleReset}>
+        <Link href={resetHref} className={`${f.button} ${s.bar}`} onClick={handleReset}>
           {resetLabel}
         </Link>
       </div>

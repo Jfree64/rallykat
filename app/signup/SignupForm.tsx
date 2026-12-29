@@ -69,14 +69,9 @@ function SignupFlow({ next, providers, onReset }: SignupFormProps & { onReset: (
         subtitle="Create your rider profile and get on the grid."
       />
 
-      {providers.length > 0 && (
-        <div className={s.alternatives}>
-          <OAuthButtons providers={providers} next="/account" />
-          <div className={f.divider}>or</div>
-        </div>
-      )}
+      <OAuthButtons providers={providers} next="/account" />
 
-      <form ref={formRef} action={formAction} className={f.form}>
+      <form ref={formRef} action={formAction} className={s.form}>
         <FormMessage status={state.status} message={state.message} />
         <EmailField defaultValue={state.email} error={state.fieldErrors?.email} autoFocus={providers.length === 0} />
         <PasswordField

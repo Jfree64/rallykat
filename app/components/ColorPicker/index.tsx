@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import f from '../Form/form.module.css'
 import s from './index.module.css'
-
-type Option = { value: string; label: string }
 
 type Props = {
   label: string
@@ -17,6 +16,7 @@ type Props = {
 export default function ColorPicker({ label, value, onChange, inputClassName, placeholder }: Props) {
   const [open, setOpen] = useState<boolean>(false)
   const boxRef = useRef<HTMLDivElement | null>(null)
+  const id = useId()
 
   const colors = useMemo(() => ([
     { value: 'red', label: 'Red' },
@@ -44,9 +44,10 @@ export default function ColorPicker({ label, value, onChange, inputClassName, pl
 
   return (
     <div className={s.colorPicker}>
-      <label>{label}</label>
+      <label className={f.label} htmlFor={id}>{label}</label>
       <div className={s.combo} ref={boxRef}>
         <input
+          id={id}
           className={inputClassName}
           type="text"
           placeholder={placeholder}

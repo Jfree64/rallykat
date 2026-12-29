@@ -29,7 +29,7 @@ const JPEG_QUALITY = 0.85
 // Tried in order if the first encode is somehow over the bucket limit.
 const FALLBACK_QUALITIES = [0.7, 0.55]
 
-interface DecodedImage {
+export interface DecodedImage {
   source: CanvasImageSource
   width: number
   height: number
@@ -76,14 +76,14 @@ function createCanvas(width: number, height: number) {
 }
 
 // iOS Safari caps total canvas memory; zero out canvases we're done with.
-function release(canvas: HTMLCanvasElement) {
+export function release(canvas: HTMLCanvasElement) {
   canvas.width = 0
   canvas.height = 0
 }
 
 // Draws a source rect into a dw×dh canvas, halving in steps for large
 // downscales so the result stays sharp instead of aliased.
-function drawScaled(
+export function drawScaled(
   source: CanvasImageSource,
   sx: number,
   sy: number,
@@ -141,7 +141,8 @@ async function encode(canvas: HTMLCanvasElement): Promise<Pick<ResizedImage, 'bl
   return { blob, type, ext: type === 'image/webp' ? 'webp' : 'jpg' }
 }
 
-export async function resizeImage(file: File, options: ResizeOptions): Promise<ResizedImage> {
+/** Checks and decodes a picked file. Call `close` when you're done with it. */
+export async function openImage(file: File): Promise<DecodedImage> {
   // Some platforms report an empty type for HEIC etc.; let the decoder decide then.
   if (file.type && !file.type.startsWith('image/')) {
     throw new ImageResizeError('That file isn’t an image.')
@@ -151,11 +152,18 @@ export async function resizeImage(file: File, options: ResizeOptions): Promise<R
   }
 
   const image = await decode(file)
+  if (!image.width || !image.height) {
+    image.close()
+    throw new ImageResizeError("We couldn't read that image.")
+  }
+  return image
+}
+
+export async function resizeImage(file: File, options: ResizeOptions): Promise<ResizedImage> {
+  const image = await openImage(file)
   let canvas: HTMLCanvasElement | null = null
   try {
     const { width, height } = image
-    if (!width || !height) throw new ImageResizeError("We couldn't read that image.")
-
     let sx = 0
     let sy = 0
     let sw = width

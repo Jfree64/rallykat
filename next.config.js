@@ -34,6 +34,10 @@ const nextConfig = {
   images: {
     remotePatterns,
   },
+  // Read from disk by app/lib/riderCard.tsx, so it has to ship with the server functions.
+  outputFileTracingIncludes: {
+    '/**/opengraph-image': ['./public/fonts/*.otf'],
+  },
 }
 
 module.exports = nextConfig

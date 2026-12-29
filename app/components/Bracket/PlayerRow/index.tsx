@@ -1,36 +1,55 @@
+import type { CSSProperties } from 'react'
+import { measure } from '../../acid/fitText'
+import { playerName, type BracketRow, type Outcome } from '../geometry'
 import s from '../index.module.css'
-import { SanityHeat } from '../../../lib/sanity'
 
-export default function PlayerRow({ player, isWinner, isTbd, isFinalRound, finalRank, linkHighlight, onClickPlayer }: {
-  player?: SanityHeat['players'][number];
-  isWinner: boolean;
-  isTbd: boolean;
-  isFinalRound?: boolean;
-  finalRank?: 1 | 2 | 3;
-  linkHighlight?: boolean;
-  onClickPlayer?: (playerId: string) => void;
-}) {
-  if (!player) {
-    return (
-      <div className={`${s.playerRow} ${s.tbd}`}>TBD</div>
-    )
-  }
+const PLACES = { 1: '1st', 2: '2nd', 3: '3rd' }
 
-  const rankClass = isFinalRound && finalRank ? (
-    finalRank === 1 ? s.gold : finalRank === 2 ? s.silver : s.bronze
-  ) : ''
-
-  const symbol = isFinalRound ? (
-    finalRank === 1 ? '👑' : finalRank === 2 ? '🥈' : finalRank === 3 ? '🥉' : undefined
-  ) : (isWinner ? '' : undefined)
-
-  return (
-    <div className={`${s.playerRow} ${isWinner ? s.winner : ''} ${rankClass} ${linkHighlight ? s.linkHighlight : ''}`} onClick={(e) => { e.stopPropagation(); onClickPlayer && onClickPlayer(player._id) }}>
-      <span className={s.playerEmoji}>{player.emoji}</span>
-      <span className={s.playerHandle}>{player.nickname || player.handle}</span>
-      {symbol && <span className={isFinalRound ? s.rankMark : s.winMark}>{symbol}</span>}
-    </div>
-  )
+interface Props {
+  row: BracketRow
+  /** Set big, in Nord. */
+  isFinal: boolean
+  /** Set when this rider is the selected one. */
+  outcome?: Outcome
+  selected: boolean
+  onSelect: (playerId: string, button: HTMLButtonElement) => void
 }
 
+export default function PlayerRow({ row, isFinal, outcome, selected, onSelect }: Props) {
+  const { player, won, rank } = row
+  if (!player) return <li className={`${s.player} ${s.tbd}`}>TBD</li>
 
+  const note = outcome ?? (rank ? PLACES[rank] : null)
+  const solid = outcome === 'Through' || outcome === 'Won' || (won && !note)
+  const classes = [s.player, won && s.won, selected && s.selected].filter(Boolean).join(' ')
+  const name = playerName(player)
+  return (
+    <li>
+      <button
+        type="button"
+        className={classes}
+        data-outcome={outcome?.toLowerCase()}
+        aria-pressed={selected}
+        onClick={(e) => {
+          e.stopPropagation() // Clicks on the bracket itself clear the selection.
+          onSelect(player._id, e.currentTarget)
+        }}
+      >
+        <span className={s.emoji} aria-hidden="true">
+          {player.emoji}
+        </span>
+        {isFinal ? (
+          // Shrinks to stay on one line.
+          <span className={s.finalName}>
+            <span style={{ '--em': (measure(name).em + 0.1).toFixed(2) } as CSSProperties}>{name}</span>
+          </span>
+        ) : (
+          <span className={s.name}>{name}</span>
+        )}
+        {' '}
+        {/* A solid name with a line leading on already says so. */}
+        {solid ? <span className={s.srOnly}>{outcome ?? 'Won'}</span> : note && <span className={s.note}>{note}</span>}
+      </button>
+    </li>
+  )
+}

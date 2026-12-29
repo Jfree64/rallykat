@@ -1,30 +1,383 @@
 .eventPage {
-  display: flex;
-  flex-direction: column;
   width: 100%;
-  max-width: 80ch;
-  margin: 0 auto;
-  padding: 1rem;
-  max-width: 1800px;
-  gap: 2rem;
+  padding-block: var(--gutter) clamp(3rem, 7vw, 6.5rem);
 }
 
-.info {
-  display: flex;
-  flex-direction: row;
-  gap: 2rem;
+.title {
+  margin-inline: var(--gutter);
+  color: var(--ink);
+}
+
+/* ---- The sheet ---- */
+
+.paper {
+  container-type: inline-size;
+  margin: var(--gutter);
+}
+
+/* Everything sits on whole squares, so its edges are the paper's own lines. */
+.sheet {
+  --columns: 8;
+  --label-rows: 5;
+  --cell: calc(100cqi / var(--columns));
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(var(--columns), var(--cell));
+  grid-auto-rows: minmax(var(--cell), auto);
+  overflow: hidden;
 }
 
-.infoHeader {
+.sheet::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border: 2px solid var(--ink-2);
+  pointer-events: none;
+}
+
+.sheet > * {
+  position: relative;
+  min-width: 0;
+}
+
+.sheet > .graph {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+}
+
+.graph path {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  shape-rendering: crispEdges;
+}
+
+/* The brighter second inks need less line to sit back the same. */
+[data-ink='magenta'] .graph path,
+[data-ink='acid'] .graph path {
+  stroke-width: 1px;
+}
+
+.sheet > .wide,
+.sheet > .medium {
+  display: none;
+}
+
+.course {
+  --mark-stroke: 2.25;
+  grid-area: 1 / 1 / span 8 / span 8;
+  color: var(--ink);
+}
+
+/* Out of the flow, or their own shapes would stretch the squares. */
+.course > svg,
+.liquid > canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.liquid {
+  grid-area: 2 / 2 / span 5 / span 6;
+  overflow: hidden;
+  background: #000;
+}
+
+.label {
+  z-index: 2;
+  grid-area: 9 / 1 / span var(--label-rows) / span 8;
+}
+
+.sheet:has(.short) {
+  --label-rows: 3;
+}
+
+.sheet:not([data-map]) .label {
+  grid-row-start: 8;
+}
+
+.flyer {
+  grid-area: calc(10 + var(--label-rows)) / 2 / span 8 / span 6;
+  background: #000;
+}
+
+.sheet:not([data-map]) .flyer {
+  grid-row-start: calc(9 + var(--label-rows));
+}
+
+.flyer img {
+  object-fit: cover;
+}
+
+.map {
+  z-index: 3;
+  grid-area: calc(19 + var(--label-rows)) / 1 / span 6 / span 8;
+  background: #000;
+  border: 3px solid var(--ink);
+}
+
+.sheet:not([data-flyer]) .map {
+  grid-row-start: calc(10 + var(--label-rows));
+}
+
+/* The map is made for a small slot. Here it fills the squares it's given. */
+.map > div {
+  height: 100%;
+}
+
+/* ---- The label ---- */
+
+.labelBox {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  grid-template-columns: 3fr 5fr;
+  margin: 0;
+  line-height: 1;
+  color: var(--ink);
+  background: #000;
+  border: 3px solid var(--ink);
+}
+
+.labelBox dd {
+  margin: 0;
+}
+
+.labelBox dt {
+  font-size: clamp(0.9rem, 1.35cqi, 1.2rem);
+  font-weight: 600;
+  font-stretch: 68%;
+  text-transform: uppercase;
+}
+
+.main {
+  display: flex;
+  grid-row: 1 / -1;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(0.5rem, 1cqi, 1rem);
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.main time {
+  --fit-gap: 5cqi;
+}
+
+.unit {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: clamp(1rem, 1.9cqi, 1.9rem);
+  font-weight: 850;
+  font-stretch: 122%;
+  letter-spacing: -0.02em;
+}
+
+.row {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: clamp(4.5rem, 7cqi, 7rem) minmax(0, 1fr);
+  align-items: center;
+  padding: 0 clamp(0.5rem, 1cqi, 1rem);
+}
+
+.row + .row {
+  border-top: 3px solid var(--ink);
+}
+
+.row dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8em;
+  align-items: center;
+  font-size: clamp(0.95rem, 1.75cqi, 1.75rem);
+  font-weight: 850;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.meter {
+  flex: none;
+  height: 0.75em;
+}
+
+.meter rect {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.alone {
+  grid-template-columns: 1fr;
+}
+
+/* With little to say, say it bigger. */
+.short .row {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: clamp(0.5rem, 1cqi, 1rem);
 }
 
-.infoHeader h1,
-.infoHeader h2,
-.infoHeader p {
+.short .row dd {
+  font-size: clamp(1.15rem, 3.1cqi, 3.2rem);
+  line-height: 0.95;
+}
+
+/* ---- The bracket ---- */
+
+.bracketHead,
+.noBracket {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: clamp(1.25rem, 4vw, 3.5rem) var(--gutter) var(--gutter);
+}
+
+.bracketTitle {
+  margin: 0 0 0 0.036em; /* Lines up the slanted B with the page. */
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 9vw, 9rem);
+  font-weight: 400;
+  line-height: 0.72;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.hint {
   margin: 0;
+  font-size: clamp(1rem, 1.3vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (min-width: 640px) {
+  .sheet {
+    --columns: 16;
+  }
+
+  .sheet > .narrow {
+    display: none;
+  }
+
+  .sheet > .medium {
+    display: block;
+  }
+
+  .course {
+    grid-area: 1 / 1 / span 10 / span 9;
+  }
+
+  .liquid,
+  .sheet:not([data-map]) .liquid {
+    grid-area: 2 / 2 / span 8 / span 7;
+  }
+
+  .label,
+  .sheet:not([data-map]) .label {
+    grid-area: 11 / 2 / span 4 / span 14;
+  }
+
+  .sheet:not([data-flyer], [data-map]) .liquid {
+    grid-column-end: span 14;
+  }
+
+  .flyer,
+  .sheet:not([data-map]) .flyer {
+    grid-area: 2 / 10 / span 8 / span 6;
+  }
+
+  .map,
+  .sheet:not([data-flyer]) .map {
+    grid-area: 16 / 1 / span 7 / span 16;
+  }
+}
+
+@media (min-width: 1000px) {
+  .sheet {
+    --columns: 24;
+  }
+
+  .sheet > .medium {
+    display: none;
+  }
+
+  .sheet > .wide {
+    display: block;
+  }
+
+  /* Its feet stand behind the label. */
+  .course {
+    grid-area: 1 / 1 / span 11 / span 14;
+  }
+
+  .liquid,
+  .sheet:not([data-map]) .liquid {
+    grid-area: 2 / 2 / span 7 / span 12;
+  }
+
+  .label,
+  .sheet:not([data-map]) .label {
+    grid-area: 10 / 2 / span 4 / span 12;
+  }
+
+  .flyer,
+  .sheet:not([data-map]) .flyer {
+    grid-area: 2 / 15 / span 12 / span 9;
+  }
+
+  .map {
+    grid-area: 15 / 1 / span 7 / span 24;
+  }
+
+  .sheet:not([data-flyer], [data-map]) .liquid {
+    grid-column-end: span 22;
+  }
+
+  .sheet:not([data-flyer], [data-map]) .label {
+    grid-column-end: span 22;
+  }
+
+  .sheet:not([data-flyer], [data-map]) .main time {
+    --fit-max: 19cqi;
+  }
+
+  /* The map gets the flyer's spot. */
+  .sheet:not([data-flyer]) .map {
+    grid-area: 2 / 15 / span 12 / span 9;
+  }
+}
+
+/* ---- Not found ---- */
+
+.back {
+  margin: var(--gutter) var(--gutter) 0;
+}
+
+.back a {
+  display: inline-grid;
+  place-items: center;
+  min-height: 54px;
+  padding: 0.6rem 1.5rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+@media (hover: hover) {
+  .back a:hover {
+    color: #000;
+    background: var(--paper);
+  }
 }

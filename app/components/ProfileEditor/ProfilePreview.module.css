@@ -1,120 +1,161 @@
+/* The front of the card from ../RiderProfile, printed small: a cover, then a sheet of the rider's
+   ink with everything on it in black. */
+
 .card {
+  container-type: inline-size;
+}
+
+.cover {
+  --cover-height: clamp(7rem, 32cqi, 11rem);
+  --dot: 4px;
+}
+
+.sheet {
+  /* Black on the sheet, down to the frame of the photo. */
+  --rider-color: #000;
+
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
-  overflow: hidden;
-  background: #080808;
-  border: 1px solid color-mix(in srgb, var(--rider-color) 70%, transparent);
-  border-radius: var(--radius-lg);
-  transition: border-color 0.2s ease;
+  color: #000;
+  background: var(--ink);
 }
 
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-width: 0;
+.sheet ::selection {
+  color: var(--ink);
+  background: #000;
 }
 
-.names {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.names p {
+.card p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .name {
-  font-size: 1.35rem;
-  font-weight: 900;
-  font-style: italic;
-  line-height: 1.1;
-  text-transform: uppercase;
-  text-shadow: var(--glow);
-}
+  --fit-gap: 1.2cqi;
+  --fit-max: 7rem;
 
-.nickname {
-  font-style: italic;
-  color: var(--rider-ink);
-}
-
-.handle {
-  font-size: 0.85rem;
-  color: var(--fg-muted);
+  padding: 1rem;
 }
 
 .placeholder {
-  color: var(--fg-subtle);
-  text-shadow: none;
+  opacity: 0.6;
 }
 
-.chip {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0.3rem 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border: 1px solid var(--rider-color);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--rider-color) 14%, transparent);
-}
-
-.about {
+.license {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  border-block: 3px solid #000;
 }
 
-.bio {
+.license .avatar {
+  --size: clamp(7rem, 34cqi, 9rem);
+  height: auto;
+  min-height: var(--size);
+}
+
+/* Its border is the label's. */
+.avatar > :first-child {
+  border-width: 0 3px 0 0;
+}
+
+.identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+}
+
+.handle {
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.nickname {
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-stretch: 122%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.card .style {
+  padding: 0.65em 0.6em 0.45em;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: #000;
+}
+
+.facts {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--fg-muted);
-  white-space: pre-line;
+}
+
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.85rem;
+  border-bottom: 3px solid #000;
+}
+
+.facts dt {
+  font-weight: 600;
+  font-stretch: 68%;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 750;
+  line-height: 1.15;
+  text-align: right;
   overflow-wrap: anywhere;
+}
+
+.card .bio {
   display: -webkit-box;
+  margin: 0.8rem 0.85rem 0.9rem;
+  overflow: hidden;
+  font-weight: 550;
+  line-height: 1.35;
+  white-space: pre-line;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
-.meta {
-  margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--fg-subtle);
-  overflow-wrap: anywhere;
-}
+/* Under the form on tablets, where there's width to spare. */
+@container (min-width: 600px) {
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr;
+  }
 
-.bike {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 1rem;
-  border-top: 1px dashed var(--border);
-}
+  .name {
+    grid-row: 1 / 4;
+    border-right: 3px solid #000;
+  }
 
-.bikePhoto {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-}
+  .license,
+  .facts,
+  .card .bio {
+    grid-column: 2;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    transition: none;
+  .license {
+    border-top: 0;
   }
 }

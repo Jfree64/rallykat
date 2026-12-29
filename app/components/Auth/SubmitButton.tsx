@@ -5,23 +5,20 @@ import { useFormStatus } from 'react-dom'
 import f from '../Form/form.module.css'
 import s from './auth.module.css'
 
-const VARIANTS = { primary: f.buttonPrimary, secondary: f.button, ghost: f.buttonGhost }
+const VARIANTS = { primary: f.buttonPrimary, secondary: f.button }
 
 interface SubmitButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
-  /** Shown (with a spinner) while this button's submission is in flight. */
+  /** Shown (with a checkered flag) while this button's submission is in flight. */
   pendingLabel?: ReactNode
   variant?: keyof typeof VARIANTS
-  /** Full width. Defaults to true. */
-  block?: boolean
 }
 
 // Submit button with pending state. When several buttons share a form, give
-// each a name/value so only the one that was pressed shows the spinner.
+// each a name/value so only the one that was pressed shows the flag.
 export default function SubmitButton({
   children,
   pendingLabel,
   variant = 'primary',
-  block = true,
   className,
   name,
   value,
@@ -40,7 +37,7 @@ export default function SubmitButton({
     onClick?.(event)
   }
 
-  const classes = [VARIANTS[variant], s.submit, block && s.block, className].filter(Boolean).join(' ')
+  const classes = [VARIANTS[variant], s.bar, className].filter(Boolean).join(' ')
 
   return (
     <button
@@ -52,7 +49,7 @@ export default function SubmitButton({
       aria-disabled={pending || undefined}
       onClick={handleClick}
     >
-      {isActive && <span className={s.spinner} aria-hidden="true" />}
+      {isActive && <span className={f.checker} aria-hidden="true" />}
       {isActive && pendingLabel ? pendingLabel : children}
     </button>
   )

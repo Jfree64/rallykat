@@ -8,6 +8,12 @@ export const client = createClient({
   perspective: 'published'
 })
 
+export interface SanityFlyer {
+  url: string
+  width: number
+  height: number
+}
+
 export interface SanityEvent {
   _id: string
   name: string
@@ -16,6 +22,7 @@ export interface SanityEvent {
   slug: {
     current: string
   }
+  flyer?: SanityFlyer | null
   series?: {
     _id: string
     name: string
@@ -31,6 +38,8 @@ export interface SanityPlayerRef {
   nickname: string
   email: string
   instagram: string
+  color?: string | null
+  mwScore: number
   efScore: number
   score: number
   wins: number
@@ -69,7 +78,6 @@ export interface SanityEventMapItem {
   eventName: string
   seriesName: string | null
   date: string
-  mapName: string | null
   url: string
   slug?: string | null
 }
@@ -81,6 +89,11 @@ export async function getEvents(): Promise<SanityEvent[]> {
     date,
     emoji,
     slug,
+    "flyer": flyer.asset->{
+      url,
+      "width": metadata.dimensions.width,
+      "height": metadata.dimensions.height
+    },
     "mapUrl": map.asset->url,
     "series": *[_type == "series" && references(^._id)][0] {
       _id,
@@ -112,7 +125,7 @@ export async function getEventBySlugWithHeats(slug: string): Promise<SanityEvent
       level,
       round,
       redemption,
-      players[]->{ _id, name, emoji, handle, nickname, score, efScore },
+      players[]->{ _id, name, emoji, handle, nickname, color, score, efScore, mwScore },
       winner->{ _id, name, emoji, handle, score, efScore }
     }
   }`
@@ -122,7 +135,7 @@ export async function getEventBySlugWithHeats(slug: string): Promise<SanityEvent
 
 export async function getEventMapItems(): Promise<SanityEventMapItem[]> {
   const query = `*[_type == "event" && defined(map) && defined(map.asset)]{
-    _id,
+    "id": _id,
     "eventName": name,
     date,
     "seriesName": *[_type == "series" && references(^._id)][0].name,
@@ -133,55 +146,39 @@ export async function getEventMapItems(): Promise<SanityEventMapItem[]> {
   return await client.fetch(query)
 }
 
-export async function getPlayerById(_id: string): Promise<SanityPlayerRef | null> {
-  const query = `*[_type == "player" && _id == $id][0]{
-    _id,
-    name,
-    emoji,
-    handle,
-    nickname,
-    instagram,
-    score,
-    efScore,
-    "wins": count(*[_type == "heat" && winner._id == ^._id]),
-    "losses": count(*[_type == "heat" && players[]._id == ^._id && winner._id != ^._id]),
-    "appearances": count(*[_type == "heat" && players[]._id == ^._id])
-  }`
-  return await client.fetch(query, { id: _id })
+export interface PlayerSummary {
+  _id: string
+  name: string
+  nickname: string | null
+  emoji: string | null
+  handle: string | null
+  color: string | null
+  instagram: string | null
+  slug: string | null
+  mwScore: number | null
+  efScore: number | null
+  score: number | null
 }
 
-export async function getPlayerBySlug(slug: string): Promise<SanityPlayerRef | null> {
-  const query = `*[_type == "player" && slug.current == $slug][0]{
-    _id,
-    name,
-    nickname,
-    emoji,
-    handle,
-    instagram,
-    score,
-    efScore,
-    "wins": count(*[_type == "heat" && winner._id == ^._id]),
-    "losses": count(*[_type == "heat" && players[]._id == ^._id && winner._id != ^._id]),
-    "appearances": count(*[_type == "heat" && players[]._id == ^._id])
-  }`
-  return await client.fetch(query, { slug: slug })
-}
+const PLAYER_SUMMARY = `
+  _id,
+  name,
+  nickname,
+  emoji,
+  handle,
+  color,
+  instagram,
+  "slug": slug.current,
+  mwScore,
+  efScore,
+  score
+`
 
-export async function getPlayers(): Promise<SanityPlayerRef[]> {
-  const query = `*[_type == "player"] | order(name asc) {
-    _id,
-    name,
-    nickname,
-    emoji,
-    handle,
-    instagram,
-    efScore,
-    "slug": slug.current,
-    "wins": count(*[_type == "heat" && winner._id == ^._id]),
-    "losses": count(*[_type == "heat" && players[]._id == ^._id && winner._id != ^._id]),
-    "appearances": count(*[_type == "heat" && players[]._id == ^._id])
-  } | order(efScore desc)`
-  return await client.fetch(query)
+// Current season first, then older seasons.
+export async function getPlayers(): Promise<PlayerSummary[]> {
+  const query = `*[_type == "player"]{${PLAYER_SUMMARY}}
+    | order(coalesce(mwScore, 0) desc, coalesce(efScore, 0) desc, coalesce(score, 0) desc, lower(name) asc)`
+  return await client.fetch(query, {}, { next: { revalidate: 60 } })
 }
 
 // `next build` sets NEXT_PHASE. Fetch errors are swallowed only then, so a Sanity outage can't
@@ -223,44 +220,124 @@ export async function getSiteSettings(): Promise<SiteSettings | null> {
   }
 }
 
-export interface SanityPlayerStats {
-  _id: string
-  name: string
-  nickname: string | null
-  emoji: string | null
-  handle: string | null
-  slug: string | null
-  mwScore: number | null
-  wins: number
-  losses: number
-  appearances: number
+export interface RaceHeat {
+  /** "Final", or "Round 2" */
+  label: string
+  redemption: boolean
+  won: boolean
+  winnerId: string
+  opponents: { _id: string; name: string; slug: string | null }[]
 }
 
-// Heats are embedded in events (not documents), so aggregate them here.
-export async function getPlayerStats(_id: string): Promise<SanityPlayerStats | null> {
-  const query = `*[_type == "player" && _id == $id][0]{
-    _id,
-    name,
-    nickname,
-    emoji,
-    handle,
-    "slug": slug.current,
-    mwScore,
-    "heats": *[_type == "event" && references($id)].heats[][$id in players[]._ref]{
-      "won": winner._ref == $id,
-      "decided": defined(winner)
-    }
-  }`
-  const result = await client.fetch(query, { id: _id }, { next: { revalidate: 300 } })
-  if (!result) return null
-  const { heats = [], ...player } = result as Omit<SanityPlayerStats, 'wins' | 'losses' | 'appearances'> & {
-    heats: { won: boolean; decided: boolean }[] | null
+export interface RaceResult {
+  _id: string
+  name: string
+  emoji: string | null
+  date: string | null
+  slug: string | null
+  series: string | null
+  /** Finishing place, or how far they got. Null when the event had no final. */
+  result: string | null
+  /** Finished in the top three. */
+  podium: boolean
+  heats: RaceHeat[]
+}
+
+export interface PlayerRecord extends PlayerSummary {
+  /** Leaderboard position, counted the way /leaderboard does (ties share a rank). */
+  mwRank: number | null
+  wins: number
+  losses: number
+  races: RaceResult[]
+}
+
+interface RawRace extends Omit<RaceResult, 'result' | 'podium' | 'heats'> {
+  levels: (number | null)[] | null
+  heats:
+    | {
+        level: number | null
+        redemption: boolean | null
+        winner: string
+        second: string | null
+        players: ({ _id: string; name: string; slug: string | null } | null)[] | null
+      }[]
+    | null
+}
+
+function toRaceResult({ levels, heats, ...race }: RawRace, playerId: string): RaceResult {
+  const allLevels = (levels ?? []).filter((l): l is number => typeof l === 'number')
+  const lastLevel = Math.max(...allLevels)
+  // Some events only have first-round heats entered, so the last level isn't always a final.
+  const hasFinal = new Set(allLevels).size > 1 && allLevels.filter((l) => l === lastLevel).length === 1
+
+  const sorted = [...(heats ?? [])].sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
+  const last = sorted.at(-1)
+
+  let result: string | null = null
+  let podium = false
+  if (hasFinal && last?.level === lastLevel) {
+    const riders = last.players?.length ?? 0
+    // Everyone in a final of three made the podium, even if second place wasn't recorded.
+    podium = riders <= 3 || last.winner === playerId || last.second === playerId
+    if (last.winner === playerId) result = '1st'
+    else if (last.second === playerId || riders === 2) result = '2nd'
+    else if (last.second && riders === 3) result = '3rd'
+    else result = 'Finalist'
+  } else if (hasFinal && last?.level) {
+    result = `Round ${last.level}`
   }
-  const list = heats ?? []
+
   return {
-    ...player,
-    appearances: list.length,
-    wins: list.filter((h) => h.won).length,
-    losses: list.filter((h) => h.decided && !h.won).length,
+    ...race,
+    result,
+    podium,
+    heats: sorted.map((heat) => ({
+      label: hasFinal && heat.level === lastLevel ? 'Final' : `Round ${heat.level ?? '?'}`,
+      redemption: Boolean(heat.redemption),
+      won: heat.winner === playerId,
+      winnerId: heat.winner,
+      opponents: (heat.players ?? []).flatMap((p) => (p && p._id !== playerId ? [p] : [])),
+    })),
   }
+}
+
+/** A player with their results. Takes a slug or, for players without one, a document `_id`. */
+export async function getPlayerRecord(slugOrId: string): Promise<PlayerRecord | null> {
+  const player = await client.fetch<Omit<PlayerRecord, 'wins' | 'losses' | 'races'> | null>(
+    `*[_type == "player" && (slug.current == $key || _id == $key)][0]{
+      ${PLAYER_SUMMARY},
+      "mwRank": select(mwScore > 0 => count(array::unique(*[_type == "player" && mwScore > ^.mwScore].mwScore)) + 1)
+    }`,
+    { key: slugOrId },
+    { next: { revalidate: 60 } },
+  )
+  if (!player) return null
+
+  // Only decided heats: brackets are filled in before race day, and upcoming
+  // race names are kept hidden on the homepage.
+  const raw = await client.fetch<RawRace[]>(
+    `*[_type == "event" && references($id)] | order(date desc){
+      _id,
+      name,
+      emoji,
+      date,
+      "slug": slug.current,
+      "series": *[_type == "series" && references(^._id)][0].name,
+      "levels": heats[].level,
+      "heats": heats[$id in players[]._ref && defined(winner)]{
+        level,
+        redemption,
+        "winner": winner._ref,
+        "second": second._ref,
+        "players": players[]->{ _id, "name": coalesce(nickname, name), "slug": slug.current }
+      }
+    }`,
+    { id: player._id },
+    { next: { revalidate: 60 } },
+  )
+  const races = raw.map((race) => toRaceResult(race, player._id)).filter((race) => race.heats.length > 0)
+  const heats = races.flatMap((race) => race.heats)
+  const wins = heats.filter((heat) => heat.won).length
+
+  return { ...player, races, wins, losses: heats.length - wins }
 }

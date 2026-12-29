@@ -1,223 +1,298 @@
-/* Auth pages. Builds on ../Form/form.module.css. */
+/* Auth pages: an entry form and a checkered flag, each running to the edge of the screen. The
+   form's rules are its own ink showing through the gaps. Builds on ../Form/form.module.css. */
 
 .page {
+  --rule-heavy: 3px;
+
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-height: calc(100svh - var(--nav-height));
+}
+
+.slip {
+  --cell-x: clamp(1rem, 2.2vw, 2rem);
+  --reveal-width: 5.5rem;
+
   display: flex;
   flex-direction: column;
-  align-items: center;
-  width: 100%;
-  /* .app's top padding (--app-offset) clears part of the fixed nav; clear the rest. */
-  padding: calc(var(--nav-height) - var(--app-offset) + 1.5rem) 1rem calc(3rem + env(safe-area-inset-bottom));
+  gap: var(--rule-heavy);
+  min-width: 0;
+  background: var(--ink);
 }
 
-@media (min-width: 640px) and (min-height: 760px) {
-  .page {
-    justify-content: center;
-    padding-bottom: 5rem;
-  }
+.form,
+.stack,
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rule-heavy);
 }
 
-@media (max-width: 400px) {
-  .card {
-    padding: 1.75rem 1.25rem 1.5rem;
-  }
+/* On phones, the finish line is whatever's left under the form. */
+.flag {
+  position: relative;
+  flex: 1;
+  min-height: 8rem;
+  overflow: hidden;
+  border-top: var(--rule-heavy) solid var(--ink);
 }
 
-/* Heading */
+.flag canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---- Heading ---- */
 
 .header {
-  margin-bottom: 1.5rem;
-}
-
-.header > :last-child {
-  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1rem;
+  padding: 1.25rem var(--cell-x);
+  color: var(--ink-on);
+  background: var(--ink);
 }
 
 .heading {
-  text-wrap: balance;
-  overflow-wrap: break-word;
+  --fit-gap: 1.2cqi;
+
+  margin: 0;
+  font-weight: 400;
 }
 
+/* Focus lands here so screen readers announce the new view. It isn't a control, so no ring. */
 .heading:focus {
   outline: none;
 }
 
-.heading:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: var(--radius-sm);
+.subtitle {
+  margin: 0;
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
-/* Fields */
+/* ---- Fields ---- */
+
+.slip .field input {
+  min-height: clamp(5.5rem, 12.5svh, 8.5rem);
+}
 
 .passwordField {
   position: relative;
 }
 
-.passwordInput {
-  padding-right: 4.75rem;
+.slip .passwordInput {
+  padding-right: calc(var(--reveal-width) + 1rem);
 }
 
+/* As tall as the box, hint included. */
 .reveal {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  padding: 0 0.85rem;
+  width: var(--reveal-width);
+  padding: 0;
   font: inherit;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-  background: transparent;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  background: #000;
   border: 0;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-left: var(--rule-heavy) solid var(--ink);
   cursor: pointer;
 }
 
-.reveal:hover {
-  color: var(--fg);
-}
+/* ---- Bars ---- */
 
-.reveal:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  color: var(--fg);
-}
-
-.fieldFooter {
-  display: flex;
-  justify-content: flex-end;
-  margin: -0.4rem 0 -0.6rem;
-}
-
-/* Small text link with a 44px-tall hit area that starts below the input. */
-.inlineLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 0.8rem;
-}
-
-.inlineLink:focus-visible,
-.switch a:focus-visible,
-.actions a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-/* Buttons */
-
-.block {
+.slip .bar {
+  justify-content: flex-start;
   width: 100%;
+  min-height: 4.25rem;
+  padding: 0.9rem var(--cell-x);
+  font-size: clamp(1.1rem, 1rem + 0.35vw, 1.35rem);
+  text-align: left;
+  border: 0;
 }
 
-.submit[aria-disabled='true'] {
+.slip .bar:focus-visible,
+.reveal:focus-visible,
+.switch a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -9px;
+}
+
+.bar[aria-disabled='true'] {
   cursor: progress;
-  opacity: 0.75;
-  transform: none;
-  box-shadow: none;
 }
 
-.spinner {
-  flex: none;
-  width: 1em;
-  height: 1em;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .spinner {
-    animation: spin 0.7s linear infinite;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.stack {
+/* Side by side when there's room. */
+.pair {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: var(--rule-heavy);
 }
 
-.alternatives {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  margin-bottom: 1.25rem;
+.pair > * {
+  flex: 1 1 18rem;
 }
 
-/* Footer link to the sibling page (sign in ↔ sign up). */
+/* Google's logo keeps its own colors, on white like in their guidelines. */
+.slip .provider {
+  gap: var(--cell-x);
+  padding-block: 0;
+  padding-left: 0;
+}
+
+.providerLogo {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 4.25rem;
+  background: #fff;
+}
+
+/* ---- Links to the other forms ---- */
+
 .switch {
-  margin: 1.5rem 0 0;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.85rem;
-  color: var(--fg-muted);
-  text-align: center;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4em;
+  min-height: 3.75rem;
+  margin: 0;
+  padding: 0.75rem var(--cell-x);
+  font-size: 1.05rem;
+  background: #000;
 }
 
-.switch a {
-  display: inline-block;
-  padding: 0.75rem 0.25rem;
-  margin: -0.75rem 0;
+/* The whole box is the link. */
+.switch a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
-/* Check-your-email + notice states */
+.switch a:focus-visible {
+  outline: none;
+}
 
-.address {
-  color: var(--fg);
-  font-weight: 700;
-  overflow-wrap: anywhere;
+.switch a:focus-visible::after {
+  outline: 3px solid var(--ink);
+  outline-offset: -9px;
+}
+
+/* ---- Messages ---- */
+
+.slip .message {
+  padding-inline: var(--cell-x);
+}
+
+/* Solid ink is for buttons. */
+.slip .success {
+  background: var(--paper);
 }
 
 .body {
-  margin: 0 0 1rem;
-  color: var(--fg-muted);
-  font-size: 0.9rem;
+  margin: 0;
+  padding: clamp(1.5rem, 3vw, 2.75rem) var(--cell-x);
+  font-size: clamp(1.35rem, 1rem + 1.3vw, 2.1rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  background: #000;
   text-wrap: pretty;
+}
+
+.address {
+  font-weight: 800;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.subtitle .address {
+  color: inherit;
 }
 
 .tips {
-  margin: 0 0 1.5rem;
-  padding: 0.85rem 1rem;
-  font-size: 0.8rem;
-  color: var(--fg-subtle);
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
+  margin: 0;
+  padding: 1.25rem var(--cell-x);
+  font-size: 1.05rem;
+  color: var(--fg-muted);
+  background: #000;
   text-wrap: pretty;
 }
 
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
 .devHint {
-  margin: 1.25rem 0 0;
-  font-size: 0.75rem;
-  color: var(--fg-subtle);
+  margin: 0;
+  padding: 1rem var(--cell-x);
+  font-size: 0.9rem;
+  color: var(--fg-muted);
+  background: #000;
 }
 
 .devHint code {
-  color: var(--fg-muted);
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--fg);
   overflow-wrap: anywhere;
 }
 
 .signOutForm {
   display: contents;
+}
+
+@media (hover: hover) {
+  /* Paper, not ink: a bar next to the solid one would melt into it. */
+  .slip .bar:hover:not([aria-disabled='true']) {
+    color: #000;
+    background: var(--paper);
+  }
+
+  .reveal:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+
+  .switch:hover,
+  .switch:hover a {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(30rem, 1.5fr);
+  }
+
+  .flag {
+    order: -1;
+    border-top: 0;
+    border-right: var(--rule-heavy) solid var(--ink);
+  }
+
+  /* Next to the label, so the box is no taller than the others. */
+  .slip .hint {
+    position: absolute;
+    top: 0.85rem;
+    right: calc(var(--reveal-width) + 1rem);
+    padding: 0;
+  }
+
+  /* Room to spare is solid ink over the title. */
+  .header {
+    flex: 1;
+    padding-block: var(--cell-x);
+  }
 }

@@ -1,4 +1,4 @@
-import type { SanityEvent } from '../lib/sanity'
+import type { SanityEvent, SanityFlyer } from '../lib/sanity'
 
 // Pure helpers shared by the server page and its client islands.
 
@@ -25,6 +25,8 @@ export interface Race {
   dateTime: string | null
   /** Epoch ms, or null when the event has no valid date. */
   startsAt: number | null
+  /** Left out while the race is masked, since the flyer gives the name away. */
+  flyer: SanityFlyer | null
 }
 
 export interface SeriesGroup {
@@ -115,6 +117,7 @@ export function toRace(event: SanityEvent, now: number): Race {
     dateLabel: formatEventDate(event.date),
     dateTime: eventDateTime(event.date),
     startsAt,
+    flyer: masked ? null : (event.flyer ?? null),
   }
 }
 

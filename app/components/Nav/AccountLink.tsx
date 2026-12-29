@@ -8,6 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Profile } from '../../lib/profile'
 import { PROFILE_UPDATED_EVENT, profileImageUrl } from '../../lib/profileImage'
 import { isSupabaseConfigured } from '../../lib/supabase/config'
+import AccountMenu from './AccountMenu'
 import s from './index.module.css'
 
 type NavProfile = Pick<Profile, 'username' | 'display_name' | 'emoji' | 'color' | 'avatar_path'>
@@ -282,15 +283,8 @@ export default function AccountLink({ account, variant = 'bar', onNavigate }: Ac
   }
 
   return (
-    <Link
-      href="/account"
-      prefetch={false}
-      className={s.account}
-      aria-label="Account"
-      aria-current={isCurrent ? 'page' : undefined}
-      onClick={onNavigate}
-    >
+    <AccountMenu username={profile?.username ?? null} isCurrent={isCurrent} onNavigate={onNavigate}>
       <AccountAvatar profile={profile} avatarUrl={avatarUrl} />
-    </Link>
+    </AccountMenu>
   )
 }

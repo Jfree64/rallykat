@@ -4,20 +4,22 @@ import s from './index.module.css'
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FocusEvent } from "react";
+import Fit from "../acid/Fit";
+import LiquidPattern from "../acid/LiquidPattern";
 import AccountLink, { useAccount } from "./AccountLink";
+import { DESKTOP_QUERY } from "./breakpoint";
 
 const LINKS = [
   { href: "/", label: "Events" },
   { href: "/players", label: "Players" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/docs", label: "Docs" },
   { href: "/about", label: "About" },
 ];
 
-// Matches the CSS breakpoint where the mobile menu takes over.
-const DESKTOP_QUERY = "(min-width: 769px)";
-
 function isActive(href: string, pathname: string) {
   if (href === "/") return pathname === "/" || pathname.startsWith("/events/");
+  if (href === "/players" && pathname.startsWith("/u/")) return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -150,13 +152,10 @@ export default function Nav() {
             type="button"
             className={s.mobileMenuButton}
             onClick={() => setIsMenuOpen((open) => !open)}
-            aria-label="Menu"
             aria-expanded={isMenuOpen}
             aria-controls={menuId}
           >
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
+            {isMenuOpen ? "Close" : "Menu"}
           </button>
         </div>
       </nav>
@@ -175,11 +174,12 @@ export default function Nav() {
                   aria-current={isActive(href, pathname) ? "page" : undefined}
                   onClick={closeMenu}
                 >
-                  {label}
+                  <Fit wide={20} narrow={20}>{label}</Fit>
                 </Link>
               </li>
             ))}
           </ul>
+          <LiquidPattern className={s.menuPattern} seed="loop" width={800} height={600} stripes={11} />
           <AccountLink account={account} variant="menu" onNavigate={closeMenu} />
         </nav>
       </div>

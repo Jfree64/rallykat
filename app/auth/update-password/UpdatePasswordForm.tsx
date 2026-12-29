@@ -33,12 +33,12 @@ export default function UpdatePasswordForm({ email }: { email: string }) {
           ) : undefined
         }
       />
-      <form ref={formRef} action={formAction} className={f.form}>
+      <form ref={formRef} action={formAction} className={s.form}>
         {/* Lets password managers save the new password against the right account. */}
         {email && <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />}
         <FormMessage status={state.status} message={state.message} />
         {showRecovery && (
-          <Link href="/forgot-password" className={`${f.button} ${s.block}`}>
+          <Link href="/forgot-password" className={`${f.button} ${s.bar}`}>
             Request a new reset link
           </Link>
         )}

@@ -1,0 +1,510 @@
+/* Rider profile, shared by /u/[username] and /players/[player]. --ink comes from the rider's color
+   (riderInk in index.tsx) and is always legible on black, so black is always legible on it. */
+
+.page {
+  --ink-on: #000;
+  /* The same ink, printed as a light tint. */
+  --ink-2: color-mix(in srgb, var(--ink) 42%, #000);
+  --accent: var(--ink);
+  width: 100%;
+  padding-bottom: clamp(3rem, 9vw, 8rem);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Front of the card ---------- */
+
+.front {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* The name starts this far down the cover. */
+  grid-template-rows: clamp(12rem, 44svh, 30rem) auto auto;
+}
+
+.cover {
+  --cover-height: auto;
+  --photo-position: center 68%; /* The name covers the bottom. */
+  grid-row: 1 / 3;
+  grid-column: 1;
+}
+
+.liquid {
+  position: absolute;
+  inset: 0;
+}
+
+.name {
+  position: relative;
+  grid-row: 2;
+  grid-column: 1;
+  display: grid;
+  margin: 0;
+  padding-inline: var(--gutter);
+  font-weight: 400;
+  /* Lets the pointer stir the cover through the letters. */
+  pointer-events: none;
+}
+
+/* Where the sheet begins, halfway down the name. */
+.name::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  background: var(--ink);
+}
+
+.onCover,
+.onSheet {
+  --fit-max: min(26rem, 46svh);
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.onCover {
+  color: var(--ink);
+  clip-path: inset(-1rem -100vw 50%);
+}
+
+/* A black line cut around the letters keeps them readable on any photo. */
+.onCover > [aria-hidden] > span {
+  -webkit-text-stroke: 0.075em #000;
+  paint-order: stroke fill;
+}
+
+.onSheet {
+  position: relative;
+  color: #000;
+  clip-path: inset(50% -100vw -1rem);
+}
+
+.sheet {
+  /* Everything on the sheet prints in black, down to the frame of the photo. */
+  --rider-color: #000;
+  --accent: #000;
+  grid-row: 3;
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  padding: var(--gutter);
+  color: #000;
+  background: var(--ink);
+}
+
+.sheet ::selection {
+  color: var(--ink);
+  background: #000;
+}
+
+/* ---------- License ---------- */
+
+.license {
+  --avatar: clamp(9rem, 14vw, 15rem);
+  --pad: clamp(0.7rem, 1.2vw, 1.1rem);
+  display: grid;
+  grid-template:
+    'photo identity facts actions' auto
+    'photo bio facts actions' 1fr
+    / auto minmax(0, 1fr) auto auto;
+  border: 3px solid #000;
+}
+
+.avatar {
+  --size: var(--avatar);
+  grid-area: photo;
+  height: auto;
+  min-height: var(--avatar);
+}
+
+/* Its border is the label's. */
+.avatar > :first-child {
+  border-width: 0 3px 0 0;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  grid-area: identity;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: var(--pad);
+}
+
+.identity p,
+.bio {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.handle {
+  --fit-max: clamp(4rem, 9.5vw, 10rem);
+}
+
+.nickname {
+  font-size: clamp(1.25rem, 2.2vw, 2.1rem);
+  font-weight: 800;
+  font-stretch: 122%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* No bio: the handle gets the room, with the nickname on its baseline. */
+.short {
+  display: grid;
+  grid-row: 1 / 3;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  align-content: center;
+  align-items: end;
+}
+
+.short .handle {
+  --fit-max: clamp(4rem, 11vw, 12rem);
+}
+
+.short > :only-child {
+  grid-column: 1 / -1;
+}
+
+.blank {
+  display: block;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  width: 100%;
+  height: var(--avatar);
+}
+
+.bio {
+  grid-area: bio;
+  align-self: end;
+  max-width: 52ch;
+  padding: 0 var(--pad) var(--pad);
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  font-weight: 550;
+  line-height: 1.35;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  grid-area: facts;
+  width: clamp(13rem, 23vw, 22rem);
+  min-width: 0;
+  border-left: 3px solid #000;
+}
+
+.style {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  margin: 0;
+  padding: 0.75rem 0.8rem 0.55rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.3vw, 2.3rem);
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: #000;
+}
+
+.facts dl {
+  display: flex;
+  flex: 3;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  background: #000;
+}
+
+.fact {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.5rem 0.8rem;
+  background: var(--ink);
+}
+
+.fact dt {
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-stretch: 68%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.fact dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.factLink {
+  display: block;
+  /* A 44px target without a taller cell. */
+  margin-block: -0.9rem;
+  padding-block: 0.9rem;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+/* ---------- Share and edit ---------- */
+
+.actions {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  grid-area: actions;
+  width: clamp(8rem, 11vw, 11rem);
+  gap: 3px;
+  background: var(--ink);
+  border-left: 3px solid #000;
+}
+
+.button,
+.viewBike,
+.close {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ink);
+  background: #000;
+  border: 0;
+  cursor: pointer;
+}
+
+.button:focus-visible,
+.viewBike:focus-visible {
+  outline-color: var(--paper);
+  outline-offset: -7px;
+}
+
+.toast {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: #000;
+  background: var(--paper);
+}
+
+.toast:empty {
+  display: none;
+}
+
+/* ---------- Bike photo ---------- */
+
+.viewBike {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  padding-inline: 1.4rem;
+  border: solid var(--ink);
+  border-width: 0 0 3px 3px;
+}
+
+.lightbox {
+  width: fit-content;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  overflow: auto;
+  color: var(--ink);
+  background: #000;
+  border: 3px solid var(--ink);
+}
+
+.lightbox::backdrop {
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.lightboxFigure {
+  margin: 0;
+}
+
+.lightboxFigure img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 8rem);
+  margin-inline: auto;
+}
+
+.lightboxBar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  font-weight: 800;
+  font-stretch: 118%;
+  border-top: 3px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.lightboxBar > span {
+  align-self: center;
+  padding: 0.6rem 1rem;
+}
+
+.close {
+  flex: none;
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+@media (hover: hover) {
+  .button:hover,
+  .viewBike:hover,
+  .close:hover {
+    color: #000;
+    background: var(--paper);
+  }
+
+  .factLink:hover {
+    color: var(--ink);
+    background: #000;
+    text-decoration: none;
+  }
+}
+
+/* ---------- Back of the card ---------- */
+
+.section {
+  padding: clamp(2.5rem, 6vw, 5.5rem) var(--gutter) 0;
+}
+
+.sectionTitle {
+  margin: 0 0 clamp(1rem, 2vw, 1.75rem);
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 6vw, 5.5rem);
+  font-weight: 400;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.empty {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.tables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gutter);
+  padding-inline: var(--gutter);
+}
+
+/* The facts and buttons drop to a row of their own. */
+@media (max-width: 64rem) {
+  .license {
+    grid-template:
+      'photo identity identity' auto
+      'photo bio bio' 1fr
+      'facts facts actions' auto
+      / auto minmax(0, 1fr) 9rem;
+  }
+
+  .blank {
+    grid-column: 2 / -1;
+  }
+
+  .facts,
+  .actions {
+    width: auto;
+    border-top: 3px solid #000;
+  }
+
+  .facts {
+    border-left: 0;
+  }
+
+  .fact {
+    flex: 1 1 auto;
+  }
+
+  .actions:not(.facts + .actions) {
+    grid-column: 1 / -1;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .front {
+    grid-template-rows: clamp(12rem, 35svh, 20rem) auto auto;
+  }
+
+  .license {
+    --avatar: 34vw;
+    grid-template:
+      'photo identity' auto
+      'bio bio' auto
+      'facts facts' auto
+      'actions actions' auto
+      / auto minmax(0, 1fr);
+  }
+
+  .identity {
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    justify-content: space-between;
+  }
+
+  .blank {
+    grid-row: 1;
+    height: 100%;
+  }
+
+  .handle,
+  .short .handle {
+    --fit-max: 6rem;
+  }
+
+  .bio {
+    max-width: none;
+    padding-top: var(--pad);
+    border-top: 3px solid #000;
+  }
+
+  .actions {
+    flex-direction: row;
+    border-left: 0;
+  }
+}

@@ -49,7 +49,7 @@ function ForgotPasswordFlow({ onReset }: { onReset: () => void }) {
   return (
     <>
       <AuthHeading title="Reset password" />
-      <form ref={formRef} action={formAction} className={f.form}>
+      <form ref={formRef} action={formAction} className={s.form}>
         <FormMessage status={state.status} message={state.message} />
         <EmailField defaultValue={state.email} error={state.fieldErrors?.email} autoFocus />
         <SubmitButton pendingLabel="Sending…">Send reset link</SubmitButton>

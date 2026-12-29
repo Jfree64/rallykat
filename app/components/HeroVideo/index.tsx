@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ScreenEffect, SiteSettings } from '../../lib/sanity'
+import LinePrint from '../acid/LinePrint'
+import AcidCanvas from './AcidCanvas'
 import s from './index.module.css'
 
 interface Props {
@@ -16,12 +18,8 @@ interface Props {
 
 const EFFECTS: ScreenEffect[] = ['crt', 'vhs', 'lcd', 'none']
 
-const EFFECT_CLASS: Record<ScreenEffect, string> = {
-  crt: s.crt,
-  vhs: s.vhs,
-  lcd: s.lcd,
-  none: s.none,
-}
+// CRT is the print's own lines. These two go over the top.
+const OVERLAYS: Partial<Record<ScreenEffect, string>> = { vhs: s.vhs, lcd: s.lcd }
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
@@ -33,10 +31,10 @@ type NetworkInformation = { saveData?: boolean; effectiveType?: string }
 const clamp = (value: number | null | undefined, min: number, max: number, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
 
-// Deliberately low-res (~20–40 KB): the screen effect hides the detail and it's the LCP image.
-// fit=max so narrower uploads are never upscaled.
+// It's the LCP image, so small, but not so small that the high contrast shows compression blocks
+// (~50 KB). fit=max so narrower uploads are never upscaled.
 const posterSrc = (url: string) =>
-  `${url}${url.includes('?') ? '&' : '?'}w=640&fit=max&q=50&auto=format`
+  `${url}${url.includes('?') ? '&' : '?'}w=1280&fit=max&q=70&auto=format`
 
 // Stay on the poster for oversized files, data savers, very slow connections and unplayable formats.
 function canLoadVideo(mimeType: string | null, size: number | null) {
@@ -48,7 +46,10 @@ function canLoadVideo(mimeType: string | null, size: number | null) {
   return true
 }
 
-/** Fixed, full-viewport background: poster first, then a muted looping video under a CSS screen effect. */
+/**
+ * Fills its parent: poster first, then a muted looping video. LinePrint prints either one in
+ * black and white, and AcidCanvas covers it with the same print that the pointer can smear.
+ */
 export default function HeroVideo({ video, poster, effect, intensity, dim }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   // Assume reduced motion until the media query has been read; the server can't know.
@@ -56,7 +57,10 @@ export default function HeroVideo({ video, poster, effect, intensity, dim }: Pro
   const [mounted, setMounted] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
-  // Scrolled well past the hero, where the list panel covers the video: pause to save battery.
+  // AcidCanvas needs the video with CORS, which Sanity only grants to our own domains. Elsewhere
+  // (deploy previews) it's loaded again without, and LinePrint stays.
+  const [cors, setCors] = useState(true)
+  // Scrolled well past the hero: pause to save battery.
   const [offscreen, setOffscreen] = useState(false)
 
   const src = video?.url || null
@@ -157,49 +161,57 @@ export default function HeroVideo({ video, poster, effect, intensity, dim }: Pro
     sync()
     document.addEventListener('visibilitychange', sync)
     return () => document.removeEventListener('visibilitychange', sync)
-  }, [mounted, failed, reducedMotion, offscreen])
+  }, [mounted, failed, reducedMotion, offscreen, cors])
 
   const onError = () => {
-    setFailed(true)
     setPlaying(false)
+    if (cors) setCors(false)
+    else setFailed(true)
   }
 
   return (
     <div
-      className={`${s.root} ${EFFECT_CLASS[screen]}`}
-      style={{ '--fx': fx, '--dim': shade } as CSSProperties}
+      className={OVERLAYS[screen] ? `${s.root} ${OVERLAYS[screen]}` : s.root}
+      style={{ '--fx': fx } as CSSProperties}
       aria-hidden="true"
     >
-      {poster?.lqip && <div className={s.lqip} style={{ backgroundImage: `url("${poster.lqip}")` }} />}
-      {posterUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Sanity's CDN already sizes and encodes it
-        <img className={s.poster} src={posterUrl} alt="" fetchPriority="high" />
-      ) : (
-        <div className={s.fallback} />
-      )}
-      {src && mounted && !failed && (
-        <video
-          ref={videoRef}
-          className={s.video}
-          data-visible={(playing && !reducedMotion) || undefined}
-          poster={posterUrl}
-          muted
-          playsInline
-          loop
-          autoPlay
-          preload="auto"
-          disablePictureInPicture
-          disableRemotePlayback
-          tabIndex={-1}
-          aria-hidden="true"
-          onPlaying={() => setPlaying(true)}
-          onError={onError}
-        >
-          <source src={src} type={mimeType ?? undefined} onError={onError} />
-        </video>
-      )}
-      <div className={s.shade} />
-      {screen !== 'none' && fx > 0 && <div className={s.fx} />}
+      <LinePrint lines={screen === 'crt' && fx > 0}>
+        <span>
+          {poster?.lqip && <span className={s.lqip} style={{ backgroundImage: `url("${poster.lqip}")` }} />}
+          {posterUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Sanity's CDN already sizes and encodes it
+            <img className={s.poster} src={posterUrl} alt="" fetchPriority="high" />
+          ) : (
+            <span className={s.fallback} />
+          )}
+          {src && mounted && !failed && (
+            <video
+              key={cors ? 'cors' : 'plain'}
+              ref={videoRef}
+              crossOrigin={cors ? 'anonymous' : undefined}
+              className={s.video}
+              data-visible={(playing && !reducedMotion) || undefined}
+              poster={posterUrl}
+              muted
+              playsInline
+              loop
+              autoPlay
+              preload="auto"
+              disablePictureInPicture
+              disableRemotePlayback
+              tabIndex={-1}
+              aria-hidden="true"
+              onPlaying={() => setPlaying(true)}
+              onError={onError}
+            >
+              <source src={src} type={mimeType ?? undefined} onError={onError} />
+            </video>
+          )}
+        </span>
+      </LinePrint>
+      {/* 60, the Studio's default, is LinePrint's own strength. */}
+      <AcidCanvas videoRef={videoRef} poster={posterUrl} dim={shade} lines={screen === 'crt' ? Math.min(1, fx / 0.6) : 0} />
+      {OVERLAYS[screen] && fx > 0 && <div className={s.fx} />}
     </div>
   )
 }

@@ -1,0 +1,84 @@
+.footer {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  padding: var(--gutter) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: var(--bg);
+  border-top: var(--rule) solid var(--ink);
+}
+
+.columns {
+  display: grid;
+  gap: 2rem;
+  margin-bottom: clamp(2.5rem, 7vw, 6rem);
+}
+
+.pitch {
+  max-width: 16em;
+  margin: 0;
+  font-size: clamp(1.35rem, 1rem + 1.4vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.pitch a {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.15em;
+}
+
+.cities {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cities a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  padding-block: 0.55rem;
+  color: var(--fg);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.city {
+  font-weight: 700;
+}
+
+.handle {
+  color: var(--ink);
+}
+
+.wordmark {
+  color: var(--ink);
+}
+
+@media (min-width: 48rem) {
+  .columns {
+    grid-template-columns: 1fr minmax(0, 26rem);
+  }
+}
+
+@media (hover: hover) {
+  .cities a:hover {
+    color: var(--ink-on);
+    background: var(--ink);
+    box-shadow: -0.5rem 0 0 var(--ink), 0.5rem 0 0 var(--ink);
+  }
+
+  .cities a:hover .handle {
+    color: inherit;
+  }
+
+  .pitch a:hover {
+    text-decoration: none;
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+}

@@ -1,19 +1,30 @@
 import type { Metadata, Viewport } from 'next'
-import { Fenix, Source_Code_Pro } from 'next/font/google'
+import { Archivo, Fenix } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
+import Footer from './components/Footer'
 import Navbar from './components/Nav'
 
 // Self-hosted at build time; exposed as CSS variables that globals.css maps to
-// --font-mono and --font-fenix.
-const sourceCodePro = Source_Code_Pro({
+// --font-text, --font-display and --font-fenix.
+const archivo = Archivo({
   weight: 'variable',
-  style: ['normal', 'italic'],
+  axes: ['wdth'],
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-source-code-pro',
+  variable: '--font-archivo',
 })
 
-// Only one leaderboard theme uses Fenix, so don't preload it on every page.
+// Same font as public/fonts/AntiqueOliveStd-NordItalic.otf, which link previews read.
+const nord = localFont({
+  src: './fonts/nord.woff2',
+  weight: '400',
+  display: 'swap',
+  adjustFontFallback: false,
+  variable: '--font-nord',
+})
+
+// The Empire Fall season font. No page uses it right now, so don't preload it.
 const fenix = Fenix({
   weight: '400',
   subsets: ['latin'],
@@ -66,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${sourceCodePro.variable} ${fenix.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${nord.variable} ${fenix.variable}`}>
       <body className="body">
         <a className="skip-link" href="#content">
           Skip to content
@@ -75,6 +86,7 @@ export default function RootLayout({
           <Navbar />
           <div id="content" className="skip-target" tabIndex={-1} />
           {children}
+          <Footer />
         </div>
       </body>
     </html>

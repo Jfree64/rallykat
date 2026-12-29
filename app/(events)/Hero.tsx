@@ -1,20 +1,26 @@
 'use client'
 
-import { Fragment } from 'react'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
+import Fit from '../components/acid/Fit'
+import Liquid from '../components/acid/Liquid'
 import { isSupabaseConfigured } from '../lib/supabase/config'
+import InfoLabel from './InfoLabel'
 import { countdownParts, pickNextRace, type Race } from './races'
 import RaceName from './RaceName'
 import useNow from './useNow'
-import s from './page.module.css'
+import s from './Hero.module.css'
 
 interface Props {
+  /** Homepage title from Sanity. Stands in for "Next race TBA" when nothing is scheduled. */
   headline: string | null
   info: string
   /** Upcoming (or live) races, sorted by start time. */
   races: Race[]
   /** Server render time. Used until the client clock takes over so hydration matches. */
   renderedAt: number
+  /** The background video. */
+  screen: ReactNode
 }
 
 const UNITS = ['Days', 'Hours', 'Mins', 'Secs']
@@ -23,26 +29,26 @@ function BigCountdown({ target, now }: { target: number; now: number | null }) {
   const parts = now === null ? null : countdownParts(target - now)
 
   return (
-    <div className={s.bigCountdown} role="timer">
+    <div className={s.countdown} role="timer">
       <span className={s.srOnly}>Starts in </span>
       {UNITS.map((unit, i) => (
-        <Fragment key={unit}>
-          {i > 0 && (
-            <span className={s.colon} aria-hidden="true">
-              :
-            </span>
-          )}
-          <span className={s.unit}>
-            <span className={parts ? s.digits : `${s.digits} ${s.pending}`}>{parts ? parts[i] : '--'}</span>
-            <span className={s.unitLabel}> {unit}</span>
+        <span key={unit} className={s.unit}>
+          <span className={s.digits}>
+            {/* One cell per digit: Nord's numbers aren't all the same width. */}
+            {Array.from(parts ? parts[i] : '00').map((digit, j) => (
+              <span key={j} className={parts ? s.digit : `${s.digit} ${s.pending}`}>
+                {digit}
+              </span>
+            ))}
           </span>
-        </Fragment>
+          <span className={s.unitLabel}> {unit}</span>
+        </span>
       ))}
     </div>
   )
 }
 
-export default function Hero({ headline, info, races, renderedAt }: Props) {
+export default function Hero({ headline, info, races, renderedAt, screen }: Props) {
   const now = useNow()
   // The static HTML can be older than the visit, so re-pick once the real clock is known.
   const at = now ?? renderedAt
@@ -51,35 +57,47 @@ export default function Hero({ headline, info, races, renderedAt }: Props) {
 
   return (
     <section className={s.hero}>
-      <div className={s.heroBody}>
-        {headline ? <h1 className={s.headline}>{headline}</h1> : <h1 className={s.srOnly}>RallyKat</h1>}
+      {headline || next ? (
+        <Fit as="h1" className={s.title} print wide={13} narrow={7} label={!headline && next?.masked ? 'Secret race' : undefined}>
+          {headline ?? next!.name}
+        </Fit>
+      ) : (
+        <Fit as="h1" className={s.title} print wide={13} narrow={7}>
+          Next race TBA
+        </Fit>
+      )}
 
-        <div className={s.nextRace}>
-          {next ? (
-            <>
-              <p className={s.eyebrow}>{next.series ? `Next race · ${next.series}` : 'Next race'}</p>
-              <h2 className={s.raceTitle}>
-                <RaceName race={next} />
-              </h2>
-              <p className={s.raceWhen}>
-                <time dateTime={next.dateTime ?? undefined}>{next.dateLabel}</time>
-              </p>
-              {live ? (
-                <p className={s.liveNow}>
-                  <span className={s.liveDot} aria-hidden="true" />
-                  Live now
-                </p>
-              ) : (
-                <BigCountdown target={next.startsAt!} now={now} />
-              )}
-            </>
-          ) : (
-            <h2 className={s.raceTitle}>Next race TBA</h2>
-          )}
+      <div className={s.stage}>
+        <div className={s.screen}>
+          <div className={s.video}>{screen}</div>
+          {next &&
+            (live ? (
+              <p className={s.live}>Live now</p>
+            ) : (
+              <BigCountdown target={next.startsAt!} now={now} />
+            ))}
         </div>
+        <div className={s.column}>
+          <Liquid text="RallyKat" rows={13} seed={4} />
+        </div>
+      </div>
 
-        <p className={s.info}>{info}</p>
-
+      <div className={s.details}>
+        <InfoLabel info={info} />
+        {next && (
+          <div className={s.next}>
+            <h2 className={s.nextLabel}>{next.series ? `Next race, ${next.series}` : 'Next race'}</h2>
+            {/* The title already says it otherwise. */}
+            {headline && (
+              <p className={s.nextName}>
+                <RaceName race={next} />
+              </p>
+            )}
+            <p className={s.when}>
+              <time dateTime={next.dateTime ?? undefined}>{next.dateLabel}</time>
+            </p>
+          </div>
+        )}
         {next?.href && (
           <div className={s.ctas}>
             <Link href={next.href} className={s.ctaPrimary}>

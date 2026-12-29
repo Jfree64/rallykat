@@ -1,249 +1,1320 @@
-.mapContainer {
+/* A surveyor's console: the map under the nav, and the controls printed beside it as one ruled
+   panel of cells. On phones the panel sits below the map. */
+.mapmaker {
+  --console: clamp(21rem, 27vw, 28rem);
+  --line: var(--rule) solid var(--ink);
+
+  position: fixed;
+  inset: var(--nav-height) 0 0;
   z-index: 0;
-  position: relative;
+  background: #000;
 }
 
-.map {
-  opacity: 0;
-  transition: opacity 400ms ease;
-  overflow: hidden;
+/* It would only sit behind the map, still taking the focus and the scroll. */
+:global(.app):has(.mapmaker) > footer {
+  display: none;
 }
 
-.full {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+.stage {
+  position: absolute;
+  inset: 0 var(--console) 0 0;
 }
 
-.full .map {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100dvh;
+.mapmaker:has(.panel[data-open='false']) .stage {
+  right: 0;
 }
 
-.miniMap {
-  position: relative;
-  width: 100%;
-  height: 200px;
+/* Only the title and tabs are left in the corner. */
+.mapmaker:has(.panel[data-open='false']) .name {
+  right: calc(var(--console) + var(--gutter));
 }
 
-.miniMap .map {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 10px;
-}
-
-
-.mapReady {
-  opacity: 1;
-}
-
-.error {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  color: white;
-  font-size: 1.2rem;
-  text-align: center;
-  background-color: rgba(0, 0, 0, 0.8);
-}
-
-/* Floating control panel container */
-.controlPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  position: fixed;
-  top: 110px;
-  right: 1rem;
-  z-index: 10;
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: 40px;
-  padding: 24px 24px;
-  font-size: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  min-width: 300px;
-  height: 360px;
-  transition: height 0.3s ease;
-}
-
-.controlPanel.collapsed {
-  height: 74px;
-}
-
-.controlPanel.collapsed .cpContent {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.cpContent {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  opacity: 1;
-  transition: opacity 1s ease;
-  overflow: hidden;
-}
-
-.cpHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 16px;
-  font-weight: 600;
-  color: white;
-}
-
-.version {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.cpSection {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 6px;
-  padding: 0.5em 3.5em 0.5em 1em;
-  display: inline-block;
-  font-size: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  background-image:
-    linear-gradient(45deg, transparent 50%, gray 50%),
-    linear-gradient(135deg, gray 50%, transparent 50%),
-    linear-gradient(to right, #ccc, #ccc);
-  background-position:
-    calc(100% - 20px) calc(1em + 2px),
-    calc(100% - 15px) calc(1em + 2px),
-    calc(100% - 2.5em) 0.5em;
-  background-size:
-    5px 5px,
-    5px 5px,
-    1px 1.5em;
-  background-repeat: no-repeat;
-}
-
-.select:focus {
-  background-image:
-    linear-gradient(45deg, green 50%, transparent 50%),
-    linear-gradient(135deg, transparent 50%, green 50%),
-    linear-gradient(to right, #ccc, #ccc);
-  background-position:
-    calc(100% - 15px) 1em,
-    calc(100% - 20px) 1em,
-    calc(100% - 2.5em) 0.5em;
-  background-size:
-    5px 5px,
-    5px 5px,
-    1px 1.5em;
-  background-repeat: no-repeat;
-  border-color: green;
-  outline: 0;
-}
-
-.lengthValue {
-  color: white;
-  font-size: 14px;
-  padding: 0.5em 1em;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-.uploadRow {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.fileInput {
-  /* hide native input, use label as button */
+.srOnly {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
-  margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The course's name across the map, like the title on a poster. */
+.name {
+  --fit-max: clamp(4rem, 21vh, 13rem);
+  --fit-gap: max(0.5cqi, 3px);
+
+  position: absolute;
+  top: var(--gutter);
+  right: var(--gutter);
+  left: var(--gutter);
+  z-index: 2;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.longName {
+  --fit-max: clamp(3rem, 12vh, 8rem);
+}
+
+/* ---------- Console ---------- */
+
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: var(--console);
+  height: 100%;
+  color: var(--ink);
+  background: #000;
+  border-left: 3px solid var(--ink);
+}
+
+.panel[data-open='false'] {
+  height: auto;
+  border-bottom: 1px solid var(--ink);
+}
+
+.title {
+  margin: 0;
+  padding: 0.72em 0.7rem 0.48em;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+}
+
+.head {
+  display: flex;
+  border-block: var(--line);
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+}
+
+.tab,
+.collapse,
+.button,
+.primary {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 116%;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.tab {
+  flex: 1;
+}
+
+.tab + .tab,
+.collapse {
+  border-left: var(--line);
+}
+
+.tab[aria-pressed='true'],
+.primary {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.tab[aria-pressed='true'] {
+  cursor: default;
+}
+
+.collapse {
+  flex: none;
+  width: 52px;
+}
+
+.collapse svg {
+  width: 18px;
+  fill: currentColor;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.body[hidden] {
+  display: none;
+}
+
+.scroll,
+.index {
+  scrollbar-width: thin;
+}
+
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Every cell is ruled off from the one above it. */
+.panel .scroll > * + *,
+.footer > * + *,
+.live > * + *,
+.addToEvent > * + * {
+  border-top: var(--line);
+}
+
+.scroll > * {
+  flex-shrink: 0;
+}
+
+.footer {
+  border-top: var(--line);
+}
+
+.footer > *:not(.cells) {
+  width: 100%;
+}
+
+/* A row of buttons. The gaps between them are the rules. */
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rule);
+  background: var(--ink);
+}
+
+.cells > * {
+  flex: 1 1 auto;
+}
+
+.cells > .button {
+  background: #000;
+}
+
+.pairs > * {
+  flex-basis: 40%;
+}
+
+/* Paper, so it isn't mistaken for part of the tab above it. */
+.resume {
+  background: var(--paper);
+}
+
+.button:disabled,
+.tab:disabled {
+  color: var(--fg-subtle);
+  cursor: not-allowed;
+}
+
+.primary:disabled {
+  color: var(--fg-subtle);
+  background: #000;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .tab:not([aria-pressed='true'], :disabled):hover,
+  .collapse:hover,
+  .button:not(:disabled):hover {
+    color: var(--ink-on);
+    background: var(--ink);
+  }
+
+  .primary:not(:disabled):hover {
+    color: #000;
+    background: var(--paper);
+  }
+
+  .resume:not(:disabled):hover {
+    background: var(--ink);
+  }
+}
+
+.panel :is(button, a):focus-visible,
+.dialog button:focus-visible,
+.button:focus-within:has(input:focus-visible) {
+  outline: 3px solid var(--paper);
+  outline-offset: -6px;
+}
+
+.primary:focus-visible,
+.tab[aria-pressed='true']:focus-visible {
+  outline-color: #000;
+}
+
+/* ---------- Readout ---------- */
+
+.readout {
+  container-type: inline-size;
+  padding: 0.9rem 0.8rem 0.5rem;
+}
+
+.figure {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 21cqi;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 29cqi;
+  line-height: 0.714;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.figure[data-size='m'] {
+  font-size: 20cqi;
+}
+
+.figure[data-size='s'] {
+  font-size: 13cqi;
+}
+
+/* Capitals exactly as tall as their box, so the number and the unit share a baseline. */
+.figure > span {
+  height: 0.714em;
+  padding-top: 0.083em;
+}
+
+.figure > .unit {
+  margin-right: 0.09em; /* It leans out of its box. */
+  font-size: 14cqi;
+}
+
+.tape {
+  margin-top: max(0.9rem, 3cqi); /* Clears a comma. */
+}
+
+.tape svg {
+  display: block;
+  width: 100%;
+  height: 1.6rem;
+}
+
+.tape p {
+  position: relative;
+  height: 1.1rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-stretch: 75%;
+  line-height: 1.1rem;
+}
+
+.tape p span {
+  position: absolute;
+}
+
+/* ---------- Course index ---------- */
+
+.index,
+.segments {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5em 0.9em;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: white;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+.index {
+  flex: 1 1 0;
+  min-height: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The rules between the cells, and the cells with no course, print in the second ink. */
+.group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--rule);
+  padding-bottom: var(--rule);
+  background: var(--ink-2);
+}
+
+.groupName {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.45rem 0.8rem 0.4rem;
+  color: var(--fg);
+  background: #000;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.course,
+.segment {
+  position: relative;
+  display: block;
   cursor: pointer;
-  font-size: 14px;
 }
 
-.button:hover {
-  background: rgba(255, 255, 255, 0.18);
+.course input,
+.segment input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
-.button:active {
-  transform: translateY(1px);
+.course .face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  height: 100%;
+  min-height: 72px;
+  padding: 0.7rem 0.4rem 0.55rem;
+  background: #000;
+}
+
+.course svg {
+  width: 72%;
+  margin: auto;
+  stroke-width: 2.5px;
+}
+
+.courseName {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+input:checked + .face {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+input:focus-visible + .face {
+  outline: 3px solid var(--paper);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .course:hover input:not(:checked) + .face,
+  .segment:hover input:not(:checked) + .face {
+    color: var(--paper);
+    background: var(--ink-2);
+  }
+}
+
+/* ---------- Fields ---------- */
+
+.label,
+.color label {
+  display: block;
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-stretch: 75%;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.field,
+.color {
+  position: relative;
+  min-width: 0;
+  padding: 0.6rem 0.8rem 0;
 }
 
 .input {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 6px;
-  padding: 0.5em 0.75em;
-  font-size: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  color: var(--fg);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+  appearance: none;
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--fg-subtle);
+  opacity: 1;
 }
 
-/* moved combo styles into ColorCombo module */
-
-/* Mapbox controls styling */
-.mapboxgl-ctrl-top-right {
-  top: 80px;
-  right: 10px;
+.input::-webkit-search-cancel-button {
+  display: none;
 }
 
-.mapboxgl-ctrl-group {
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 4px;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+.field:focus-within,
+.color:focus-within {
+  outline: 3px solid var(--paper);
+  outline-offset: -3px;
 }
 
-.mapboxgl-ctrl-group button {
-  width: 30px;
-  height: 30px;
+.picker::after {
+  content: '';
+  position: absolute;
+  right: 0.9rem;
+  bottom: 1.1rem;
+  width: 14px;
+  height: 9px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  pointer-events: none;
 }
 
-.mapboxgl-ctrl-group button:hover {
-  background-color: rgba(0, 0, 0, 0.05);
+.select {
+  padding-right: 1.75rem;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.select option {
+  color: var(--fg);
+  background: #000;
+}
+
+.hint,
+.error,
+.success {
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  font-size: 0.95rem;
+  font-weight: 550;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.hint {
+  color: var(--fg);
+}
+
+/* Room for two lines, so a longer hint doesn't move the buttons. */
+.live .hint {
+  min-height: calc(2.6em + 1.4rem);
+}
+
+/* Left out when there's only a sliver of space. */
+.mark {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+@container (max-height: 110px) {
+  .mark svg {
+    display: none;
+  }
+}
+
+.error,
+.success {
+  color: #000;
+  font-weight: 700;
+}
+
+.error {
+  background: var(--red);
+  border-top: 3px solid #000;
+}
+
+.success {
+  background: var(--success);
+}
+
+.success a {
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
+
+.search > * + * {
+  border-top: var(--line);
+}
+
+.searchRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+.searchRow > .button {
+  min-width: 64px;
+  border-left: var(--line);
+}
+
+.places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.places li + li {
+  border-top: 1px solid var(--border);
+}
+
+.places button {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 0.8rem;
+  color: var(--fg);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.places span {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+  font-weight: 450;
+}
+
+@media (hover: hover) {
+  .places button:hover {
+    background: var(--ink-2);
+  }
+
+  .places button:hover span {
+    color: inherit;
+  }
+}
+
+/* ---------- Colors ---------- */
+
+.colors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.color {
+  padding-left: calc(2.25rem + 0.7rem);
+}
+
+.color + .color {
+  border-left: var(--line);
+}
+
+.swatch {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2.25rem;
+  border-right: var(--line);
+}
+
+/* These are the last cells, so the list opens upwards. */
+.color [role='listbox'] {
+  position: absolute;
+  top: auto;
+  right: -0.8rem;
+  bottom: calc(100% + 1.6rem);
+  left: auto;
+  z-index: 20;
+}
+
+.addToEvent > .primary {
+  width: 100%;
+}
+
+/* ---------- Drawing ---------- */
+
+.drawStage {
+  --ruler: 24px;
+}
+
+.drawMap {
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.rulers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ink);
+}
+
+.across,
+.down {
+  position: absolute;
+  background: #000;
+}
+
+.across {
+  top: 0;
+  left: var(--ruler);
+  width: calc(100% - var(--ruler));
+  height: var(--ruler);
+  border-bottom: 1px solid var(--ink);
+}
+
+.down {
+  top: var(--ruler);
+  left: 0;
+  width: var(--ruler);
+  height: calc(100% - var(--ruler));
+  border-right: 1px solid var(--ink);
+}
+
+.rulerUnit {
+  text-transform: uppercase;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--ruler) + 1px);
+  height: calc(var(--ruler) + 1px);
+  color: var(--ink-on);
+  background: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Where the cursor is on each ruler. */
+.rulers::before,
+.rulers::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  background: var(--paper);
+}
+
+.rulers[data-tracking]::before,
+.rulers[data-tracking]::after {
+  display: block;
+}
+
+.rulers::before {
+  width: 2px;
+  height: var(--ruler);
+  transform: translateX(var(--x));
+}
+
+.rulers::after {
+  width: var(--ruler);
+  height: 2px;
+  transform: translateY(var(--y));
+}
+
+.drawStage :global(.mapboxgl-ctrl-top-left) {
+  top: calc(var(--ruler) + 1px);
+  left: calc(var(--ruler) + 1px);
+}
+
+.drawStage :global(.mapboxgl-ctrl-bottom-left) {
+  left: var(--ruler);
+}
+
+.drawStage :global(.mapboxgl-ctrl-group) {
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.drawStage :global(.mapboxgl-ctrl-group button) {
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+}
+
+.drawStage :global(.mapboxgl-ctrl-group button + button) {
+  border-top: var(--line);
+}
+
+.drawStage :global(.mapboxgl-ctrl-group button .mapboxgl-ctrl-icon) {
+  filter: invert(1);
+}
+
+.drawStage :global(.mapboxgl-ctrl-group button:focus-visible) {
+  outline: 3px solid var(--paper);
+  outline-offset: -4px;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .drawStage :global(.mapboxgl-ctrl-group button:not(:disabled):hover) {
+    background: var(--ink);
+  }
+
+  .drawStage :global(.mapboxgl-ctrl-group button:not(:disabled):hover .mapboxgl-ctrl-icon) {
+    filter: none;
+  }
+}
+
+.drawStage :global(.mapboxgl-ctrl-attrib) {
+  color: var(--fg-muted);
+  background: #000;
+  border-radius: 0;
+  font-family: var(--font-text);
+}
+
+.drawStage :global(.mapboxgl-ctrl-attrib a) {
+  color: inherit;
+}
+
+.drawStage :global(.mapboxgl-ctrl-attrib-button) {
+  background-color: var(--paper);
+  border-radius: 0;
+}
+
+/* ---------- Video ---------- */
+
+/* Laid out like a drawing on graph paper, with the video's size in pixels along its edges. */
+.videoStage {
+  --grid: 4rem;
+
+  padding: 3.25rem 1.5rem 1.5rem 3.25rem;
+  background:
+    linear-gradient(var(--ink-2) 2px, #0000 2px) 50% 50% / var(--grid) var(--grid),
+    linear-gradient(90deg, var(--ink-2) 2px, #0000 2px) 50% 50% / var(--grid) var(--grid);
+}
+
+.videoFit {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.frame {
+  position: relative;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  outline: 3px solid var(--ink);
+}
+
+.result {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.widthMark,
+.heightMark {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  background: #000;
+  border: solid var(--ink);
+}
+
+.widthMark {
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: 100%;
+  height: 24px;
+  border-width: 0 3px;
+}
+
+.heightMark {
+  top: 0;
+  right: calc(100% + 10px);
+  width: 24px;
+  height: 100%;
+  border-width: 3px 0;
+}
+
+.widthMark::before,
+.widthMark::after,
+.heightMark::before,
+.heightMark::after {
+  content: '';
+  flex: 1;
+  background: var(--ink);
+}
+
+.widthMark::before,
+.widthMark::after {
+  height: 3px;
+}
+
+.heightMark {
+  flex-direction: column;
+}
+
+.heightMark::before,
+.heightMark::after {
+  width: 3px;
+}
+
+.widthMark span,
+.heightMark span {
+  padding: 0.12em 0.4em 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.heightMark span {
+  padding: 0.4em 0.12em 0.4em 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.segments .label {
+  float: left; /* Out of the fieldset's border, which it would sit on. */
+  width: 100%;
+  padding: 0.65rem 0.8rem 0.55rem;
+}
+
+.segmentRow {
+  display: flex;
+  clear: both;
+  border-top: var(--line);
+}
+
+.segment {
+  flex: 1;
+}
+
+.segment + .segment {
+  border-left: var(--line);
+}
+
+.segment .face {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 50px;
+  padding: 0.7rem 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.1;
+}
+
+.segment svg {
+  height: 1.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 150;
+}
+
+.tall .face {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.tall svg {
+  height: 4rem;
+}
+
+.big .face {
+  align-items: center;
+  min-height: 4.25rem;
+  padding: 0.12em 0.2rem 0;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  padding: 0.65rem 0.8rem 0;
+}
+
+.slider output {
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: linear-gradient(var(--ink), var(--ink)) 50% / 100% 3px no-repeat;
+  appearance: none;
+  cursor: pointer;
+}
+
+.slider input::-webkit-slider-thumb {
+  width: 20px;
+  height: 28px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+  outline: 4px solid #000;
+  appearance: none;
+}
+
+.slider input::-moz-range-thumb {
+  width: 20px;
+  height: 28px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+  outline: 4px solid #000;
+}
+
+.slider input:hover::-webkit-slider-thumb,
+.slider input:focus-visible::-webkit-slider-thumb {
+  background: var(--paper);
+}
+
+.slider input:hover::-moz-range-thumb,
+.slider input:focus-visible::-moz-range-thumb {
+  background: var(--paper);
+}
+
+.slider input:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: -3px;
+}
+
+/* ---------- Dialog ---------- */
+
+.dialog {
+  width: min(26rem, calc(100vw - 2 * var(--gutter)));
+  padding: 0;
+  color: var(--ink);
+  background: #000;
+  border: 3px solid var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.75);
+}
+
+.dialog p {
+  margin: 0;
+  padding: 1.5rem 1.1rem 1.75rem;
+  color: var(--fg);
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.dialog .cells {
+  border-top: var(--line);
+}
+
+.dialog .cells > * {
+  flex: 1 1 0;
+}
+
+/* ---------- Phones ---------- */
+
+/* On their side. */
+@media (max-height: 30rem) {
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .head {
+    border-top: 0;
+  }
+
+  .tape {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .mapmaker {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stage {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .name {
+    --fit-max: 14vh;
+  }
+
+  .longName {
+    --fit-max: 7vh;
+  }
+
+  .mapmaker:has(.panel[data-open='false']) .name {
+    right: var(--gutter);
+  }
+
+  .panel {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    max-height: 50dvh;
+    border-top: 3px solid var(--ink);
+    border-left: 0;
+  }
+
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .head {
+    border-top: 0;
+  }
+
+  .body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .panel[data-open='false'] {
+    border-bottom: 0;
+  }
+
+  .panel[data-open='false'] .head {
+    border-bottom: 0;
+    margin-bottom: env(safe-area-inset-bottom);
+  }
+
+  .readout {
+    padding-block: 0.75rem 0.3rem;
+  }
+
+  .figure {
+    height: 15.5cqi;
+    font-size: 21.5cqi;
+  }
+
+  .figure > .unit {
+    font-size: 12cqi;
+  }
+
+  .tape {
+    margin-top: max(0.75rem, 3cqi);
+  }
+
+  .big .face {
+    font-size: min(2.5rem, 10.5vw);
+  }
+
+  .tape svg {
+    height: 1.1rem;
+  }
+
+  /* While drawing, the hint goes beside the number and the tape makes way for the map. */
+  .live {
+    display: grid;
+    grid-template-columns: 4fr 5fr;
+    min-height: 4.5rem;
+  }
+
+  .panel .live > * + * {
+    border-top: 0;
+    border-left: var(--line);
+  }
+
+  .live .readout {
+    align-self: center;
+    padding-bottom: 0.75rem;
+  }
+
+  .live .figure {
+    height: 20cqi;
+    font-size: 28cqi;
+  }
+
+  .live .figure[data-size='m'] {
+    font-size: 21.5cqi;
+  }
+
+  .live .figure > .unit {
+    font-size: 14cqi;
+  }
+
+  .live .tape {
+    display: none;
+  }
+
+  .live .hint {
+    display: grid;
+    align-content: center;
+    min-height: 0;
+    padding-block: 0.4rem;
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+
+  .mark {
+    display: none;
+  }
+
+  .tall .face {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .tall svg {
+    height: 1.75rem;
+  }
+
+  .index {
+    display: flex;
+    flex: none;
+    min-height: 6.75rem;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .group {
+    display: flex;
+    flex: none;
+  }
+
+  .groupName {
+    left: 0;
+    display: grid;
+    place-items: center;
+    padding: 0.4rem 0.45rem;
+    font-size: 0.8rem;
+    line-height: 1.1;
+    text-align: center;
+    writing-mode: vertical-rl;
+  }
+
+  .groupName span {
+    max-height: 6rem;
+    transform: rotate(180deg);
+  }
+
+  .course {
+    width: 6.25rem;
+  }
+
+  .course .face {
+    min-height: 6.75rem;
+  }
+
+  .tools {
+    flex-wrap: nowrap;
+  }
+
+  .tools > * {
+    flex: 1 1 0;
+    font-size: 0.875rem;
+    font-stretch: 100%;
+  }
+
+  .videoStage {
+    --grid: 2.5rem;
+
+    padding: 2.6rem 1rem 1rem 2.6rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .colors {
+    grid-template-columns: 1fr;
+  }
+
+  .color + .color {
+    border-top: var(--line);
+    border-left: 0;
+  }
 }
