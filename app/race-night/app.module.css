@@ -1,5 +1,6 @@
 /* Phone first, one thumb, outdoors at night: big targets, solid backgrounds
-   and text at full strength wherever it matters. */
+   and text at full strength wherever it matters. Flat inks and square corners,
+   like the rest of the site. */
 
 .app {
   display: flex;
@@ -43,13 +44,12 @@
   margin: 0;
   overflow: hidden;
   font-size: 1.35rem;
-  font-weight: 900;
-  font-style: italic;
   line-height: 1.2;
   text-overflow: ellipsis;
-  text-shadow: var(--glow);
   text-transform: uppercase;
   white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
 .headerLink {
@@ -61,7 +61,6 @@
   color: var(--fg);
   background: none;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 700;
@@ -91,11 +90,12 @@
 
 .label {
   margin: 0;
-  color: var(--fg);
-  font-size: 0.85rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 600;
   text-transform: uppercase;
+  font-stretch: 68%;
+  line-height: 1.1;
 }
 
 .muted {
@@ -116,9 +116,8 @@
   min-height: 56px;
   padding: 0.6rem 1rem;
   color: var(--fg);
-  background: #1c1c1c;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  background: #000;
+  border: 2px solid var(--border-strong);
   font: inherit;
   font-weight: 800;
   line-height: 1.2;
@@ -127,18 +126,19 @@
   overflow-wrap: anywhere;
   cursor: pointer;
   touch-action: manipulation;
+  font-stretch: 112%;
 }
 
 .primary,
 .start {
   min-height: 64px;
-  color: #000;
-  background: var(--brand-gradient);
+  color: var(--ink-on);
+  background: var(--ink);
   border: 0;
   font-size: 1.15rem;
-  font-weight: 900;
-  font-style: italic;
   text-transform: uppercase;
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
 .start {
@@ -224,7 +224,7 @@
 
 .tabs button[aria-current] {
   color: #fff;
-  border-top-color: var(--accent-hot);
+  border-top-color: var(--ink);
 }
 
 .app .tabs button:focus-visible {
@@ -277,7 +277,6 @@
   margin-left: auto;
   padding: 0.25rem 0.75rem;
   border: 2px solid currentColor;
-  border-radius: var(--radius-pill);
 }
 
 .app .syncBar:focus-visible {
@@ -307,7 +306,6 @@
   color: var(--fg);
   background: #141414;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   font: inherit;
   text-align: left;
 }
@@ -338,7 +336,7 @@ button.row {
 .rowAction {
   flex-shrink: 0;
   margin-left: auto;
-  color: #ff9b5e;
+  color: var(--ink);
   font-weight: 800;
 }
 
@@ -350,7 +348,6 @@ button.row {
   color: var(--fg);
   background: none;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 700;
@@ -394,7 +391,6 @@ button.row {
   margin-left: auto;
   padding: 0.1rem 0.5rem;
   border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -410,8 +406,9 @@ button.row {
 .score {
   min-width: 2ch;
   font-size: 1.5rem;
-  font-weight: 900;
   text-align: right;
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
 .timeRow .choiceNote + .score {
@@ -428,7 +425,6 @@ button.row {
   color: var(--fg);
   background: #141414;
   border: 2px solid var(--border-strong);
-  border-radius: var(--radius);
   font: inherit;
   font-size: 1.1rem;
 }
@@ -466,7 +462,6 @@ button.row {
   gap: 0.6rem;
   padding: 0.75rem;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
 }
 
 .warning {
@@ -477,7 +472,6 @@ button.row {
   color: #fff;
   background: #3a2600;
   border-left: 5px solid #ffc53d;
-  border-radius: var(--radius-sm);
 }
 
 p.warning {
@@ -538,7 +532,6 @@ p.warning {
   padding: 0.5rem 0.75rem;
   background: #141414;
   border: 2px solid var(--border-strong);
-  border-radius: var(--radius);
   font-size: 1.15rem;
   cursor: pointer;
 }
@@ -590,7 +583,6 @@ p.warning {
   padding: 0.4rem 0.75rem;
   color: #d0d0d0;
   border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
 }
 
 /* ---- Up next ---- */
@@ -604,16 +596,16 @@ p.warning {
   margin: 0;
   outline: none;
   font-size: 1.25rem;
-  font-weight: 900;
-  font-style: italic;
   line-height: 1.25;
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
 .heatMeta {
   color: #d0d0d0;
   font-size: 1rem;
-  font-style: normal;
   font-weight: 700;
+  font-family: var(--font-text);
 }
 
 .lineup {
@@ -632,7 +624,6 @@ p.warning {
   min-height: 80px;
   padding: 0.5rem 0.75rem;
   background: #141414;
-  border-radius: var(--radius);
   font-size: 1.5rem;
 }
 
@@ -665,7 +656,6 @@ p.warning {
   color: var(--fg);
   background: #1c1c1c;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
   font: inherit;
   font-size: 1.5rem;
   font-weight: 800;
@@ -696,6 +686,7 @@ p.warning {
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  font-stretch: 118%;
 }
 
 .lapButtons {
@@ -719,7 +710,6 @@ p.warning {
   color: #fff;
   background: color-mix(in srgb, var(--rider-color) 22%, #000);
   border: 4px solid var(--rider-color);
-  border-radius: var(--radius-lg);
   font: inherit;
   font-size: 1.5rem;
   cursor: pointer;
@@ -756,7 +746,8 @@ p.warning {
 
 .lapsLeft strong {
   font-size: 2.75rem;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
 .lapSplit {
@@ -777,7 +768,6 @@ p.warning {
   grid-auto-flow: column;
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
 }
 
 .segments button {
@@ -809,7 +799,6 @@ p.warning {
   color: var(--fg);
   background: #141414;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -856,26 +845,62 @@ p.warning {
 
 /* ---- Points ---- */
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
+/* The rider opens their points, and the bonus is next to it, one tap away. */
+.pointsRow {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
 }
 
-.table :is(th, td) {
-  padding: 0.5rem 0.25rem;
-  border-bottom: 1px solid var(--border);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.pointsRow .row {
+  flex: 1;
 }
 
-.table th:first-child {
-  text-align: left;
+.bonusButton {
+  flex: 0 0 5.5rem;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.3rem 0.4rem;
   overflow-wrap: anywhere;
+  color: var(--fg);
+  background: #000;
+  border: 2px dashed var(--border-strong);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-stretch: 75%;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
-.table thead {
-  color: #d0d0d0;
-  font-size: 0.85rem;
+.bonusButton[data-on] {
+  color: var(--ink-on);
+  background: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chips button {
+  min-height: 48px;
+  padding: 0 0.9rem;
+  color: var(--fg);
+  background: #000;
+  border: 2px solid var(--border-strong);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chips button[aria-pressed='true'] {
+  color: var(--ink-on);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 .champion {
@@ -889,11 +914,10 @@ p.warning {
 
 .champion h2 {
   margin: 0;
+  font-family: var(--font-display);
   font-size: clamp(2rem, 11vw, 3.5rem);
-  font-weight: 900;
-  font-style: italic;
+  font-weight: 400;
   line-height: 1.1;
-  text-shadow: var(--glow-strong);
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
@@ -915,7 +939,6 @@ p.warning {
   color: var(--fg);
   background: #101010;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .sheet::backdrop {
@@ -938,8 +961,10 @@ p.warning {
   margin: 0;
   outline: none;
   font-size: 1.35rem;
-  font-weight: 900;
   line-height: 1.2;
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
 }
 
 /* Near the top: the bottom belongs to buttons, and a message must never cover one. */
@@ -960,7 +985,6 @@ p.warning {
   overflow: hidden;
   color: #000;
   background: #fff;
-  border-radius: var(--radius);
   font-size: 0.95rem;
   font-weight: 800;
   text-align: center;
@@ -994,6 +1018,5 @@ p.warning {
 
   .sheet {
     margin: auto;
-    border-radius: var(--radius-lg);
   }
 }

@@ -83,11 +83,15 @@ export const setCurrentNight = (id: string | null) => (id ? write(CURRENT, id) :
 export const cachedRoster = () => read<Bootstrap>(ROSTER)
 export const cacheRoster = (roster: Bootstrap) => write(ROSTER, roster)
 
+// With storage blocked, a new id every time would make this phone fight with itself.
+let thisDevice: string | null = null
+
 /** Identifies this phone's browser, so two phones on one race can be told apart. */
 export function deviceId(): string {
-  const known = read<string>(DEVICE)
-  if (known) return known
-  const id = crypto.randomUUID()
-  write(DEVICE, id)
-  return id
+  thisDevice ??= read<string>(DEVICE)
+  if (!thisDevice) {
+    thisDevice = crypto.randomUUID()
+    write(DEVICE, thisDevice)
+  }
+  return thisDevice
 }

@@ -7,7 +7,7 @@ import {
   clearRedemption, confirmHeat, fillWithRedemption, heatRiders, openPlaces, readyHeats, redemptionPool, reinstateRider,
   reopenHeat, setLaps, setRun, unstart, withdrawRider,
 } from '../lib/raceNight/night'
-import { pointsFor } from '../lib/raceNight/points'
+import { journeyOf } from '../lib/raceNight/results'
 import { formatMs, isRunOver, newRun, proposeResult, recordLap, standingOf, toggleDnf, undoLap } from '../lib/raceNight/timing'
 import type { Heat, HeatRun, LapEvent, Night, RiderId } from '../lib/raceNight/types'
 import s from './app.module.css'
@@ -243,7 +243,6 @@ function Redemption({ night, heat, place, update }: { night: Night; heat: Heat; 
   const [all, setAll] = useState(false)
   const rider = lookup(night)
   const pool = redemptionPool(night, heat.id)
-  const outIn = new Map(pointsFor(night).map((p) => [p.rider, p]))
   const dropped = heat.slots[place].dropped.at(-1)
   const shown = all ? pool : pool.slice(0, SHOWN_AT_FIRST)
 
@@ -252,7 +251,7 @@ function Redemption({ night, heat, place, update }: { night: Night; heat: Heat; 
       <h3 className={s.label}>{dropped ? `${displayName(rider(dropped))} dropped out` : 'Open place'}: bring someone back</h3>
       {pool.length === 0 && <p className={s.muted}>Nobody is out yet, so there’s no one to bring back.</p>}
       {shown.map((id, i) => {
-        const { outLevel, redeemed } = outIn.get(id)!
+        const { outLevel, redeemed } = journeyOf(night.heats, id)
         return (
           <button key={id} type="button" className={s.row} style={colorVars(rider(id))} onClick={() => update((n) => fillWithRedemption(n, heat.id, place, id))}>
             <RiderName rider={rider(id)} />
@@ -268,7 +267,7 @@ function Redemption({ night, heat, place, update }: { night: Night; heat: Heat; 
           Show all {pool.length}
         </button>
       )}
-      {pool.length > 0 && <p className={s.muted}>Redemption never adds points.</p>}
+      {pool.length > 0 && <p className={s.muted}>Redemption riders only score more on the podium.</p>}
       {dropped && (
         <button type="button" className={s.button} onClick={() => update((n) => reinstateRider(n, dropped))}>
           Put {displayName(rider(dropped))} back

@@ -27,8 +27,13 @@ async function openPage(event) {
   })
   if (!cached) return network
   const slow = new Promise((resolve) => setTimeout(() => resolve(null), SLOW_MS))
-  const response = await Promise.race([network.catch(() => null), slow])
-  return response && response.status < 500 ? response : cached
+  const answer = network.then(async (response) => {
+    if (response.status >= 500) return null
+    // Nobody can sign in during an outage, and the race is on this phone.
+    const html = await response.clone().text()
+    return html.includes('data-race-night="unavailable"') ? null : response
+  })
+  return (await Promise.race([answer.catch(() => null), slow])) ?? cached
 }
 
 async function openStatic(request) {

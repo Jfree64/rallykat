@@ -12,7 +12,8 @@ export default async function RaceNightPage() {
   if (!problem) return <RaceNightApp />
 
   return (
-    <section className={s.gate} aria-labelledby="gate-title">
+    // The offline worker opens its saved copy of the app instead when sign-in is down.
+    <section className={s.gate} aria-labelledby="gate-title" data-race-night={problem === 'unavailable' ? 'unavailable' : 'gate'}>
       <h1 id="gate-title">Race night</h1>
       <p>{ACCESS_MESSAGES[problem]}</p>
       {problem === 'signed-out' && (

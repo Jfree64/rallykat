@@ -31,8 +31,9 @@ function describeNight({ night }: StoredNight): string {
 const newEventNight = (event: EventOption): StoredNight => ({
   night: createNight(
     event.id,
-    { id: event.id, name: event.name, date: event.date, emoji: event.emoji, slug: event.slug, series: event.series },
+    { id: event.id, name: event.name, date: event.date, emoji: event.emoji, slug: event.slug, series: event.series, typedTotals: event.typedTotals },
     Date.now(),
+    event.rules,
   ),
   sync: newSyncMeta(),
 })

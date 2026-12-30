@@ -19,5 +19,5 @@ export const viewport: Viewport = {
 }
 
 export default function RaceNightLayout({ children }: { children: ReactNode }) {
-  return <main className={s.shell}>{children}</main>
+  return <main className={s.shell} data-ink="orange">{children}</main>
 }

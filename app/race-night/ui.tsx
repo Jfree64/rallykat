@@ -25,7 +25,7 @@ export function heatName(night: Night, heat: Heat): string {
   return inRound === 1 ? 'Final' : `Round ${heat.level}, heat ${heat.round}`
 }
 
-export function RiderName({ rider, full = false }: { rider: Rider | undefined; full?: boolean }) {
+export function RiderName({ rider, full = false, note }: { rider: Rider | undefined; full?: boolean; note?: string }) {
   const name = displayName(rider)
   return (
     <span className={s.riderName}>
@@ -35,6 +35,7 @@ export function RiderName({ rider, full = false }: { rider: Rider | undefined; f
       <span className={s.riderText}>
         <span className={s.riderMain}>{name}</span>
         {full && rider && rider.name !== name && <span className={s.riderSub}>{rider.name}</span>}
+        {note && <span className={s.riderSub}>{note}</span>}
       </span>
     </span>
   )

@@ -9,13 +9,13 @@
   margin: 0 auto;
 }
 
-/* The site's nav is a stray tap away from leaving a race, so it's hidden here.
+/* The site's nav and footer are a stray tap away from leaving a race, so they're hidden here.
    Every screen has its own way back. */
 body:has(.shell) :global(.app) {
   padding-top: 0;
 }
 
-body:has(.shell) :global(.app) > header {
+body:has(.shell) :global(.app) > :is(header, footer) {
   display: none;
 }
 
@@ -32,13 +32,13 @@ body:has(.shell) :global(.app) > header {
 }
 
 .gate h1 {
+  color: var(--ink);
   margin: 0;
   font-size: 2rem;
-  font-weight: 900;
-  font-style: italic;
+  font-family: var(--font-display);
+  font-weight: 400;
   line-height: 1.1;
   text-transform: uppercase;
-  text-shadow: var(--glow);
 }
 
 .gate p {
@@ -54,14 +54,13 @@ body:has(.shell) :global(.app) > header {
   padding: 0.5rem 1rem;
   color: var(--fg);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
   font-weight: 800;
   text-align: center;
   text-decoration: none;
 }
 
 .gate .main {
-  color: #000;
-  background: var(--brand-gradient);
+  color: var(--ink-on);
+  background: var(--ink);
   border: 0;
 }

@@ -162,12 +162,12 @@ function Finished({ night, onPoints }: { night: Night; onPoints: () => void }) {
             {champion?.emoji || '🏆'}
           </p>
           <h2>{displayName(champion)}</h2>
-          <p className={s.muted}>Every heat is done. If a result is wrong, fix it in the bracket first.</p>
+          <p className={s.muted}>Every heat is done. If a result is wrong, fix it in the bracket and the points follow.</p>
         </div>
       </div>
       <div className={s.dock}>
         <button type="button" className={s.primary} onClick={onPoints}>
-          Check points and finish
+          Check points and bonuses
         </button>
       </div>
     </>

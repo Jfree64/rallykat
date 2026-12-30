@@ -5,6 +5,7 @@ import { MAX_RIDERS, planBracket, riderCountProblem } from '../lib/raceNight/bra
 import { addRider, nameKey, removeRider, sameName, setDraw } from '../lib/raceNight/night'
 import type { Night, Rider } from '../lib/raceNight/types'
 import s from './app.module.css'
+import BonusButton from './BonusButton'
 import { randomDraw } from './Draw'
 import { displayName, RiderName } from './ui'
 import type { Update } from './RaceNightApp'
@@ -98,6 +99,7 @@ export default function Register({ night, roster, update, say }: {
                     <RiderName rider={r} full />
                     {r.isNew && <span className={s.tag}>New</span>}
                   </span>
+                  <BonusButton night={night} rider={r} update={update} />
                   <button type="button" className={s.sideButton} onClick={() => update((n) => removeRider(n, r.id))}>
                     Remove<span className={s.srOnly}> {displayName(r)}</span>
                   </button>
