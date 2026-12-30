@@ -577,6 +577,95 @@ p.warning {
   border-left: 6px solid var(--rider-color);
 }
 
+/* Drags what it's in. The rest of the row still scrolls the page. */
+.handle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 56px;
+  min-height: 44px;
+  margin: -0.4rem -0.75rem -0.4rem auto;
+  color: var(--ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.handle svg {
+  width: 22px;
+  fill: currentColor;
+  pointer-events: none;
+}
+
+.heatHandle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem 0 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  text-transform: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.heatHandle .handle {
+  margin-block: 0;
+}
+
+.heatHandle[aria-pressed='true'] {
+  padding-left: 0.75rem;
+  color: #000;
+  background: #fff;
+}
+
+.row[aria-pressed='true'] .handle,
+.heatHandle[aria-pressed='true'] .handle {
+  color: #000;
+}
+
+/* In the air. */
+.content [data-dragging] {
+  position: relative;
+  z-index: 4;
+  cursor: grabbing;
+  opacity: 0.92;
+}
+
+.heatCard[data-dragging] {
+  background: #000;
+  outline: 3px solid var(--ink);
+}
+
+.row[data-dragging] {
+  outline: 3px solid var(--ink);
+}
+
+/* Where it'd land. Riders trade places, so the whole row lights up. A heat goes before or after. */
+.row[data-over] {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.row[data-over] :is(.riderSub, .handle) {
+  color: inherit;
+}
+
+.heatCard[data-over='before'] {
+  box-shadow: 0 -5px 0 var(--ink);
+}
+
+.heatCard[data-over='after'] {
+  box-shadow: 0 5px 0 var(--ink);
+}
+
 .emptyPlace {
   display: flex;
   align-items: center;
@@ -764,11 +853,29 @@ p.warning {
 /* ---- Bracket ---- */
 
 .segments {
+  position: relative;
+  isolation: isolate;
+  background: #000;
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
   overflow: hidden;
   border: 1px solid var(--border-strong);
+}
+
+/* The white box on the picked round. It slides along with the heats, and turns the labels it
+   passes black, so they can be read all the way. */
+.segments::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: calc(100% / var(--count));
+  background: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.28s cubic-bezier(0.3, 0, 0.1, 1);
 }
 
 .segments button {
@@ -781,9 +888,63 @@ p.warning {
   cursor: pointer;
 }
 
-.segments button[aria-pressed='true'] {
-  color: #000;
-  background: #fff;
+.rounds {
+  position: relative;
+}
+
+/* Only while they move, or it'd cut off focus outlines. The padding reaches the screen's edges. */
+.rounds[data-sliding] {
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  overflow-x: clip;
+}
+
+.roundPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Out of the way, so the page is as tall as the round that's coming in. */
+.leaving {
+  position: absolute;
+  top: 0;
+  right: var(--gutter);
+  left: var(--gutter);
+}
+
+.fromRight,
+.fromLeft,
+.toRight,
+.toLeft {
+  --away: calc(100% + var(--gutter));
+  animation: slide 0.28s cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+
+.fromRight {
+  --from: var(--away);
+}
+
+.fromLeft {
+  --from: calc(var(--away) * -1);
+}
+
+.toRight {
+  --to: var(--away);
+}
+
+.toLeft {
+  --to: calc(var(--away) * -1);
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(var(--from, 0));
+  }
+
+  to {
+    transform: translateX(var(--to, 0));
+  }
 }
 
 .app .segments button:focus-visible {

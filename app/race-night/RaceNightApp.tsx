@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isFinished, nextHeat } from '../lib/raceNight/night'
-import type { Night, Rider } from '../lib/raceNight/types'
+import type { Night } from '../lib/raceNight/types'
 import s from './app.module.css'
 import BracketView from './BracketView'
 import Draw from './Draw'
@@ -11,7 +11,7 @@ import PickEvent from './PickEvent'
 import PointsView from './PointsView'
 import Register from './Register'
 import RunHeat, { stageOf } from './RunHeat'
-import { cachedRoster, currentNight, loadNight, saveNight, setCurrentNight, type StoredNight } from './storage'
+import { cachedRoster, cacheRoster, currentNight, loadNight, saveNight, setCurrentNight, type StoredNight } from './storage'
 import SyncBar from './SyncBar'
 import { displayName, lookup } from './ui'
 import { unsavedHeats, useRaceNight, type UpdateOptions } from './useRaceNight'
@@ -58,6 +58,33 @@ export default function RaceNightApp() {
   )
 }
 
+/** Past riders. If the night was opened before the list had loaded, it's fetched here. */
+function useRoster() {
+  const [data, setData] = useState(cachedRoster)
+  const missing = data === null
+  useEffect(() => {
+    if (!missing) return
+    let gone = false
+    const load = async () => {
+      try {
+        const body = await (await fetch('/api/race-night/bootstrap', { signal: AbortSignal.timeout(15_000) })).json()
+        if (gone || !body.ok) return
+        cacheRoster(body)
+        setData(body)
+      } catch {
+        // No signal. Riders can still be added by name, and it tries again when there is.
+      }
+    }
+    void load()
+    window.addEventListener('online', load)
+    return () => {
+      gone = true
+      window.removeEventListener('online', load)
+    }
+  }, [missing])
+  return data?.players ?? []
+}
+
 type Tab = 'race' | 'bracket' | 'points'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'race', label: 'Race' },
@@ -85,7 +112,7 @@ function NightScreen({ initial, onClose }: { initial: StoredNight; onClose: () =
     return () => clearTimeout(timer)
   }, [message])
 
-  const roster = useMemo<Rider[]>(() => cachedRoster()?.players ?? [], [])
+  const roster = useRoster()
 
   const racing = night.phase === 'racing'
   const picked = night.heats.find((h) => h.id === pickedHeat && !h.result)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import {
   clearedHeats, correctResult, heatRiders, isReady, reopenHeat, withdrawRider,
 } from '../lib/raceNight/night'
@@ -19,39 +19,67 @@ export default function BracketView({ night, update, say, onRun }: {
   const levels = [...new Set(night.heats.map((h) => h.level))]
   const current = night.heats.find((h) => !h.result)?.level ?? levels.at(-1)!
   const [level, setLevel] = useState(current)
+  // The round being left, while it slides out.
+  const [leaving, setLeaving] = useState<number | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const rider = lookup(night)
   const open = night.heats.find((h) => h.id === openId)
 
+  const show = (next: number) => {
+    if (next === level) return
+    setLeaving(level)
+    setLevel(next)
+  }
+
+  const slideOf = (l: number) => {
+    if (leaving === null) return ''
+    const forward = level > leaving
+    if (l === level) return forward ? s.fromRight : s.fromLeft
+    return `${s.leaving} ${forward ? s.toLeft : s.toRight}`
+  }
+
   return (
     <div className={s.content}>
-      <div className={s.segments} role="group" aria-label="Round">
+      <div className={s.segments} style={{ '--count': levels.length, '--at': levels.indexOf(level) } as CSSProperties} role="group" aria-label="Round">
         {levels.map((l) => (
-          <button key={l} type="button" aria-pressed={l === level} onClick={() => setLevel(l)}>
+          <button key={l} type="button" aria-pressed={l === level} onClick={() => show(l)}>
             {l === levels.at(-1) ? 'Final' : `R${l}`}
             <span className={s.srOnly}>{l === levels.at(-1) ? '' : `, round ${l}`}</span>
           </button>
         ))}
       </div>
 
-      <h2 className={s.label}>{roundName(night, level)}</h2>
-      <ol className={`${s.list} ${s.columns}`}>
-        {night.heats
-          .filter((h) => h.level === level)
-          .map((heat) => (
-            <li key={heat.id}>
-              <button type="button" className={s.bracketHeat} onClick={() => setOpenId(heat.id)}>
-                <span className={s.bracketHead}>
-                  <span>{heat.level === levels.at(-1) ? 'Final' : `Heat ${heat.round}`}</span>
-                  <span>{stateOf(night, heat)}</span>
-                </span>
-                {heat.slots.map((slot, i) => (
-                  <BracketRider key={i} night={night} heat={heat} slot={i} rider={rider} />
-                ))}
-              </button>
-            </li>
+      <div className={s.rounds} data-sliding={leaving === null ? undefined : ''}>
+        {levels
+          .filter((l) => l === level || l === leaving)
+          .map((l) => (
+            <div
+              key={l}
+              className={`${s.roundPanel} ${slideOf(l)}`}
+              inert={l !== level}
+              onAnimationEnd={(e) => e.target === e.currentTarget && l === level && setLeaving(null)}
+            >
+              <h2 className={s.label}>{roundName(night, l)}</h2>
+              <ol className={`${s.list} ${s.columns}`}>
+                {night.heats
+                  .filter((h) => h.level === l)
+                  .map((heat) => (
+                    <li key={heat.id}>
+                      <button type="button" className={s.bracketHeat} onClick={() => setOpenId(heat.id)}>
+                        <span className={s.bracketHead}>
+                          <span>{heat.level === levels.at(-1) ? 'Final' : `Heat ${heat.round}`}</span>
+                          <span>{stateOf(night, heat)}</span>
+                        </span>
+                        {heat.slots.map((slot, i) => (
+                          <BracketRider key={i} night={night} heat={heat} slot={i} rider={rider} />
+                        ))}
+                      </button>
+                    </li>
+                  ))}
+              </ol>
+            </div>
           ))}
-      </ol>
+      </div>
 
       {open && (
         <HeatSheet
