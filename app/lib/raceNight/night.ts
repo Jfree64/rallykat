@@ -1,11 +1,12 @@
-import { buildHeats, riderCountProblem } from './bracket'
-import { PROVISIONAL_POINTS } from './config'
-import { RaceError, type Heat, type Night, type NightEvent, type Rider, type RiderId, type Slot } from './types'
+import { resolveRules } from '../points/scoring.ts'
+import type { Bonus, SeriesRules } from '../points/types.ts'
+import { buildHeats, riderCountProblem } from './bracket.ts'
+import { RaceError, type Heat, type Night, type NightEvent, type Rider, type RiderId, type Slot } from './types.ts'
 
 // Every change to a race night. Each function takes a night and returns a new
 // one, or the same object when there's nothing to do (a double tap, say).
 
-export function createNight(id: string, event: NightEvent | null, now: number): Night {
+export function createNight(id: string, event: NightEvent | null, now: number, rules?: SeriesRules | null): Night {
   return {
     schema: 1,
     id,
@@ -15,7 +16,9 @@ export function createNight(id: string, event: NightEvent | null, now: number): 
     draw: [],
     heats: [],
     withdrawn: [],
-    points: structuredClone(PROVISIONAL_POINTS),
+    rules: resolveRules(rules),
+    bonuses: {},
+    corrections: {},
     seq: 0,
     version: 1,
     updatedAt: now,
@@ -49,7 +52,34 @@ export function addRider(night: Night, rider: Rider): Night {
 
 export function removeRider(night: Night, id: RiderId): Night {
   if (night.phase === 'racing') throw new RaceError('Racing has started. Mark them as dropped out instead.')
-  return { ...night, riders: night.riders.filter((r) => r.id !== id), draw: night.draw.filter((r) => r !== id) }
+  return {
+    ...night,
+    riders: night.riders.filter((r) => r.id !== id),
+    draw: night.draw.filter((r) => r !== id),
+    bonuses: without(night.bonuses, id),
+    corrections: without(night.corrections, id),
+  }
+}
+
+const without = <T>(byRider: Record<RiderId, T>, id: RiderId): Record<RiderId, T> =>
+  Object.fromEntries(Object.entries(byRider).filter(([key]) => key !== id))
+
+/** Gives a rider a bonus at any time of the night, or takes it away with null. */
+export function setBonus(night: Night, id: RiderId, bonus: Bonus | null): Night {
+  if (!night.riders.some((r) => r.id === id)) return night
+  const rest = without(night.bonuses, id)
+  if (!bonus?.points) return id in night.bonuses ? { ...night, bonuses: rest } : night
+  const reason = bonus.reason?.trim() || null
+  const now = night.bonuses[id]
+  if (now?.points === bonus.points && now.reason === reason) return night
+  return { ...night, bonuses: { ...rest, [id]: { points: bonus.points, reason } } }
+}
+
+/** Sets a rider's race points by hand. Null goes back to the ones from the heats. */
+export function setCorrection(night: Night, id: RiderId, points: number | null): Night {
+  if (!night.riders.some((r) => r.id === id) || (night.corrections[id] ?? null) === points) return night
+  const rest = without(night.corrections, id)
+  return { ...night, corrections: points === null ? rest : { ...rest, [id]: points } }
 }
 
 /** Letters and digits only, so "Zoë  B." and "zoe b" count as the same name. */
@@ -196,7 +226,11 @@ export function withdrawRider(night: Night, rider: RiderId): Night {
   const slot = heat.slots[place]
   return {
     ...withHeat(night, replaceSlot(heat, place, {
-      ...slot, rider: null, redemption: false, dropped: [...slot.dropped, rider],
+      ...slot,
+      rider: null,
+      redemption: false,
+      // The place was never a redemption rider's own, so it's simply open again.
+      dropped: slot.redemption ? slot.dropped : [...slot.dropped, rider],
     })),
     withdrawn,
   }
@@ -364,6 +398,9 @@ const comesBefore = (a: Heat, b: Heat) => a.level < b.level || (a.level === b.le
 export function nightProblem(night: Night): string | null {
   const ids = night.riders.map((r) => r.id)
   if (new Set(ids).size !== ids.length) return 'A rider is registered twice.'
+  if (![...Object.keys(night.bonuses), ...Object.keys(night.corrections)].every((id) => ids.includes(id))) {
+    return 'There are points for a rider who isn’t registered.'
+  }
   if (night.phase !== 'racing') return night.heats.length ? 'There are heats before the start.' : null
 
   if (night.draw.length !== ids.length || !ids.every((id) => night.draw.includes(id))) {

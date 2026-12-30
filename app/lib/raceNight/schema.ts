@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { MAX_RIDERS } from './bracket'
-import { nightProblem } from './night'
-import type { Night } from './types'
+import { MAX_RIDERS } from './bracket.ts'
+import { nightProblem } from './night.ts'
+import type { Night } from './types.ts'
 
 // Everything the browser sends is checked here before the server acts on it.
 
@@ -11,7 +11,8 @@ export const eventId = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/)
 export const deviceId = z.string().regex(/^[A-Za-z0-9-]{8,64}$/)
 const heatId = z.string().regex(/^r[1-4]h\d{2}$/)
 const time = z.number().int().nonnegative().max(8.64e15)
-const pointValue = z.number().int().min(0).max(100)
+// Half points are fine. The Studio takes them too.
+const pointValue = z.number().min(0).max(1000)
 
 const rider = z.strictObject({
   id: riderId,
@@ -68,6 +69,7 @@ const nightShape = z.strictObject({
       emoji: z.string().max(40).nullable(),
       slug: z.string().max(200).nullable(),
       series: z.string().max(200).nullable(),
+      typedTotals: z.boolean(),
     })
     .nullable(),
   phase: z.enum(['register', 'draw', 'racing']),
@@ -76,7 +78,18 @@ const nightShape = z.strictObject({
   draw: z.array(riderId).max(60),
   heats: z.array(heat).max(22),
   withdrawn: z.array(riderId).max(MAX_RIDERS),
-  points: z.strictObject({ rounds: z.array(pointValue).length(3), final: z.array(pointValue).length(3) }),
+  rules: z.strictObject({
+    showUp: pointValue,
+    perWin: pointValue,
+    places: z.array(pointValue).min(1).max(10),
+    defaultBonus: pointValue,
+  }),
+  bonuses: z.record(
+    riderId,
+    // A penalty is a bonus below zero.
+    z.strictObject({ points: z.number().min(-1000).max(1000), reason: z.string().trim().max(60).nullable().optional() }),
+  ),
+  corrections: z.record(riderId, pointValue),
   seq: z.number().int().min(0).max(100000),
   version: z.number().int().min(1),
   updatedAt: time,
@@ -96,13 +109,3 @@ export const syncRequest = z.strictObject({
   takeOver: z.strictObject({ deviceId, version: z.number().int() }).optional(),
 })
 export type SyncRequest = z.infer<typeof syncRequest>
-
-export const pointsRequest = z.strictObject({
-  eventId,
-  deviceId,
-  /** The copy of the night the organizer was looking at. */
-  version: z.number().int(),
-  /** Set to go ahead with a plan the organizer has seen. Without it, this only previews. */
-  confirm: z.string().max(40).optional(),
-})
-export type PointsRequest = z.infer<typeof pointsRequest>

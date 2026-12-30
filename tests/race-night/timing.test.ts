@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createTapSource } from '../../app/lib/raceNight/lapSource'
+import { createTapSource } from '../../app/lib/raceNight/lapSource.ts'
 import {
   formatMs, isRunOver, newRun, proposeResult, recordLap, standingOf, toggleDnf, undoLap,
-} from '../../app/lib/raceNight/timing'
-import type { HeatRun, LapEvent } from '../../app/lib/raceNight/types'
+} from '../../app/lib/raceNight/timing.ts'
+import type { HeatRun, LapEvent } from '../../app/lib/raceNight/types.ts'
 
 const lap = (riderId: string, at: number): LapEvent => ({ riderId, at, source: 'tap' })
 const two = ['a', 'b']

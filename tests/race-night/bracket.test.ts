@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildHeats, planBracket, riderCountProblem, shuffle, swapPlaces } from '../../app/lib/raceNight/bracket'
+import { buildHeats, planBracket, riderCountProblem, shuffle, swapPlaces } from '../../app/lib/raceNight/bracket.ts'
 import {
   addRider, clearedHeats, confirmHeat, correctResult, fillWithRedemption, heatRiders, isFinished, nextHeat, nightProblem,
   openPlaces, readyHeats, redemptionPool, reinstateRider, reopenHeat, sameName, setDraw, setRun, startRacing, unstart,
   withdrawRider,
-} from '../../app/lib/raceNight/night'
-import { pointsFor } from '../../app/lib/raceNight/points'
-import { newRun } from '../../app/lib/raceNight/timing'
-import type { Night } from '../../app/lib/raceNight/types'
-import { getHeat, ids, race, raceAll, rider, seeded, started } from './helpers'
+} from '../../app/lib/raceNight/night.ts'
+import { nightResults } from '../../app/lib/raceNight/results.ts'
+import { newRun } from '../../app/lib/raceNight/timing.ts'
+import type { Night } from '../../app/lib/raceNight/types.ts'
+import { getHeat, ids, race, raceAll, rider, seeded, started } from './helpers.ts'
 
 test('uses the smallest bracket that fits', () => {
   const shape = (n: number) => {
@@ -59,7 +59,7 @@ test('every rider count from 4 to 24 finishes with a sound bracket', () => {
     assert.ok(isFinished(night), `${n} riders`)
     assert.equal(nightProblem(night), null)
     assert.ok(night.heats.every((h) => heatRiders(h).length === h.slots.length))
-    assert.ok(pointsFor(night).every((p) => p.points !== null))
+    assert.equal(nightResults(night).length, n)
   }
 })
 

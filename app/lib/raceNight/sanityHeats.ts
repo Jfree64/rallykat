@@ -1,10 +1,11 @@
-import { finalOrder } from './points'
-import { standingOf } from './timing'
-import { heatRiders } from './night'
-import type { Heat, Night, RiderId } from './types'
+import type { RiderResult } from '../points/types.ts'
+import { isRedemptionHeat } from './results.ts'
+import { standingOf } from './timing.ts'
+import { heatRiders } from './night.ts'
+import type { Heat, Night, RiderId } from './types.ts'
 
-// Turns a night into the `heats` array the public site reads, and compares it
-// with what's online.
+// Turns a night into the `heats` and `results` the public site reads, and
+// compares them with what's online.
 
 export interface SanityRef {
   _type: 'reference'
@@ -32,7 +33,24 @@ export interface SanityHeatDoc {
   times?: SanityHeatTime[]
 }
 
+export interface SanityResultDoc {
+  _key: string
+  _type: 'raceResult'
+  player: SanityRef
+  points: number
+  place?: number
+  bonusPoints?: number
+  bonusReason?: string
+}
+
 const ref = (id: RiderId): SanityRef => ({ _type: 'reference', _ref: id })
+
+/** Finishing order of a decided final, 1st first. */
+function finalOrder(final: Heat): RiderId[] {
+  const { winner, second } = final.result!
+  const rest = heatRiders(final).filter((id) => id !== winner && id !== second)
+  return [winner, second, ...rest].filter((id): id is RiderId => id !== null)
+}
 
 /** Riders in the order to publish them. */
 function publishedRiders(heat: Heat): RiderId[] {
@@ -54,7 +72,7 @@ export function toSanityHeats(night: Pick<Night, 'heats'>): SanityHeatDoc[] {
       level: heat.level,
       round: heat.round,
       players: publishedRiders(heat).map((id) => ({ ...ref(id), _key: `${heat.id}-${id}` })),
-      redemption: heat.slots.some((slot) => slot.redemption),
+      redemption: isRedemptionHeat(heat),
     }
     if (result?.winner) doc.winner = ref(result.winner)
     if (result?.second) doc.second = ref(result.second)
@@ -75,6 +93,17 @@ export function toSanityHeats(night: Pick<Night, 'heats'>): SanityHeatDoc[] {
   })
 }
 
+export const toSanityResults = (results: RiderResult[]): SanityResultDoc[] =>
+  results.map(({ playerId, points, place, bonusPoints, bonusReason }) => ({
+    _key: `result-${playerId}`,
+    _type: 'raceResult',
+    player: ref(playerId),
+    points,
+    ...(place && { place }),
+    ...(bonusPoints && { bonusPoints }),
+    ...(bonusPoints && bonusReason && { bonusReason }),
+  }))
+
 /** Heats as they come back from Sanity, possibly typed by hand and incomplete. */
 export type LooseHeat = {
   level?: number | null
@@ -85,18 +114,29 @@ export type LooseHeat = {
   redemption?: boolean | null
 } | null
 
+export type LooseResult = {
+  player?: { _ref?: string } | null
+  points?: number | null
+  place?: number | null
+  bonusPoints?: number | null
+  bonusReason?: string | null
+} | null
+
 /**
- * Identifies the results in a list of heats. '' means nothing has been entered:
+ * Identifies the results on an event: its heats, and its points once they're in. '' means nothing has been entered:
  * new events start with 22 empty heats, which are safe to replace.
  */
-export function heatsFingerprint(heats: LooseHeat[] | null | undefined): string {
-  const rows = (heats ?? []).flatMap((heat) => {
+export function raceFingerprint(heats: LooseHeat[] | null | undefined, results?: LooseResult[] | null): string {
+  const rows: unknown[][] = (heats ?? []).flatMap((heat) => {
     if (!heat) return []
     const players = (heat.players ?? []).flatMap((p) => p?._ref ?? [])
     const winner = heat.winner?._ref ?? ''
     if (!players.length && !winner) return []
     return [[heat.level ?? 0, heat.round ?? 0, players, winner, heat.second?._ref ?? '', Boolean(heat.redemption)]]
   })
+  for (const row of results ?? []) {
+    if (row) rows.push([row.player?._ref ?? '', row.points ?? 0, row.place ?? 0, row.bonusPoints ?? 0, row.bonusReason ?? ''])
+  }
   return rows.length ? hash(JSON.stringify(rows)) : ''
 }
 

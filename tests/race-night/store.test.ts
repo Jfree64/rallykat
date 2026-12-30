@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { correctResult, heatRiders, reopenHeat } from '../../app/lib/raceNight/night'
-import { nightSchema, syncRequest } from '../../app/lib/raceNight/schema'
+import type { LegacyField } from '../../app/lib/points/types.ts'
+import { correctResult, heatRiders, reopenHeat, setBonus } from '../../app/lib/raceNight/night.ts'
+import { nightSchema, syncRequest } from '../../app/lib/raceNight/schema.ts'
 import {
   createSanityApi, SanityConflict, SanityRefused, SanityUnavailable, type Mutation, type SanityApi,
-} from '../../app/lib/raceNight/server/sanityApi'
-import { openRace, seasonPoints, syncNight, type Failure, type PointsDone } from '../../app/lib/raceNight/server/store'
-import type { Night } from '../../app/lib/raceNight/types'
-import { getHeat, ids, race, raceAll, started } from './helpers'
+} from '../../app/lib/raceNight/server/sanityApi.ts'
+import { openRace, syncNight, type Failure } from '../../app/lib/raceNight/server/store.ts'
+import type { Night } from '../../app/lib/raceNight/types.ts'
+import { getHeat, ids, race, raceAll, started } from './helpers.ts'
 
 type Doc = Record<string, any> & { _id: string; _rev: string } // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** Just enough Sanity to check revisions, transactions and lost answers. */
 class FakeSanity implements SanityApi {
   docs = new Map<string, Doc>()
-  series = 'Most Wanted'
+  series: { name: string; carriedFrom?: LegacyField } | null = { name: 'Home for the Holidays' }
   writes = 0
   private rev = 0
   /** Runs once, right before the next write lands. */
@@ -31,15 +32,12 @@ class FakeSanity implements SanityApi {
     if (groq.includes('"race"')) {
       const event = get(params.id)
       return {
-        event: event && { ...event, heats: event.heats ?? null, series: this.series },
+        event: event && { ...event, heats: event.heats ?? null, results: event.results ?? null, series: this.series },
         race: get(params.raceId),
         draft: this.docs.has(params.draftId as string),
       } as T
     }
-    const players = (params.ids as string[]).flatMap((id) => get(id) ?? [])
-    if (groq.endsWith('._id')) return players.map((p) => p._id) as T
-    const field = /"score": (\w+)/.exec(groq)![1]
-    return players.map((p) => ({ _id: p._id, _rev: p._rev, name: p.name, score: p[field] ?? null })) as T
+    return (params.ids as string[]).filter((id) => this.docs.has(id)) as T
   }
 
   async mutate(mutations: Mutation[]) {
@@ -56,13 +54,12 @@ class FakeSanity implements SanityApi {
         const doc = mutation.createIfNotExists
         if (!next.has(doc._id)) next.set(doc._id, { ...doc, _rev: rev })
       } else {
-        const { id, ifRevisionID, set, setIfMissing, inc } = mutation.patch
+        const { id, ifRevisionID, set, unset = [] } = mutation.patch
         const doc = next.get(id)
         if (!doc) throw new SanityConflict()
         if (ifRevisionID && ifRevisionID !== doc._rev) throw new SanityConflict()
         Object.assign(doc, set)
-        for (const [k, v] of Object.entries(setIfMissing ?? {})) doc[k] ??= v
-        for (const [k, v] of Object.entries(inc ?? {})) doc[k] += v
+        for (const key of unset) delete doc[key]
         doc._rev = rev
       }
     }
@@ -83,18 +80,14 @@ function setup(riders = 24) {
   const api = new FakeSanity()
   const emptyHeats = Array.from({ length: 22 }, () => ({ level: 1, round: 1, players: [], redemption: false }))
   api.put({ _id: 'event1', _type: 'event', name: 'Test', heats: emptyHeats })
-  for (const id of ids(riders)) api.put({ _id: id, _type: 'player', name: id, mwScore: 10 })
+  for (const id of ids(riders)) api.put({ _id: id, _type: 'player', name: id })
   return api
 }
 
 const at = (night: Night, version: number): Night => ({ ...night, version })
 const sync = (api: SanityApi, night: Night, extra: Record<string, unknown> = {}, deviceId = PHONE) =>
   syncNight(api, syncRequest.parse({ deviceId, night, ...extra }), NOW)
-const points = (api: SanityApi, version: number, confirm?: string) =>
-  seasonPoints(api, { eventId: 'event1', deviceId: PHONE, version, ...(confirm ? { confirm } : {}) }, NOW)
-
 const code = (result: { ok: true } | Failure) => (result.ok ? 'ok' : result.code)
-const total = (api: FakeSanity) => ids(24).reduce((sum, id) => sum + (api.docs.get(id)?.mwScore ?? 0), 0)
 
 test('saves over the empty heats of a new event, once per version', async () => {
   const api = setup()
@@ -192,76 +185,66 @@ test('names riders who were deleted, and warns about a Studio draft', async () =
   assert.ok(done.ok && done.hasDraft)
 })
 
-test('adds season points exactly once, even when tapped twice or cut off', async () => {
+const resultsOf = (api: FakeSanity) => api.docs.get('event1')!.results as { _key: string; points: number; player: { _ref: string } }[] | undefined
+const total = (api: FakeSanity) => resultsOf(api)?.reduce((sum, row) => sum + row.points, 0)
+
+test('points go up with the last heat, in the same write, and come down if it’s reopened', async () => {
   const api = setup()
-  await sync(api, at(raceAll(started(24)), 40))
-  const preview = (await points(api, 40)) as PointsDone
-  assert.equal(preview.added, false)
-  assert.equal(total(api), 240)
+  const night = raceAll(started(24))
+  await sync(api, at(reopenHeat(night, 'r4h01'), 40))
+  assert.equal(resultsOf(api), undefined)
+  await sync(api, at(night, 41))
+  assert.equal(resultsOf(api)!.length, 24)
+  assert.equal(total(api), 12 + 12 + 9 + 15)
+  assert.equal(api.writes, 2)
+  await sync(api, at(reopenHeat(night, 'r4h01'), 42))
+  assert.equal(resultsOf(api), undefined)
+})
+
+test('sending a finished night again never adds anything', async () => {
+  const api = setup()
+  const night = raceAll(started(24))
   api.loseAnswer = true
-  await assert.rejects(points(api, 40, preview.plan.id), SanityUnavailable)
-  const [a, b] = await Promise.all([points(api, 40, preview.plan.id), points(api, 40, preview.plan.id)])
-  assert.ok(a.ok && a.added && b.ok && b.added)
-  assert.equal(total(api), 240 + 12 + 12 + 9 + 18)
+  await assert.rejects(sync(api, at(night, 40)), SanityUnavailable)
+  const answers = await Promise.all([40, 40, 41, 42].map((version) => sync(api, at(night, version))))
+  assert.ok(answers.some((answer) => answer.ok))
+  assert.equal(code(await sync(api, at(night, 43))), 'ok')
+  assert.equal(total(api), 48)
 })
 
-test('two phones’ worth of taps at the same instant still add once', async () => {
-  const api = setup()
-  await sync(api, at(raceAll(started(24)), 40))
-  const { plan } = (await points(api, 40)) as PointsDone
-  const results = await Promise.all([1, 2, 3].map(() => points(api, 40, plan.id)))
-  assert.ok(results.every((r) => r.ok && r.added))
-  assert.equal(total(api), 291)
-})
-
-test('a correction moves only the difference', async () => {
+test('a correction and a late bonus replace the results', async () => {
   const api = setup()
   const night = raceAll(started(24))
   await sync(api, at(night, 40))
-  await points(api, 40, ((await points(api, 40)) as PointsDone).plan.id)
-  const [a, b, c] = heatRiders(getHeat(night, 'r4h01'))
-  const before = [a, b, c].map((id) => api.docs.get(id)!.mwScore)
-  await sync(api, at(correctResult(night, 'r4h01', { winner: b, second: a }), 41))
-  const { plan, added } = (await points(api, 41)) as PointsDone
-  assert.equal(added, false)
-  assert.deepEqual(plan.lines.filter((l) => l.delta).map((l) => l.delta).sort(), [-1, 1])
-  assert.equal(code(await points(api, 41, plan.id)), 'ok')
-  assert.deepEqual([a, b, c].map((id, i) => api.docs.get(id)!.mwScore - before[i]), [-1, 1, 0])
-  assert.equal(total(api), 291)
+  const [a, b] = heatRiders(getHeat(night, 'r4h01'))
+  const fixed = setBonus(correctResult(night, 'r4h01', { winner: b, second: a }), a, { points: 1, reason: 'Costume' })
+  assert.equal(code(await sync(api, at(fixed, 41))), 'ok')
+  const row = (id: string) => resultsOf(api)!.find((r) => r.player._ref === id)
+  assert.partialDeepStrictEqual(row(b), { points: 7, place: 1 })
+  assert.partialDeepStrictEqual(row(a), { points: 5, place: 2, bonusPoints: 1, bonusReason: 'Costume' })
+  assert.equal(total(api), 48)
 })
 
-test('won’t add points the organizer hasn’t seen, or before the end', async () => {
+test('points corrected in the Studio aren’t overwritten without asking', async () => {
   const api = setup()
   const night = raceAll(started(24))
   await sync(api, at(night, 40))
-  const { plan } = (await points(api, 40)) as PointsDone
-  api.put({ ...api.docs.get('p01')!, mwScore: 99 })
-  const changed = (await points(api, 40, plan.id)) as Failure
-  assert.equal(changed.code, 'plan-changed')
-  assert.equal(changed.plan!.lines.find((l) => l.rider === 'p01')!.current, 99)
-  assert.equal(code(await points(api, 39)), 'not-synced')
-  await sync(api, at(reopenHeat(night, 'r4h01'), 41))
-  assert.equal(code(await points(api, 41)), 'not-finished')
+  const doc = api.docs.get('event1')!
+  doc.results[0].points = 6
+  api.put(doc)
+  const stopped = (await sync(api, at(setBonus(night, 'p01', { points: 1 }), 41))) as Failure
+  assert.equal(stopped.code, 'foreign-heats')
+  assert.equal(resultsOf(api)![0].points, 6)
 })
 
-test('a series without a season field shows points but adds nothing', async () => {
-  const api = setup()
-  api.series = 'Home for the Holidays'
-  await sync(api, at(raceAll(started(24)), 40))
-  const { plan } = (await points(api, 40)) as PointsDone
-  assert.equal(plan.field, null)
-  assert.equal(plan.lines.reduce((sum, l) => sum + l.points, 0), 51)
-  const result = await points(api, 40, plan.id)
-  assert.ok(result.ok && !result.added)
-  assert.equal(api.writes, 1)
-})
-
-test('points already added to one season aren’t moved to another', async () => {
-  const api = setup()
-  await sync(api, at(raceAll(started(24)), 40))
-  await points(api, 40, ((await points(api, 40)) as PointsDone).plan.id)
-  api.series = 'Empire Fall'
-  assert.equal(code(await points(api, 40)), 'field-changed')
+test('a season with typed totals gets the heats but no results', async () => {
+  for (const series of [{ name: 'Most Wanted' }, { name: 'Renamed', carriedFrom: 'efScore' as const }]) {
+    const api = setup()
+    api.series = series
+    assert.equal(code(await sync(api, at(raceAll(started(24)), 40))), 'ok')
+    assert.equal(resultsOf(api), undefined)
+    assert.ok(api.docs.get('event1')!.heats[0].winner)
+  }
 })
 
 test('the schema refuses bad input', () => {
@@ -276,7 +259,10 @@ test('the schema refuses bad input', () => {
   assert.ok(bad((n) => { n.riders[0].id = 'drafts.p01' }))
   assert.ok(bad((n) => { n.riders[0].name = 'x'.repeat(500) }))
   assert.ok(bad((n) => { n.heats[0].slots[0].from = 'r3h99' }))
-  assert.ok(bad((n) => { n.points.final = [7, 6, 1e9] }))
+  assert.ok(bad((n) => { n.rules.places = [7, 5, 1e9] }))
+  assert.ok(bad((n) => { n.bonuses.p01 = { points: 'lots' } }))
+  assert.ok(bad((n) => { n.bonuses.stranger = { points: 1, reason: null } }))
+  assert.ok(bad((n) => { n.corrections.p01 = -1 }))
   assert.ok(!syncRequest.safeParse({ deviceId: PHONE, night: { ...night, event: null } }).success)
   assert.ok(!syncRequest.safeParse({ deviceId: PHONE, night: { ...night, id: 'another' } }).success)
 })

@@ -1,4 +1,4 @@
-import type { LapEvent, RiderId } from './types'
+import type { LapEvent, RiderId } from './types.ts'
 
 /**
  * Anything that can report "this rider just crossed the line". The app only

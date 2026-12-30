@@ -1,5 +1,5 @@
-import { lapsForLevel } from './config'
-import { RaceError, type Heat, type RiderId, type Slot } from './types'
+import { lapsForLevel } from './config.ts'
+import { RaceError, type Heat, type RiderId, type Slot } from './types.ts'
 
 export const MIN_RIDERS = 4
 export const MAX_RIDERS = 24

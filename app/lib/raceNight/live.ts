@@ -1,4 +1,4 @@
-import { hash } from './sanityHeats'
+import { hash } from './sanityHeats.ts'
 
 /** Refresh an event page from a bit before its start until well after it. */
 export const LIVE_BEFORE_MS = 3 * 60 * 60 * 1000

@@ -1,4 +1,4 @@
-import type { HeatRun, LapEvent, RiderId } from './types'
+import type { HeatRun, LapEvent, RiderId } from './types.ts'
 
 // Works only from timestamps, never from a running counter, so a locked screen
 // or a reload can't lose time.

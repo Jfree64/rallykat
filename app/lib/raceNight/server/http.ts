@@ -2,12 +2,14 @@ import 'server-only'
 import { revalidatePath } from 'next/cache'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { z } from 'zod'
-import { ACCESS_MESSAGES, organizerProblem } from './access'
+import { ACCESS_MESSAGES, organizerProblem, type AccessProblem } from './access'
 import { createSanityApi, SanityRefused, SanityUnavailable, type SanityApi } from './sanityApi'
 
 const MAX_BODY = 400_000
 
-export const writeToken = () => process.env.SANITY_API_WRITE_TOKEN?.trim() || undefined
+// Adding courses on /map uses the second one. Either will do, if it has Editor permission.
+export const writeToken = () =>
+  process.env.SANITY_API_WRITE_TOKEN?.trim() || process.env.SANITY_WRITE_TOKEN?.trim() || undefined
 
 export const sanityApi = (token = writeToken()): SanityApi =>
   createSanityApi({
@@ -21,13 +23,15 @@ export const reply = (body: object, status = 200) =>
 
 export const refuse = (status: number, code: string, message: string) => reply({ ok: false, code, message }, status)
 
+const STATUS: Partial<Record<AccessProblem, number>> = { 'signed-out': 401, unavailable: 503 }
+
 /** Runs a route for organizers only, and turns failures into answers the app can explain. */
 export async function forOrganizer(
   { needsToken }: { needsToken: boolean },
   run: () => Promise<NextResponse>,
 ): Promise<NextResponse> {
   const problem = await organizerProblem()
-  if (problem) return refuse(problem === 'signed-out' ? 401 : 403, problem, ACCESS_MESSAGES[problem])
+  if (problem) return refuse(STATUS[problem] ?? 403, problem, ACCESS_MESSAGES[problem])
   if (needsToken && !writeToken()) {
     return refuse(503, 'no-token', 'Results can’t be saved online: SANITY_API_WRITE_TOKEN isn’t set in Netlify.')
   }
@@ -61,12 +65,13 @@ export async function readBody<T>(request: NextRequest, schema: z.ZodType<T>): P
   return refuse(400, 'invalid', `This race night didn’t pass the checks: ${issue?.message ?? 'unknown problem'}`)
 }
 
-/** Clears cached pages that show results, riders or season totals. */
+/** Clears cached pages that show results, riders or standings. */
 export function refreshPublicPages() {
   revalidatePath('/events/[event]', 'page')
   revalidatePath('/players')
   revalidatePath('/players/[player]', 'page')
   revalidatePath('/u/[username]', 'page')
   revalidatePath('/leaderboard')
+  revalidatePath('/leaderboard/[series]', 'page')
   revalidatePath('/api/players')
 }

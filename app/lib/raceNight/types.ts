@@ -1,3 +1,5 @@
+import type { Bonus, PointsRules } from '../points/types.ts'
+
 // Shapes shared by the organizer app, the server routes and the tests.
 // Everything in this folder except server/ is plain TypeScript with no framework imports.
 
@@ -62,13 +64,6 @@ export interface Heat {
   result: HeatResult | null
 }
 
-export interface PointsTable {
-  /** Points for going out in round 1, 2, 3. */
-  rounds: number[]
-  /** Points for 1st, 2nd, 3rd in the final. */
-  final: number[]
-}
-
 export type Phase = 'register' | 'draw' | 'racing'
 
 export interface NightEvent {
@@ -78,6 +73,8 @@ export interface NightEvent {
   emoji: string | null
   slug: string | null
   series: string | null
+  /** The series' totals were typed in by hand, so its races don't get results. */
+  typedTotals: boolean
 }
 
 export interface Night {
@@ -92,7 +89,11 @@ export interface Night {
   heats: Heat[]
   /** Gone for the night, so never offered for redemption. */
   withdrawn: RiderId[]
-  points: PointsTable
+  /** How the series scores its races. */
+  rules: PointsRules
+  bonuses: Record<RiderId, Bonus>
+  /** Race points the organizer set by hand, instead of the ones worked out from the heats. */
+  corrections: Record<RiderId, number>
   seq: number
   /** Goes up on every saved change, so stale copies can be spotted. */
   version: number

@@ -1,8 +1,8 @@
 import {
   addRider, confirmHeat, createNight, fillWithRedemption, heatRiders, nextHeat, openPlaces, redemptionPool, setDraw,
   setRun, startRacing,
-} from '../../app/lib/raceNight/night'
-import type { Heat, Night, RiderId } from '../../app/lib/raceNight/types'
+} from '../../app/lib/raceNight/night.ts'
+import type { Heat, Night, RiderId } from '../../app/lib/raceNight/types.ts'
 
 /** Small seeded generator, so a failing random night can be replayed. */
 export function seeded(seed: number): () => number {
@@ -18,9 +18,12 @@ export const ids = (count: number) => Array.from({ length: count }, (_, i) => `p
 
 export const rider = (id: RiderId) => ({ id, name: `Rider ${id}`, nickname: null, emoji: null, color: null })
 
-export function started(count: number, draw = ids(count)): Night {
-  let night = createNight('event1', { id: 'event1', name: 'Test', date: null, emoji: null, slug: null, series: null }, 1000)
-  for (const id of ids(count)) night = addRider(night, rider(id))
+export const started = (count: number) => startedWith(ids(count))
+
+/** Heat 1 is the first two in the draw, and so on. */
+export function startedWith(draw: RiderId[]): Night {
+  let night = createNight('event1', { id: 'event1', name: 'Test', date: null, emoji: null, slug: null, series: null, typedTotals: false }, 1000)
+  for (const id of draw) night = addRider(night, rider(id))
   return startRacing(setDraw(night, draw))
 }
 
