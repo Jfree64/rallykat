@@ -36,6 +36,7 @@ fieldset.parts {
   width: 1.5rem;
   height: 1.5rem;
   outline: 2px solid currentColor;
+  forced-color-adjust: none;
 }
 
 fieldset.half {

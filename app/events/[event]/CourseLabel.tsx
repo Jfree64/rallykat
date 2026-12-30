@@ -46,7 +46,9 @@ export default function CourseLabel({ className, length, type, difficulty, serie
 
   return (
     <dl
-      className={[className, s.labelBox, rows.length < 3 && s.short, rows.length === 0 && s.alone].filter(Boolean).join(' ')}
+      className={[className, s.labelBox, rows.length < 3 && s.short, rows.length === 2 && s.pair, rows.length === 0 && s.alone]
+        .filter(Boolean)
+        .join(' ')}
       style={{ '--rows': Math.max(rows.length, 1) } as CSSProperties}
     >
       {length ? (
@@ -65,7 +67,8 @@ export default function CourseLabel({ className, length, type, difficulty, serie
             <dt>Date</dt>
             <dd>
               <time dateTime={dateTime}>
-                <Fit wide={5} narrow={5}>
+                {/* Always the day over the year. */}
+                <Fit wide={6} narrow={6}>
                   {date}
                 </Fit>
               </time>

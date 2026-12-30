@@ -1,5 +1,5 @@
 import { describeGear } from '../../lib/bike'
-import { bikeTitle, getRacingStyle } from '../../lib/profile'
+import { bikeTitle, getRacingStyle, shownNickname } from '../../lib/profile'
 import Fit from '../acid/Fit'
 import RiderCover, { initials } from '../RiderProfile/RiderCover'
 import RiderAvatar from './RiderAvatar'
@@ -26,7 +26,7 @@ export type ProfilePreviewData = {
 // The front of the public profile, small, fed by unsaved form state.
 export default function ProfilePreview({ data }: { data: ProfilePreviewData }) {
   const name = data.display_name.trim()
-  const nickname = data.nickname.trim()
+  const nickname = shownNickname(name, data.nickname)
   const bio = data.bio.trim()
   const bikeName = bikeTitle(data)
   const hometown = data.hometown.trim()

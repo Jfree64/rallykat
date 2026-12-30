@@ -68,6 +68,7 @@ function drawText(text: string, family: string): { canvas: HTMLCanvasElement; as
 /** Type or a checkered flag, stirred like paint. Drag the pointer through it. Colors come from --ink and --bg. */
 export default function Liquid({ text, rows = 8, amount = 1, seed = 1, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
+  // There's no WebGL, or the browser took it back, as phones do when memory runs short.
   const [unsupported, setUnsupported] = useState(false)
 
   useEffect(() => {
@@ -113,19 +114,29 @@ export default function Liquid({ text, rows = 8, amount = 1, seed = 1, className
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, image)
           gl.generateMipmap(gl.TEXTURE_2D)
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+          // Without it, type that's stretched one way gets sawtooth edges.
+          const anisotropic = gl.getExtension('EXT_texture_filter_anisotropic')
+          if (anisotropic) {
+            const most = gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)
+            gl.texParameterf(gl.TEXTURE_2D, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, most)
+          }
           gl.uniform1f(uniform('uTextAspect'), aspect)
           ready = true
           loop.refresh()
         })
     }
 
+    const onLost = () => setUnsupported(true)
+    canvas.addEventListener('webglcontextlost', onLost)
+
     return () => {
       disposed = true
+      canvas.removeEventListener('webglcontextlost', onLost)
       loop.dispose()
       pointer.dispose()
       painter.dispose()
     }
-  }, [text, rows, amount, seed])
+  }, [text, rows, amount, seed, unsupported])
 
   if (unsupported) {
     return <LiquidPattern seed={text ?? String(seed)} width={600} height={800} className={className ? `${s.still} ${className}` : s.still} />

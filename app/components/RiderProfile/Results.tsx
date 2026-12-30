@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import type { RaceHeat, RaceResult } from '../../lib/sanity'
 import { totalPoints } from '../../lib/points/scoring.ts'
+import SectionTitle from './SectionTitle'
 import Tally from './Tally'
 import Ticks from './Ticks'
 import { groupBySeries } from './stats'
@@ -20,9 +21,7 @@ function formatDay(value: string | null): string | null {
 export default function Results({ races }: { races: RaceResult[] }) {
   return (
     <section className={page.section} aria-labelledby="rider-results">
-      <h2 id="rider-results" className={page.sectionTitle}>
-        Results
-      </h2>
+      <SectionTitle id="rider-results">Results</SectionTitle>
       {groupBySeries(races).map(({ series, races: group }, i) => (
         <div key={series ?? ''} className={s.series}>
           {series && <h3 className={s.seriesName}>{series}</h3>}
@@ -60,7 +59,15 @@ function Result({ race }: { race: RaceResult }) {
 
 function Race({ race, defaultOpen }: { race: RaceResult; defaultOpen: boolean }) {
   const date = formatDay(race.date)
+  const count = race.heats.length
   const wins = race.heats.filter((heat) => heat.won).length
+  const grid = {
+    // At least five, so a single heat isn't stretched across the page.
+    '--columns': Math.max(5, count + 1),
+    // The link takes what's left of the last row, in that many columns or in four.
+    '--link': count + 1,
+    '--link-of-4': (count % 4) + 1,
+  } as CSSProperties
   return (
     <li>
       {/* <details> works before (and without) JavaScript, and find-in-page opens it. */}
@@ -72,11 +79,11 @@ function Race({ race, defaultOpen }: { race: RaceResult; defaultOpen: boolean })
             {date && <span className={s.date}>{date}</span>}
             {race.points && <span className={s.date}>{countPoints(totalPoints(race.points))}</span>}
           </span>
-          {race.heats.length > 0 && (
+          {count > 0 && (
             <>
               <Ticks heats={race.heats} className={s.ticks} />
               <span className={s.record}>
-                <Tally wins={wins} losses={race.heats.length - wins} />
+                <Tally wins={wins} losses={count - wins} />
               </span>
             </>
           )}
@@ -85,8 +92,7 @@ function Race({ race, defaultOpen }: { race: RaceResult; defaultOpen: boolean })
             <path className={s.plusStem} d="M11 0h8v30h-8z" />
           </svg>
         </summary>
-        {/* At least five columns, so a single heat isn't stretched across the page. */}
-        <div className={s.detail} style={{ '--columns': Math.max(5, race.heats.length + 1) } as CSSProperties}>
+        <div className={s.detail} style={grid}>
           <ol className={s.heats}>
             {race.heats.map((heat, i) => (
               <Heat key={i} heat={heat} />

@@ -17,8 +17,8 @@ export type Stat = {
 }
 
 /**
- * The headline numbers, most important first. Anything we have no data for is left out rather than
- * shown as zero.
+ * The headline numbers, most important first. Zeros are left out, whether they're real or there's
+ * no data. Only heat wins can be one, because its marks still show every heat.
  */
 export function getHeadlineStats(player: PlayerRecord | null): Stat[] {
   if (!player) return []
@@ -27,7 +27,10 @@ export function getHeadlineStats(player: PlayerRecord | null): Stat[] {
   if (latest?.rank) {
     stats.push({ label: 'Rank', value: latest.rank, suffix: ordinalSuffix(latest.rank), note: latest.name })
   }
-  if (latest) stats.push({ label: 'Points', value: latest.points, note: latest.name, unit: latest.points === 1 ? 'pt' : 'pts' })
+  if (latest) {
+    // Next to a rank, the season is already named.
+    stats.push({ label: 'Points', value: latest.points, note: latest.rank ? undefined : latest.name, unit: latest.points === 1 ? 'pt' : 'pts' })
+  }
   // Nobody's first number should be a zero, and showing up counts.
   if (!latest && player.wins === 0 && player.races.length > 0) {
     stats.push({ label: 'Races', value: player.races.length, note: player.races[0].series ?? undefined, unit: player.races.length === 1 ? 'race' : 'races' })
@@ -36,15 +39,18 @@ export function getHeadlineStats(player: PlayerRecord | null): Stat[] {
   const heats = player.wins + player.losses
   if (heats > 0) {
     stats.push({ label: 'Heat wins', value: player.wins, note: `of ${heats}`, unit: player.wins === 1 ? 'win' : 'wins' })
-    stats.push({ label: 'Win rate', value: Math.round((player.wins / heats) * 100), suffix: '%', note: 'All heats' })
   }
-  // Some events have no final recorded, so they can't count for or against.
-  const finished = player.races.filter((race) => race.result)
-  if (finished.length > 0) {
+  if (player.wins > 0) {
+    stats.push({ label: 'Win rate', value: Math.round((player.wins / heats) * 100), suffix: '%' })
+  }
+  const podiums = player.races.filter((race) => race.podium).length
+  if (podiums > 0) {
+    // Some events have no final recorded, so they can't count for or against.
+    const complete = player.races.every((race) => race.result)
     stats.push({
       label: 'Podiums',
-      value: finished.filter((race) => race.podium).length,
-      note: `of ${finished.length} ${finished.length === 1 ? 'race' : 'races'}`,
+      value: podiums,
+      note: complete ? `of ${player.races.length} ${player.races.length === 1 ? 'race' : 'races'}` : undefined,
     })
   }
   return stats

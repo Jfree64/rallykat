@@ -1,6 +1,10 @@
 'use client'
 
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useSyncExternalStore } from 'react'
+import type { CourseShape } from '../lib/courseShape'
+import Calendar from './Calendar'
+import SeriesGroup, { type Series } from './SeriesGroup'
+import type { Race } from './races'
 import s from './EventsView.module.css'
 
 type View = 'list' | 'calendar'
@@ -44,15 +48,22 @@ function subscribe(listener: () => void) {
 }
 
 interface Props {
-  list: ReactNode
-  /** Null when no event has a date. */
-  calendar: ReactNode | null
+  series: Series[]
+  /** By race ID, for the ones without a flyer. */
+  courses: Record<string, CourseShape | null>
+  /** Races with a date, sorted. Without any there's no calendar. */
+  dated: Race[]
+  /** Server render time. */
+  renderedAt: number
 }
 
-/** Switches the events section between the series list and the calendar. */
-export default function EventsView({ list, calendar }: Props) {
+/** The events section, as a list of series or a calendar. */
+export default function EventsView({ series, courses, dated, renderedAt }: Props) {
   const view = useSyncExternalStore<View>(subscribe, getView, () => 'list')
-  if (!calendar) return <>{list}</>
+  const list = series.map((group) => (
+    <SeriesGroup key={group.key} series={group} courses={courses} renderedAt={renderedAt} />
+  ))
+  if (dated.length === 0) return <>{list}</>
 
   return (
     <div>
@@ -71,7 +82,7 @@ export default function EventsView({ list, calendar }: Props) {
       </div>
       <div hidden={view !== 'list'}>{list}</div>
       <div className={s.calendar} hidden={view !== 'calendar'}>
-        {calendar}
+        <Calendar races={dated} renderedAt={renderedAt} />
       </div>
     </div>
   )

@@ -10,7 +10,6 @@
 .lines {
   display: flex;
   flex-direction: column;
-  gap: var(--fit-gap, 0.4cqi);
 }
 
 /* Exactly one capital tall (0.714em), so lines stack by their ink. The padding puts the baseline
@@ -19,6 +18,9 @@
   display: block;
   width: max-content;
   height: 0.714em;
+  /* Round letters run 0.021em past both ends of the box. Half the gap comes from each line, so it
+     grows with both and they never touch. */
+  margin-block: calc(var(--fit-gap, max(0.07em, 4px)) / 2);
   margin-left: calc(var(--start) * -1em);
   padding-top: 0.083em;
   font-size: min(var(--fit-max, 100rem), calc(100cqi / var(--em)));
@@ -28,9 +30,18 @@
   white-space: nowrap;
 }
 
+.line:first-child {
+  margin-top: 0;
+}
+
+.line:last-child,
+.line:has(+ .slice) {
+  margin-bottom: 0;
+}
+
 .slice {
   /* Cuts the top off, then pulls the rest up under the copy above. */
-  margin-top: calc(-0.714em * var(--cut));
+  margin-top: calc(0.4cqi - 0.714em * var(--cut));
   clip-path: inset(calc(0.714em * var(--cut)) -1em -0.03em -1em);
 }
 
@@ -41,6 +52,10 @@
 @keyframes print {
   from {
     clip-path: inset(-0.1em 100% -0.1em -0.1em);
+  }
+  /* It can't step from an inset to nothing. */
+  to {
+    clip-path: inset(-0.1em);
   }
 }
 

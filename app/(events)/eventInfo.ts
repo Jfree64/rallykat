@@ -12,9 +12,10 @@ export interface EventInfo {
 
 export function parseEventInfo(info: string): EventInfo {
   const result: EventInfo = { venue: null, times: [], ages: null, other: [] }
-  // A period after "P.M" isn't the end of a sentence.
+  // A period after "P.M" isn't the end of a sentence. No lookbehind: Safari before 16.4 can't read it.
   const parts = info
-    .split(/(?<=[^.\s]{2})\.(?=\s|$)|\n+/)
+    .replace(/([^.\s]{2})\.(?=\s|$)/g, '$1\n')
+    .split(/\n+/)
     .map((part) => part.trim())
     .filter(Boolean)
 

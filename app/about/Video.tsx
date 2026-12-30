@@ -8,7 +8,7 @@ import s from './page.module.css'
 const ID = 'oFf_s0E9qGU'
 const TITLE = 'RallyKat NYC Teaser' // Its title on YouTube.
 
-/** The video as a one-ink print of its thumbnail. YouTube's player only loads once it's played. */
+/** The video as a one-ink print of a still from it. YouTube's player only loads once it's played. */
 export default function Video() {
   const [playing, setPlaying] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
@@ -41,8 +41,10 @@ export default function Video() {
       onClick={() => setPlaying(true)}
     >
       <LinePrint>
-        {/* Straight from YouTube, which already sizes it. */}
-        <Image src={`https://i.ytimg.com/vi/${ID}/maxres1.jpg`} alt="" width={1280} height={720} unoptimized />
+        <span className={s.still}>
+          {/* Straight from YouTube, which already sizes it. The homepage opens on the first still. */}
+          <Image src={`https://i.ytimg.com/vi/${ID}/maxres2.jpg`} alt="" width={1280} height={720} unoptimized />
+        </span>
       </LinePrint>
       <span className={s.play}>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

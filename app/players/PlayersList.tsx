@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import LiquidPattern from '../components/acid/LiquidPattern'
 import RiderList from '../components/RiderList'
 import type { Rider } from '../lib/riders'
@@ -17,14 +17,16 @@ const count = (n: number) => `${n} ${n === 1 ? 'player' : 'players'}`
 
 export default function PlayersList({ riders }: { riders: Rider[] }) {
   const [query, setQuery] = useState('')
+  // Laying out the sheet takes a while on a slow phone, so it can lag behind the typing.
+  const shown = useDeferredValue(query.trim())
   const input = useRef<HTMLInputElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   const barStart = useRef<HTMLDivElement>(null)
 
   const matches = useMemo(() => {
-    const q = normalize(query.trim().replace(/^@/, ''))
+    const q = normalize(shown.replace(/^@/, ''))
     return q ? riders.filter((rider) => rider.keywords.some((k) => normalize(k).includes(q))) : riders
-  }, [riders, query])
+  }, [riders, shown])
 
   const search = (value: string) => {
     setQuery(value)
@@ -37,7 +39,7 @@ export default function PlayersList({ riders }: { riders: Rider[] }) {
 
   let empty: string | null = null
   if (riders.length === 0) empty = 'No players yet.'
-  else if (matches.length === 0) empty = `No players match “${query.trim()}”.`
+  else if (matches.length === 0) empty = `No players match “${shown}”.`
 
   return (
     <>
@@ -76,7 +78,7 @@ export default function PlayersList({ riders }: { riders: Rider[] }) {
         {empty ? (
           <div className={s.empty} aria-hidden="true">
             <p>{empty}</p>
-            <LiquidPattern seed="empty" width={1400} height={600} stripes={14} />
+            <LiquidPattern seed="empty" width={1400} height={600} stripes={26} />
           </div>
         ) : (
           <RiderList riders={matches} />

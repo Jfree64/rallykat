@@ -3,6 +3,8 @@
 .mapmaker {
   --console: clamp(21rem, 27vw, 28rem);
   --line: var(--rule) solid var(--ink);
+  /* The focus ring. Whatever fills itself with ink or paper turns it black. */
+  --ring: var(--paper);
 
   position: fixed;
   inset: var(--nav-height) 0 0;
@@ -95,6 +97,11 @@
   text-transform: uppercase;
 }
 
+/* Focus lands here so screen readers announce the new panel. It isn't a control, so no ring. */
+.title:focus {
+  outline: none;
+}
+
 .head {
   display: flex;
   border-block: var(--line);
@@ -140,6 +147,8 @@
 
 .tab[aria-pressed='true'],
 .primary {
+  --ring: #000;
+
   color: var(--ink-on);
   background: var(--ink);
 }
@@ -195,6 +204,11 @@
   flex-shrink: 0;
 }
 
+/* The color lists leave room for it. */
+.scroll:has(+ .footer) {
+  --footer: calc(50px + var(--rule));
+}
+
 .footer {
   border-top: var(--line);
 }
@@ -228,7 +242,7 @@
   background: var(--paper);
 }
 
-.button:disabled,
+.button:is(:disabled, [aria-disabled='true']),
 .tab:disabled {
   color: var(--fg-subtle);
   cursor: not-allowed;
@@ -243,7 +257,9 @@
 @media (hover: hover) {
   .tab:not([aria-pressed='true'], :disabled):hover,
   .collapse:hover,
-  .button:not(:disabled):hover {
+  .button:not(:disabled, [aria-disabled='true']):hover {
+    --ring: #000;
+
     color: var(--ink-on);
     background: var(--ink);
   }
@@ -261,13 +277,8 @@
 .panel :is(button, a):focus-visible,
 .dialog button:focus-visible,
 .button:focus-within:has(input:focus-visible) {
-  outline: 3px solid var(--paper);
+  outline: 3px solid var(--ring);
   outline-offset: -6px;
-}
-
-.primary:focus-visible,
-.tab[aria-pressed='true']:focus-visible {
-  outline-color: #000;
 }
 
 /* ---------- Readout ---------- */
@@ -351,13 +362,18 @@
   overscroll-behavior: contain;
 }
 
-/* The rules between the cells, and the cells with no course, print in the second ink. */
+/* The cells are ruled in the second ink. Each draws its own edges, over its neighbors', so a row
+   that runs out of courses just ends. */
 .group {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--rule);
   padding-bottom: var(--rule);
-  background: var(--ink-2);
+}
+
+.groupName,
+.course {
+  box-shadow: 0 0 0 var(--rule) var(--ink-2);
 }
 
 .groupName {
@@ -426,13 +442,15 @@
 }
 
 input:checked + .face {
+  --ring: #000;
+
   color: var(--ink-on);
   background: var(--ink);
 }
 
 input:focus-visible + .face {
-  outline: 3px solid var(--paper);
-  outline-offset: -3px;
+  outline: 3px solid var(--ring);
+  outline-offset: -6px;
 }
 
 @media (hover: hover) {
@@ -446,7 +464,7 @@ input:focus-visible + .face {
 /* ---------- Fields ---------- */
 
 .label,
-.color label {
+.colors label {
   display: block;
   padding: 0;
   color: var(--ink);
@@ -458,8 +476,7 @@ input:focus-visible + .face {
   text-transform: uppercase;
 }
 
-.field,
-.color {
+.field {
   position: relative;
   min-width: 0;
   padding: 0.6rem 0.8rem 0;
@@ -493,8 +510,7 @@ input:focus-visible + .face {
   display: none;
 }
 
-.field:focus-within,
-.color:focus-within {
+.field:focus-within {
   outline: 3px solid var(--paper);
   outline-offset: -3px;
 }
@@ -654,29 +670,8 @@ input:focus-visible + .face {
   grid-template-columns: 1fr 1fr;
 }
 
-.color {
-  padding-left: calc(2.25rem + 0.7rem);
-}
-
-.color + .color {
+.colors > * + * {
   border-left: var(--line);
-}
-
-.swatch {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 2.25rem;
-  border-right: var(--line);
-}
-
-/* These are the last cells, so the list opens upwards. */
-.color [role='listbox'] {
-  position: absolute;
-  top: auto;
-  right: -0.8rem;
-  bottom: calc(100% + 1.6rem);
-  left: auto;
-  z-index: 20;
 }
 
 .addToEvent > .primary {
@@ -802,14 +797,28 @@ input:focus-visible + .face {
   filter: invert(1);
 }
 
+/* Just the part of the map that the rulers don't cover. */
+.drawStage:has(:global(.mapboxgl-canvas):focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--ruler) + 1px) 0 0 calc(var(--ruler) + 1px);
+  z-index: 3;
+  border: 3px solid var(--paper);
+  outline: 2px solid #000;
+  outline-offset: -5px;
+  pointer-events: none;
+}
+
 .drawStage :global(.mapboxgl-ctrl-group button:focus-visible) {
-  outline: 3px solid var(--paper);
+  outline: 3px solid var(--ring);
   outline-offset: -4px;
   box-shadow: none;
 }
 
 @media (hover: hover) {
   .drawStage :global(.mapboxgl-ctrl-group button:not(:disabled):hover) {
+    --ring: #000;
+
     background: var(--ink);
   }
 
@@ -1319,8 +1328,22 @@ input:focus-visible + .face {
     grid-template-columns: 1fr;
   }
 
-  .color + .color {
+  .colors > * + * {
     border-top: var(--line);
     border-left: 0;
+  }
+}
+
+/* ---------- Forced colors ---------- */
+
+/* The rest is in globals.css. */
+@media (forced-colors: active) {
+  .groupName,
+  .course {
+    outline: var(--rule) solid CanvasText; /* Shadows are left out. */
+  }
+
+  .button[aria-disabled='true'] {
+    color: GrayText;
   }
 }

@@ -1,10 +1,13 @@
 import { useEffect } from 'react'
 import type { Map as MapboxMap } from 'mapbox-gl'
+import { useStill } from '../acid/motion'
 
-/** Turns the map, except while someone is dragging it or prefers reduced motion. */
+/** Turns the map, except while someone is dragging it or motion is off. */
 export function useTurn(map: MapboxMap | null, degreesPerMs: number, paused = false) {
+  const still = useStill()
+
   useEffect(() => {
-    if (!map || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!map || paused || still) return
     const canvas = map.getCanvasContainer()
     let held = false
     let last = performance.now()
@@ -27,5 +30,5 @@ export function useTurn(map: MapboxMap | null, degreesPerMs: number, paused = fa
       window.removeEventListener('pointerup', letGo)
       window.removeEventListener('pointercancel', letGo)
     }
-  }, [map, degreesPerMs, paused])
+  }, [map, degreesPerMs, paused, still])
 }

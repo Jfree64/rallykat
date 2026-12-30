@@ -23,8 +23,13 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--columns), var(--cell));
-  grid-auto-rows: minmax(var(--cell), auto);
+  grid-auto-rows: var(--cell); /* Never taller, or it would slip off the lines drawn behind it. */
   overflow: hidden;
+}
+
+/* A square of margin at the bottom, like the other sides, unless the map runs to the edge there. */
+.sheet:not([data-map]) {
+  padding-bottom: var(--cell);
 }
 
 .sheet::after {
@@ -93,6 +98,10 @@
 
 .sheet:has(.short) {
   --label-rows: 3;
+}
+
+.sheet:has(.pair) {
+  --label-rows: 4;
 }
 
 .sheet:not([data-map]) .label {
@@ -192,10 +201,11 @@
   flex-wrap: wrap;
   gap: 0.2rem 0.8em;
   align-items: center;
-  font-size: clamp(0.95rem, 1.75cqi, 1.75rem);
+  font-size: clamp(0.95rem, 2.3cqi - 0.5rem, 1.75rem);
   font-weight: 850;
   font-stretch: 118%;
   letter-spacing: -0.02em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
@@ -226,6 +236,25 @@
 .short .row dd {
   font-size: clamp(1.15rem, 3.1cqi, 3.2rem);
   line-height: 0.95;
+}
+
+/* Leaves long series names enough room for two lines on the smallest phones. */
+@container (max-width: 340px) {
+  .labelBox:not(.short) {
+    grid-template-columns: 2.8fr 7.2fr;
+  }
+
+  .row {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+  }
+
+  .pair .row {
+    gap: 0.25rem;
+  }
+
+  .pair .row dd {
+    font-size: 1rem;
+  }
 }
 
 /* ---- The bracket ---- */
@@ -300,6 +329,13 @@
   }
 }
 
+/* Nothing beside it, so it stands in the middle. */
+@media (min-width: 640px) and (max-width: 999px) {
+  .sheet:not([data-flyer]) .course {
+    grid-column: 4 / span 10;
+  }
+}
+
 @media (min-width: 1000px) {
   .sheet {
     --columns: 24;
@@ -328,6 +364,15 @@
     grid-area: 10 / 2 / span 4 / span 12;
   }
 
+  /* Two rows of big type need another square, so it moves up to still end level with the flyer. */
+  .sheet:has(.pair) .label {
+    grid-row: 9 / span 5;
+  }
+
+  .sheet:has(.pair):not([data-map]) .liquid {
+    grid-row-end: span 6;
+  }
+
   .flyer,
   .sheet:not([data-map]) .flyer {
     grid-area: 2 / 15 / span 12 / span 9;
@@ -350,34 +395,11 @@
   }
 
   /* The map gets the flyer's spot. */
+  .sheet:not([data-flyer]) {
+    padding-bottom: var(--cell);
+  }
+
   .sheet:not([data-flyer]) .map {
     grid-area: 2 / 15 / span 12 / span 9;
-  }
-}
-
-/* ---- Not found ---- */
-
-.back {
-  margin: var(--gutter) var(--gutter) 0;
-}
-
-.back a {
-  display: inline-grid;
-  place-items: center;
-  min-height: 54px;
-  padding: 0.6rem 1.5rem;
-  font-size: 1.05rem;
-  font-weight: 800;
-  font-stretch: 118%;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  color: var(--ink-on);
-  background: var(--ink);
-}
-
-@media (hover: hover) {
-  .back a:hover {
-    color: #000;
-    background: var(--paper);
   }
 }

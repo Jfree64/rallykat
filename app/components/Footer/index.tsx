@@ -20,21 +20,30 @@ export default function Footer() {
 
   return (
     <footer className={s.footer}>
-      <div className={s.columns}>
-        <p className={s.pitch}>
-          Open source, closed course bike racing. <Link href="/docs">Run your own race</Link>
-        </p>
-        <ul className={s.cities} aria-label="RallyKat on Instagram">
-          {CITIES.map(({ name, handle }) => (
-            <li key={handle}>
-              <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noopener noreferrer">
-                <span className={s.city}>{name}</span>
-                <span className={s.handle}>@{handle}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* The about page has just said all of this itself. */}
+      {pathname !== '/about' && (
+        <div className={s.columns}>
+          <p className={s.pitch}>
+            Open source, closed course bike racing.
+            {pathname !== '/docs' && (
+              <>
+                {' '}
+                <Link href="/docs">Run your own race</Link>
+              </>
+            )}
+          </p>
+          <ul className={s.cities} aria-label="RallyKat on Instagram">
+            {CITIES.map(({ name, handle }) => (
+              <li key={handle}>
+                <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noopener noreferrer">
+                  <span className={s.city}>{name}</span>
+                  <span className={s.handle}>@{handle}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Fit className={s.wordmark} slices={2} narrowSlices={4} wide={20} narrow={20}>
         RallyKat
       </Fit>

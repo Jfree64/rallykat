@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { isStill, onStillChange } from '../components/acid/motion'
 import type { City } from './cities'
 import { drawGlobe, type Inks, type View } from './drawGlobe'
 
@@ -43,7 +44,6 @@ export default function Globe({ cities, active, className }: Props) {
       paper: styles.getPropertyValue('--paper').trim(),
       font: styles.fontFamily,
     }
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     const view: View = { ...START }
     const size = { width: 0, height: 0 }
@@ -67,12 +67,12 @@ export default function Globe({ cities, active, className }: Props) {
         speed = -TURN
         const turn = turnBetween(view.lon, city.lon)
         const tilt = city.lat * 0.75 - view.lat
-        const share = calm.matches ? 1 : 1 - Math.exp(-seconds * 7)
+        const share = isStill() ? 1 : 1 - Math.exp(-seconds * 7)
         view.lon += turn * share
         view.lat += tilt * share
-        return Math.abs(turn) + Math.abs(tilt) > 0.05 && !calm.matches
+        return Math.abs(turn) + Math.abs(tilt) > 0.05 && !isStill()
       }
-      if (calm.matches) return false
+      if (isStill()) return false
       // A flick runs down to the usual pace.
       speed += (-TURN - speed) * (1 - Math.exp(-seconds * 1.6))
       view.lon += speed * seconds
@@ -147,7 +147,7 @@ export default function Globe({ cities, active, className }: Props) {
     canvas.addEventListener('pointermove', onMove)
     canvas.addEventListener('pointerup', onUp)
     canvas.addEventListener('pointercancel', onUp)
-    calm.addEventListener('change', wake)
+    const stopWatching = onStillChange(wake)
     // The names are drawn with the page's own font.
     document.fonts.ready.then(draw)
 
@@ -159,7 +159,7 @@ export default function Globe({ cities, active, className }: Props) {
       canvas.removeEventListener('pointermove', onMove)
       canvas.removeEventListener('pointerup', onUp)
       canvas.removeEventListener('pointercancel', onUp)
-      calm.removeEventListener('change', wake)
+      stopWatching()
       wakeRef.current = () => {}
     }
   }, [cities])

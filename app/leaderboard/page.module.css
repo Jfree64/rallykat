@@ -120,6 +120,8 @@
   --gap: var(--gap-s, 0px);
   --lead: var(--lead-s, 0px);
   --wrap: var(--wrap-s, nowrap);
+  --points-start: var(--points-start-s);
+  --unit: var(--unit-s, left);
   --points: max(4.8cqi, var(--type) * 0.5);
 
   flex: none;
@@ -183,7 +185,7 @@
   flex: none;
   width: calc(var(--points-em) * 1em);
   height: 0.714em; /* Like the name. Small ones hang below it. */
-  margin-left: calc(var(--lead) + 0.3em);
+  margin-left: calc(var(--lead) + 0.5em);
   padding-top: 0.083em;
   font-size: var(--points);
   line-height: 0.714;
@@ -205,6 +207,7 @@
   font-size: 0.7em;
   font-weight: 700;
   font-stretch: 68%;
+  text-align: var(--unit);
 }
 
 .rider:focus-visible {
@@ -240,6 +243,8 @@
     --gap: var(--gap-m, 0px);
     --lead: var(--lead-m, 0px);
     --wrap: var(--wrap-m, nowrap);
+    --points-start: var(--points-start-m);
+    --unit: var(--unit-m, left);
     --points: max(2.4cqi, var(--type) * 0.5);
   }
 }
@@ -251,6 +256,8 @@
     --gap: var(--gap-l, 0px);
     --lead: var(--lead-l, 0px);
     --wrap: var(--wrap-l, nowrap);
+    --points-start: var(--points-start-l);
+    --unit: var(--unit-l, left);
     --points: max(1.5cqi, var(--type) * 0.5);
   }
 }

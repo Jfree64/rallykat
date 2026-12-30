@@ -6,9 +6,8 @@ import Fit from '../components/acid/Fit'
 import { measure } from '../components/acid/fitText'
 import CourseMap from '../components/CourseMap'
 import { DEFAULT_COLORS, courseCamera } from '../components/CourseMap/course'
-import { flattenCourse } from '../components/CourseMap/CoursePlan'
-import type { CourseShape } from '../lib/courseShape'
 import type { SanityEventMapItem } from '../lib/sanity'
+import { flattenCourse, type CourseShape } from '../utils/courseShape'
 import { buildGPX, calculateDistanceFeet, courseFileName, parseGPX, type TrackPoint } from '../utils/gpxParser'
 import AddToEvent from './AddToEvent'
 import ColorFields from './ColorFields'
@@ -73,6 +72,8 @@ type Props = {
 
 export default function Mapmaker({ shapes }: Props) {
   const [mode, setMode] = useState<Mode>(VIEW)
+  // Not on the first load, when the focus belongs at the top of the page.
+  const [switched, setSwitched] = useState(false)
   const [colors, setColors] = useState(DEFAULT_COLORS)
   const [events, setEvents] = useState<SanityEventMapItem[]>([])
   const [saved, setSaved] = useState<SavedCourse[]>([])
@@ -173,12 +174,17 @@ export default function Mapmaker({ shapes }: Props) {
     }
   }
 
-  const draw = () => setMode({ name: 'draw', draft: loadDraft() ?? { name: '', points: [], closed: false } })
+  const switchTo = (next: Mode) => {
+    setMode(next)
+    setSwitched(true)
+  }
+
+  const draw = () => switchTo({ name: 'draw', draft: loadDraft() ?? { name: '', points: [], closed: false } })
 
   const edit = async () => {
     if (!selected || !points) return
     if (hasDraft && !(await confirm('You have an unfinished drawing. Discard it?', 'Discard', 'Keep it'))) return
-    setMode({
+    switchTo({
       name: 'draw',
       draft: {
         ...openLoop(points),
@@ -192,7 +198,7 @@ export default function Mapmaker({ shapes }: Props) {
   const closeDrawing = () => {
     storeDraft(null)
     setHasDraft(false)
-    setMode(VIEW)
+    switchTo(VIEW)
   }
 
   const finishDrawing = (draft: CourseDraft) => {
@@ -234,7 +240,7 @@ export default function Mapmaker({ shapes }: Props) {
           colors={colors}
           onColorsChange={setColors}
           onDraw={draw}
-          onClose={() => setMode(VIEW)}
+          onClose={() => switchTo(VIEW)}
         />
       </main>
     )
@@ -262,7 +268,8 @@ export default function Mapmaker({ shapes }: Props) {
 
       <Panel
         title="Mapmaker"
-        tabs={{ current: 'courses', draw, video: ready ? () => setMode({ name: 'video' }) : undefined }}
+        tabs={{ current: 'courses', draw, video: ready ? () => switchTo({ name: 'video' }) : undefined }}
+        focusOnMount={switched}
       >
         {error && <p className={s.error} role="alert">{error}</p>}
         {hasDraft && <button type="button" className={`${s.primary} ${s.resume}`} onClick={draw}>Resume drawing</button>}

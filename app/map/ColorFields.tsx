@@ -23,26 +23,22 @@ export default function ColorFields({ colors, onChange }: Props) {
 
   return (
     <div className={s.colors}>
-      <div className={s.color}>
-        <span className={s.swatch} style={{ background: colors.start }} />
-        <ColorPicker
-          label="Color 1"
-          value={text.start}
-          onChange={(value) => change('start', value)}
-          inputClassName={s.input}
-          placeholder="Start color (#RRGGBB or name)"
-        />
-      </div>
-      <div className={s.color}>
-        <span className={s.swatch} style={{ background: colors.end }} />
-        <ColorPicker
-          label="Color 2"
-          value={text.end}
-          onChange={(value) => change('end', value)}
-          inputClassName={s.input}
-          placeholder="End color (#RRGGBB or name)"
-        />
-      </div>
+      <ColorPicker
+        label="Color 1"
+        color={colors.start}
+        value={text.start}
+        onChange={(value) => change('start', value)}
+        inputClassName={s.input}
+        placeholder="Start color (#RRGGBB or name)"
+      />
+      <ColorPicker
+        label="Color 2"
+        color={colors.end}
+        value={text.end}
+        onChange={(value) => change('end', value)}
+        inputClassName={s.input}
+        placeholder="End color (#RRGGBB or name)"
+      />
     </div>
   )
 }

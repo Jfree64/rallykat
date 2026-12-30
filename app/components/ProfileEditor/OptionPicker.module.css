@@ -49,10 +49,11 @@
   background: var(--ink);
 }
 
+/* Inside the box, so its rule moves to a shadow. */
 .radio:focus-visible + .face {
-  position: relative;
-  z-index: 1;
-  outline: 3px solid var(--paper);
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+  box-shadow: 0 0 0 2px var(--ink);
 }
 
 @media (hover: hover) {

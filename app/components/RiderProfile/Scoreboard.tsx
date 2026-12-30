@@ -6,16 +6,22 @@ import type { Stat } from './stats'
 import page from './index.module.css'
 import s from './Scoreboard.module.css'
 
+const SHORT_RECORD = 5 // The most heats whose marks fit in a cell beside the lead.
+
 /** The headline numbers, with the one that matters most as big as it goes. */
 export default function Scoreboard({ stats, races }: { stats: Stat[]; races: RaceResult[] }) {
   if (stats.length === 0) return null
   const [lead, ...rest] = stats
   const heatWins = stats.find((stat) => stat.label === 'Heat wins')
   const cells = rest.filter((stat) => stat !== heatWins)
+  const hasHeats = heatWins && lead !== heatWins
+  // A longer record gets a row of its own, as wide as the board.
+  const long = races.reduce((count, race) => count + race.heats.length, 0) > SHORT_RECORD
+  const beside = cells.length + (hasHeats && !long ? 1 : 0)
 
   return (
     <section aria-label="Career stats">
-      <dl className={cells.length > 0 ? s.board : `${s.board} ${s.alone}`} style={{ '--cells': cells.length } as CSSProperties}>
+      <dl className={beside > 0 ? s.board : `${s.board} ${s.alone}`} style={{ '--cells': beside } as CSSProperties}>
         <div className={s.lead}>
           {/* "Races: 1 race" and "Points: 13 pts" only need saying once. */}
           <dt className={lead.unit && lead !== heatWins ? page.srOnly : s.label}>{lead.label}</dt>
@@ -30,8 +36,8 @@ export default function Scoreboard({ stats, races }: { stats: Stat[]; races: Rac
         {cells.map((stat, i) => (
           <Cell key={stat.label} stat={stat} className={i === 0 && cells.length % 2 ? s.odd : undefined} />
         ))}
-        {heatWins && lead !== heatWins && (
-          <Cell stat={heatWins} className={s.heats}>
+        {hasHeats && (
+          <Cell stat={heatWins} className={long ? `${s.heats} ${s.long}` : s.heats}>
             <CareerTicks races={races} />
           </Cell>
         )}
