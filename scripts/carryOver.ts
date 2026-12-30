@@ -21,8 +21,8 @@ const same = (a: string | null | undefined, b: string) => a?.trim().toLowerCase(
 const list = (series: StandingsSeries[]) => series.map((one) => `"${one.name}"`).join(', ') || 'none'
 
 /**
- * `chosen` is the series name or id given for each field. Most Wanted and Empire Fall are found by
- * name without it. Season 1 never is: its series has another name, so someone has to say which.
+ * `chosen` is the series name or id given for each field. Without it, series are found by the names
+ * in legacySeasons.ts.
  */
 export function planCarryOver(
   series: StandingsSeries[],
@@ -51,12 +51,6 @@ export function planCarryOver(
 
     const pick = chosen[field]
     const guesses = series.filter((one) => seriesNames.some((guess) => same(one.name, guess)))
-    if (!pick && field === 'score') {
-      plan.notes.push(
-        `${name}: not moved. Say which series it was with --season-1 "<name>"${guesses.length === 1 ? ` (probably "${guesses[0].name}")` : ''}. Until then the site keeps reading the old field.`,
-      )
-      continue
-    }
     const matches = pick ? series.filter((one) => one._id === pick || same(one.name, pick)) : guesses
     if (matches.length !== 1) {
       plan.problems.push(

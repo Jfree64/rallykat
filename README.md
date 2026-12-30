@@ -128,11 +128,11 @@ Most Wanted, Empire Fall and Season 1 were typed into fields on each player. Unt
 2. Do a dry run. It prints the standings before and after, and changes nothing. `.env.local` needs the two Sanity variables.
 
    ```sh
-   npm run carry-over -- --season-1 "NYC Spring 2025"
+   npm run carry-over
    ```
 
-   Season 1's series isn't recorded anywhere, so check that it really was NYC Spring 2025. Without `--season-1`, that season stays where it is. If the other two aren't found by name, use `--most-wanted "<series>"` and `--empire-fall "<series>"`.
-3. Add `--write` to save. This needs `SANITY_API_WRITE_TOKEN` (or `SANITY_WRITE_TOKEN`). It saves a backup to `backups/` first, saves everything or nothing, and skips seasons that are already moved, so it's safe to run again.
+   Season 1 goes to NYC Spring 2025. If a series isn't found by name, say which one it is with `--season-1 "<series>"`, `--empire-fall "<series>"` or `--most-wanted "<series>"`.
+3. Run `npm run carry-over -- --write` to save. This needs `SANITY_API_WRITE_TOKEN` (or `SANITY_WRITE_TOKEN`). It saves a backup to `backups/` first, saves everything or nothing, and skips seasons that are already moved, so it's safe to run again.
 
 It never changes the players. To undo it, clear **Carried-over points** and **Carried over from** on the series.
 

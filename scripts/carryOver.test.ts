@@ -16,11 +16,14 @@ const points = (all: StandingsSeries[]) => {
   return [seasons.map((season) => season.riders), career]
 }
 
-test('Season 1 isn’t moved until someone says where', () => {
+test('finds each season’s series by name', () => {
   const plan = planCarryOver(series, pastPlayers)
-  assert.deepEqual(plan.moves.map((move) => [move.field, move.series.name]), [['mwScore', 'Most Wanted'], ['efScore', 'Empire Fall']])
-  assert.deepEqual(plan.problems, [])
-  assert.match(plan.notes[0], /probably "NYC Spring 2025"/)
+  assert.deepEqual(plan.moves.map((move) => [move.field, move.series.name]), [
+    ['mwScore', 'Most Wanted'],
+    ['efScore', 'Empire Fall'],
+    ['score', 'NYC Spring 2025'],
+  ])
+  assert.deepEqual([plan.problems, plan.notes], [[], []])
   assert.deepEqual(points(applyPlan(series, plan)), points(series))
 })
 

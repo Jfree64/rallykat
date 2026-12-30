@@ -2,7 +2,7 @@
 // it would do unless you add --write, and it never changes the players. The README has the steps.
 //
 //   npm run carry-over -- [--write]
-//     --season-1 "<series>"      which series the Season 1 scores are from
+//     --season-1 "<series>"      only if it isn't called NYC Spring 2025
 //     --most-wanted "<series>"   only if it isn't called Most Wanted
 //     --empire-fall "<series>"   only if it isn't called Empire Fall or Empire Fall 2025
 
