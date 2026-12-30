@@ -18,15 +18,15 @@ function tally(night: Night) {
   return [...counts].sort(([a], [b]) => a - b)
 }
 
-test('24 riders: 1, 2 and 3 for rounds, then 7, 5 and 3', () => {
-  assert.deepEqual(tally(raceAll(started(24))), [[1, 12], [2, 6], [3, 4], [5, 1], [7, 1]])
+test('24 riders: 1, 2 and 3 for rounds, then 7, 6 and 5', () => {
+  assert.deepEqual(tally(raceAll(started(24))), [[1, 12], [2, 6], [3, 3], [5, 1], [6, 1], [7, 1]])
 })
 
-test('16 riders: a two-up final pays 7 and 5, and the losing semi-finalists get 3', () => {
-  assert.deepEqual(tally(raceAll(started(16))), [[1, 8], [2, 4], [3, 2], [5, 1], [7, 1]])
+test('16 riders: a two-up final pays 7 and 6, and the losing semi-finalists get 3', () => {
+  assert.deepEqual(tally(raceAll(started(16))), [[1, 8], [2, 4], [3, 2], [6, 1], [7, 1]])
 })
 
-test('a redemption rider scores no more on the way, but gets the podium', () => {
+test('a redemption rider scores no more on the way, but gets the extra for the podium', () => {
   let night = started(17)
   for (const id of ['r1h01', 'r1h02']) night = race(night, id)
   night = fillWithRedemption(night, 'r1h10', 0, 'p02')
@@ -39,7 +39,7 @@ test('a redemption rider scores no more on the way, but gets the podium', () => 
   const final = getHeat(night, 'r4h01')
   const winner = heatRiders(final).find((id) => id !== 'p02')!
   night = confirmHeat(night, 'r4h01', { winner, second: 'p02' }, 1)
-  assert.deepEqual([resultOf(night, 'p02')!.place, pointsOf(night, 'p02')], [2, 5])
+  assert.deepEqual([resultOf(night, 'p02')!.place, pointsOf(night, 'p02')], [2, 3])
   assert.deepEqual(journeyOf(night.heats, 'p02'), { outLevel: 1, redeemed: 1 })
 })
 
@@ -87,7 +87,7 @@ test('a corrected winner moves the points', () => {
   const night = raceAll(started(16))
   const [first, second] = heatRiders(night.heats.at(-1)!)
   const after = correctResult(night, night.heats.at(-1)!.id, { winner: second })
-  assert.deepEqual([pointsOf(after, first), pointsOf(after, second)], [5, 7])
+  assert.deepEqual([pointsOf(after, first), pointsOf(after, second)], [6, 7])
 })
 
 test('bonuses and corrections survive everything but leaving the race', () => {
@@ -115,7 +115,7 @@ test('someone who came in costume but never raced gets just the bonus', () => {
 
 test('the series’ own rules are used', () => {
   const night = { ...raceAll(started(4)), rules: { showUp: 2, perWin: 0, places: [10, 8], defaultBonus: 1 } }
-  assert.deepEqual(tally(night), [[2, 2], [8, 1], [10, 1]])
+  assert.deepEqual(tally(night), [[2, 2], [10, 1], [12, 1]])
 })
 
 test('publishes the heats the site already understands', () => {
@@ -137,7 +137,7 @@ test('a final one rider missed still publishes', () => {
   const [a, b, c] = heatRiders(getHeat(night, 'r4h01'))
   night = confirmHeat(withdrawRider(night, c), 'r4h01', { winner: a }, 1)
   assert.deepEqual(toSanityHeats(night).at(-1)!.players.map((p) => p._ref), [a, b])
-  assert.deepEqual([a, b, c].map((id) => [pointsOf(night, id), resultOf(night, id)!.place]), [[7, 1], [5, 2], [4, null]])
+  assert.deepEqual([a, b, c].map((id) => [pointsOf(night, id), resultOf(night, id)!.place]), [[7, 1], [6, 2], [4, null]])
 })
 
 test('fingerprints spot changed results and ignore the empty heats of a new event', () => {

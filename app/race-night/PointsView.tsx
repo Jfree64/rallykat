@@ -98,11 +98,11 @@ function Published({ night, status, finished }: { night: Night; status: SyncStat
 }
 
 function Rules({ rules }: { rules: PointsRules }) {
-  const places = rules.places.slice(0, 3)
+  const places = rules.places.slice(0, 3).map((points, i) => `${points} for ${PLACES[i]}`)
   return (
     <p className={s.muted}>
       {rules.showUp} for showing up and {rules.perWin} for each win until a rider’s first loss, except in redemption heats.
-      The final pays {places.join(', ')} instead. Bonuses go on top.
+      The final adds {places.join(', ')}. Bonuses go on top.
     </p>
   )
 }

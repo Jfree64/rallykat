@@ -79,11 +79,11 @@ Don't edit an event's heats or results in the Studio during a race, and don't pu
 
 ## Points
 
-The rules are the same as everywhere on the site: see [Points](../README.md#points) in the README. In short, 1 for showing up, 1 for each win until a rider's first loss, or 7, 5 and 3 in total for the podium, plus bonuses.
+The rules are the same as everywhere on the site: see [Points](../README.md#points) in the README. In short, 1 for showing up, 1 for each win until a rider's first loss, 3, 2 or 1 more for the podium, plus bonuses.
 
 - A win in a **redemption heat** adds nothing. That goes for both riders, so a rider whose first race is against a redemption rider gets 1 for showing up, win or lose.
 - A **walkover** counts as a win. A no-show gets nothing. Someone who drops out later keeps what they had.
-- A **two-up final** has no 3rd place. The riders who lost in the semi-finals get 3 under the normal rule.
+- A **two-up final** has no 3rd place. The riders who lost in the semi-finals keep what they had, which is 3 if they never lost before.
 - If a series has its own **Points rules** in the Studio, the app uses the ones from when the race was opened on the phone.
 
 Points go online when the last heat is decided, not before. If you reopen a heat, they come off the leaderboard until the night is finished again.

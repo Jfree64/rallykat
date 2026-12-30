@@ -195,7 +195,7 @@ test('points go up with the last heat, in the same write, and come down if it’
   assert.equal(resultsOf(api), undefined)
   await sync(api, at(night, 41))
   assert.equal(resultsOf(api)!.length, 24)
-  assert.equal(total(api), 12 + 12 + 9 + 15)
+  assert.equal(total(api), 12 + 12 + 9 + 18)
   assert.equal(api.writes, 2)
   await sync(api, at(reopenHeat(night, 'r4h01'), 42))
   assert.equal(resultsOf(api), undefined)
@@ -209,7 +209,7 @@ test('sending a finished night again never adds anything', async () => {
   const answers = await Promise.all([40, 40, 41, 42].map((version) => sync(api, at(night, version))))
   assert.ok(answers.some((answer) => answer.ok))
   assert.equal(code(await sync(api, at(night, 43))), 'ok')
-  assert.equal(total(api), 48)
+  assert.equal(total(api), 51)
 })
 
 test('a correction and a late bonus replace the results', async () => {
@@ -221,8 +221,8 @@ test('a correction and a late bonus replace the results', async () => {
   assert.equal(code(await sync(api, at(fixed, 41))), 'ok')
   const row = (id: string) => resultsOf(api)!.find((r) => r.player._ref === id)
   assert.partialDeepStrictEqual(row(b), { points: 7, place: 1 })
-  assert.partialDeepStrictEqual(row(a), { points: 5, place: 2, bonusPoints: 1, bonusReason: 'Costume' })
-  assert.equal(total(api), 48)
+  assert.partialDeepStrictEqual(row(a), { points: 6, place: 2, bonusPoints: 1, bonusReason: 'Costume' })
+  assert.equal(total(api), 51)
 })
 
 test('points corrected in the Studio aren’t overwritten without asking', async () => {

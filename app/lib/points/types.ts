@@ -4,7 +4,7 @@
 export interface PointsRules {
   showUp: number
   perWin: number
-  /** Best first. A place that isn't listed is scored like any other finish. */
+  /** Added for a place in the final, best first. A place that isn't listed adds nothing. */
   places: number[]
   defaultBonus: number
 }

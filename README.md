@@ -103,7 +103,7 @@ Points are kept per race, in the event's **Results and points**: one row per rid
 
 - Everyone who races gets **1** for showing up.
 - Each win is **1** more, until a rider's first loss. Wins in redemption heats don't count.
-- The final pays **7, 5 and 3** for the whole race, instead of the points above. That goes for redemption riders too. A final of two has no 3rd place.
+- The podium adds **3, 2 and 1** for 1st, 2nd and 3rd. Winning the final isn't also a win. So on a night with three rounds before the final, someone who never lost before it ends up with 7, 6 or 5. A redemption rider adds the same 3, 2 or 1 to what they had. A final of two has no 3rd place.
 - A bonus, usually **1**, goes on top.
 
 The numbers are in [`app/lib/points/defaultRules.ts`](app/lib/points/defaultRules.ts). To score one series differently, fill in its **Points rules** in the Studio. Changing them doesn't touch results that are already in.

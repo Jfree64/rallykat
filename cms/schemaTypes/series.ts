@@ -63,7 +63,7 @@ export default {
           title: "For the podium",
           type: "array",
           of: [{ type: "number" }],
-          description: "Default: 7, 5, 3. First place first. It's the total for the race, not extra.",
+          description: "Default: 3, 2, 1. First place first. Added to the points above. The win in the final doesn't count as a win too.",
           validation: (Rule: any) => Rule.max(3),
         },
         {

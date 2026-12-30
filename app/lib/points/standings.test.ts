@@ -87,7 +87,7 @@ test('a new series adds up its races and leads the list, migrated or not', () =>
     assert.equal(standings.seasons[0].name, 'Home for the Holidays')
     assert.deepEqual(board(standings.seasons[0].riders, 2), [
       [1, 'p53', 15],
-      [2, 'p25', 8],
+      [2, 'p25', 9],
     ])
     assert.equal(standings.career.find((rider) => rider.playerId === 'p53')?.points, 15 + 14)
     assert.deepEqual(getSeasonPoints(standings, 'p53').map((season) => season.rank), [1, 2])

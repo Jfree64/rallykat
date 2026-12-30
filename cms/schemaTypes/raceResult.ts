@@ -15,7 +15,7 @@ export default {
       name: "points",
       title: "Race points",
       type: "number",
-      description: "Without the bonus. Usually 1 for showing up plus 1 per win, or 7, 5 or 3 for the podium.",
+      description: "Without the bonus. Usually 1 for showing up, 1 per win, and 3, 2 or 1 more for the podium.",
       validation: (Rule: any) => Rule.required().min(0),
     },
     {

@@ -7,10 +7,10 @@ import type { PointsRules } from './types.ts'
 export const DEFAULT_POINTS_RULES: PointsRules = {
   /** For racing at all, even in just a redemption heat. */
   showUp: 1,
-  /** For each win before a rider's first loss. Redemption heats don't count. */
+  /** For each win before a rider's first loss. Redemption heats and the final don't count. */
   perWin: 1,
-  /** What 1st, 2nd and 3rd in the final get for the whole race, instead of the points above. */
-  places: [7, 5, 3],
+  /** What 1st, 2nd and 3rd in the final get on top of the points above. */
+  places: [3, 2, 1],
   /** What the bonus button gives. The organizer can change the number. */
   defaultBonus: 1,
 }

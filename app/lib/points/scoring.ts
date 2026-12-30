@@ -63,6 +63,9 @@ export interface ScoreOptions {
 export function scoreRace(heats: ScoredHeat[], { rules: seriesRules, bonuses = {} }: ScoreOptions = {}): RiderResult[] {
   const rules = resolveRules(seriesRules)
   const raced = heats.filter((heat) => heat.winner || heat.nobodyWon).sort(byRaceOrder)
+  // From all the heats, so a final that's still to come isn't mistaken for the round before it.
+  const final = findFinal(heats)
+  const places = getPlaces(final)
   const wins = new Map<string, number>()
   const beaten = new Set<string>()
 
@@ -70,21 +73,19 @@ export function scoreRace(heats: ScoredHeat[], { rules: seriesRules, bonuses = {
     for (const id of ridersIn(heat)) {
       if (!wins.has(id)) wins.set(id, 0)
       if (id !== heat.winner) beaten.add(id)
-      // A redemption rider doesn't earn anything for progressing.
-      else if (!heat.redemption && !beaten.has(id)) wins.set(id, wins.get(id)! + 1)
+      // A redemption rider doesn't earn anything for progressing. The final pays for places instead.
+      else if (heat !== final && !heat.redemption && !beaten.has(id)) wins.set(id, wins.get(id)! + 1)
     }
   }
 
-  // From all the heats, so a final that's still to come isn't mistaken for the round before it.
-  const places = getPlaces(findFinal(heats))
   return [...wins]
     .map(([playerId, won]) => {
       const place = places.get(playerId) ?? null
-      const forPlace = place ? rules.places[place - 1] : undefined
+      const forPlace = (place && rules.places[place - 1]) || 0
       const bonus = bonuses[playerId]
       return {
         playerId,
-        points: forPlace ?? rules.showUp + won * rules.perWin,
+        points: rules.showUp + won * rules.perWin + forPlace,
         place,
         bonusPoints: bonus?.points ?? 0,
         bonusReason: bonus?.reason?.trim() || null,

@@ -39,17 +39,24 @@ test('two wins are exactly the 14 points in the Studio', () => {
   assert.equal(pastPlayers.find((player) => player._id === 'p53')?.efScore, 14)
 })
 
-test('the final pays 7, 5 and 3 for the whole race', () => {
+test('the podium adds 3, 2 and 1 to what a rider already has', () => {
   const [first, second, third] = scoreRace(pastRace('Imperium'))
   assert.deepEqual([first.playerId, first.place, first.points], ['p53', 1, 7])
-  assert.deepEqual([second.playerId, second.place, second.points], ['p25', 2, 5])
-  // Lost in round 2, then raced on because the winner of that heat didn't.
+  assert.deepEqual([second.playerId, second.place, second.points], ['p25', 2, 6])
+  // Won round 1 and lost round 2, then raced on because the winner of that heat didn't.
   assert.deepEqual([third.playerId, third.place, third.points], ['p50', 3, 3])
 })
 
-test('a redemption rider on the podium gets the same as anyone', () => {
+test('p25’s Empire Fall score only fits if a redemption rider’s podium is added on', () => {
+  // 2nd at Imperium without losing before it, and 3rd at Carthage through redemption.
+  const total = (['Imperium', 'Carthage'] as const).map((race) => pointsOf(scoreRace(pastRace(race))).p25)
+  assert.deepEqual(total, [6, 3])
+  assert.equal(pastPlayers.find((player) => player._id === 'p25')?.efScore, 10)
+})
+
+test('a redemption rider on the podium gets the same extra as anyone', () => {
   const nos = scoreRace(pastRace('NOS')).find((result) => result.playerId === 'p41')
-  assert.deepEqual([nos?.place, nos?.points], [2, 5])
+  assert.deepEqual([nos?.place, nos?.points], [2, 3])
   const carthage = scoreRace(pastRace('Carthage')).find((result) => result.playerId === 'p25')
   assert.deepEqual([carthage?.place, carthage?.points], [3, 3])
 })
@@ -93,7 +100,7 @@ test('a final of two has no third place', () => {
     heat(3, 1, 'a e', 'e'),
   ])
   assert.deepEqual(results.map(({ playerId, points, place }) => [playerId, points, place]).slice(0, 4), [
-    ['e', 7, 1],
+    ['e', 6, 1],
     ['a', 5, 2],
     ['c', 2, null],
     ['g', 2, null],
@@ -103,7 +110,7 @@ test('a final of two has no third place', () => {
 test('losing the semi-final of a four-round night is worth 3', () => {
   const nos = pastRace('NOS').map((one) => (one.level === 4 ? { ...one, players: ['p13', 'p25'], winner: 'p13', second: null } : one))
   const points = pointsOf(scoreRace(nos))
-  assert.deepEqual([points.p13, points.p25, points.p19, points.p38], [7, 5, 3, 3])
+  assert.deepEqual([points.p13, points.p25, points.p19, points.p38], [7, 6, 3, 3])
 })
 
 test('without second written down, only the winner of a final of three has a place', () => {
@@ -151,6 +158,6 @@ test('a series can score differently, and gets the defaults for the rest', () =>
   assert.equal(resolveRules({ showUp: 0 }).showUp, 0)
 
   const points = pointsOf(scoreRace(pastRace('Carthage'), { rules: { showUp: 2, perWin: 3, places: [20, 10] } }))
-  assert.deepEqual([points.p53, points.p41, points.p43], [20, 10, 8])
-  assert.equal(points.p25, 5, 'third isn’t listed, so it’s scored like any other finish')
+  assert.deepEqual([points.p53, points.p41, points.p43], [31, 21, 8])
+  assert.equal(points.p25, 5, 'third isn’t listed, so it adds nothing')
 })
