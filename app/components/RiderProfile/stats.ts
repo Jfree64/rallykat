@@ -16,19 +16,6 @@ export type Stat = {
   unit?: string
 }
 
-export type Season = { name: string; points: number; rank: number | null }
-
-/** Seasons the rider has points in, newest first. */
-export function getSeasons(
-  player: (Pick<PlayerRecord, 'mwScore' | 'efScore' | 'score'> & { mwRank?: number | null }) | null,
-): Season[] {
-  return [
-    { name: 'Most Wanted', points: player?.mwScore ?? 0, rank: player?.mwRank ?? null },
-    { name: 'Empire Fall', points: player?.efScore ?? 0, rank: null },
-    { name: 'Season 1', points: player?.score ?? 0, rank: null },
-  ].filter((season) => season.points > 0)
-}
-
 /**
  * The headline numbers, most important first. Anything we have no data for is left out rather than
  * shown as zero.
@@ -36,7 +23,7 @@ export function getSeasons(
 export function getHeadlineStats(player: PlayerRecord | null): Stat[] {
   if (!player) return []
   const stats: Stat[] = []
-  const [latest] = getSeasons(player)
+  const [latest] = player.seasons
   if (latest?.rank) {
     stats.push({ label: 'Rank', value: latest.rank, suffix: ordinalSuffix(latest.rank), note: latest.name })
   }
@@ -66,7 +53,7 @@ export function getHeadlineStats(player: PlayerRecord | null): Stat[] {
 /** One line for link previews, e.g. "1st in Most Wanted · 27 points · 12 heat wins". */
 export function describeRecord(player: PlayerRecord | null): string | null {
   if (!player) return null
-  const [latest] = getSeasons(player)
+  const [latest] = player.seasons
   const parts = [
     latest?.rank && `${latest.rank}${ordinalSuffix(latest.rank)} in ${latest.name}`,
     latest && `${latest.points} ${latest.points === 1 ? 'point' : 'points'}${latest.rank ? '' : ` in ${latest.name}`}`,

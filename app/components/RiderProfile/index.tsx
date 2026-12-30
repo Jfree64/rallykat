@@ -15,7 +15,7 @@ import Results from './Results'
 import RiderCover from './RiderCover'
 import Scoreboard from './Scoreboard'
 import { Rivals, Seasons } from './Tables'
-import { getHeadlineStats, getRivals, getSeasons } from './stats'
+import { getHeadlineStats, getRivals } from './stats'
 import s from './index.module.css'
 
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -99,8 +99,10 @@ export default function RiderProfile({ profile, player, resultsFailed = false }:
 
   const races = player?.races ?? []
   const stats = getHeadlineStats(player)
-  const seasons = getSeasons(player)
+  const seasons = player?.seasons ?? []
+  const career = player?.careerPoints ?? null
   const rivals = getRivals(races)
+  const showSeasons = seasons.length > 1 || (seasons.length === 1 && career !== null)
   const hasNoResults = races.length === 0 && seasons.length === 0 && !resultsFailed
 
   const ink = riderInk(profile?.color || player?.color)
@@ -198,10 +200,10 @@ export default function RiderProfile({ profile, player, resultsFailed = false }:
           </section>
         )}
 
-        {/* One season is already in the headline numbers. */}
-        {(seasons.length > 1 || rivals.length > 0) && (
+        {/* On its own, a season is already in the headline numbers. */}
+        {(showSeasons || rivals.length > 0) && (
           <div className={s.tables}>
-            {seasons.length > 1 && <Seasons seasons={seasons} />}
+            {showSeasons && <Seasons seasons={seasons} career={career} />}
             {rivals.length > 0 && <Rivals rivals={rivals} />}
           </div>
         )}

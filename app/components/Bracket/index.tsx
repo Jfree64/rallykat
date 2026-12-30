@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import type { SeasonPoints } from '../../lib/points/types.ts'
 import type { Rider } from '../../lib/riders'
 import LiquidPattern from '../acid/LiquidPattern'
 import { measure } from '../acid/fitText'
@@ -14,11 +15,13 @@ export interface BracketProps {
   heats?: BracketHeat[] | null
   /** Profile details by Sanity player id. */
   riders?: Record<string, Rider>
+  /** Points by season, by Sanity player id. */
+  seasons?: Record<string, SeasonPoints[]>
 }
 
 const NAME_TRACKING = -0.02
 
-export default function Bracket({ heats, riders }: BracketProps) {
+export default function Bracket({ heats, riders, seasons }: BracketProps) {
   const layout = useMemo(() => (hasBracket(heats) ? layoutBracket(heats!) : null), [heats])
   const [selected, setSelected] = useState<string | null>(null)
   const path = useMemo(() => (layout && selected ? getPath(layout, selected) : null), [layout, selected])
@@ -188,6 +191,7 @@ export default function Bracket({ heats, riders }: BracketProps) {
             <PlayerInfo
               player={selectedPlayer}
               rider={riders?.[selectedPlayer._id]}
+              seasons={seasons?.[selectedPlayer._id]}
               stats={path.stats}
               finalRank={path.rank ?? undefined}
               onClose={clear}

@@ -40,7 +40,8 @@
   margin: 0;
   padding: 0.14em calc(0.3em + var(--slant)) 0 0.36em;
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 4.6vw, 5.4rem);
+  /* A long name shrinks to leave some of the flag. */
+  font-size: min(clamp(1.4rem, 4.6vw, 5.4rem), (86vw - 2 * var(--gutter) - var(--slant)) / (var(--name-em, 1) + 0.66));
   font-weight: 400;
   line-height: 0.8;
   letter-spacing: -0.02em;
@@ -55,6 +56,50 @@
   flex: 1;
   min-width: 0;
   margin-left: calc(var(--slant) * -1);
+}
+
+/* ---- Seasons ---- */
+
+.seasons ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seasonLink {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-stretch: 68%;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+}
+
+.seasonLink[aria-current] {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+.seasonLink:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: 0;
+}
+
+@media (hover: hover) {
+  .seasonLink:hover {
+    color: var(--ink-on);
+    background: var(--paper);
+    border-color: var(--paper);
+  }
 }
 
 /* ---- Lineup ---- */

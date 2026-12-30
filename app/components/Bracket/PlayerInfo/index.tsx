@@ -1,10 +1,10 @@
 import Link from 'next/link'
+import type { SeasonPoints } from '../../../lib/points/types.ts'
 import type { Rider } from '../../../lib/riders'
 import type { SanityPlayerRef } from '../../../lib/sanity'
 import Fit from '../../acid/Fit'
 import RiderAvatar from '../../ProfileEditor/RiderAvatar'
 import { riderColorVars } from '../../ProfileEditor/riderColor'
-import { getSeasons } from '../../RiderProfile/stats'
 import type { Rank } from '../geometry'
 import s from './index.module.css'
 
@@ -14,6 +14,8 @@ interface Props {
   player: SanityPlayerRef
   /** Their profile details. Missing if profiles couldn't be loaded. */
   rider?: Rider
+  /** Their points by season, newest first. */
+  seasons?: SeasonPoints[]
   stats: { appearances: number; wins: number; losses: number }
   finalRank?: Rank
   onClose: () => void
@@ -35,13 +37,12 @@ function Rows({ title, rows }: { title: string; rows: [string, number][] }) {
   )
 }
 
-export default function PlayerInfo({ player, rider, stats, finalRank, onClose }: Props) {
+export default function PlayerInfo({ player, rider, seasons = [], stats, finalRank, onClose }: Props) {
   const { name, nickname, handle, emoji, color, avatarUrl, href } = rider ?? {
     ...player,
     avatarUrl: null,
     href: `/players/${player._id}`,
   }
-  const seasons = getSeasons(player)
   const results: [string, number][] = [
     ['Wins', stats.wins],
     ['Losses', stats.losses],
@@ -82,7 +83,7 @@ export default function PlayerInfo({ player, rider, stats, finalRank, onClose }:
       <Rows title="Event Stats" rows={results} />
       {seasons.length > 0 && (
         <div className={s.seasons}>
-          <Rows title="Season Points" rows={seasons.map((season) => [season.name, season.points])} />
+          <Rows title="Season Points" rows={seasons.map(({ name: season, points }) => [season, points])} />
         </div>
       )}
 
