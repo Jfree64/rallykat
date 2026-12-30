@@ -10,9 +10,11 @@ import Liquid from '../../components/acid/Liquid'
 import Bracket from '../../components/Bracket'
 import { hasBracket } from '../../components/Bracket/geometry'
 import EventCourseMap from '../../components/CourseMap/EventCourseMap'
+import LiveRace from '../../components/LiveRace'
 import { getCourseShape } from '../../lib/courseShape'
+import { buildStandings, getSeasonPoints } from '../../lib/points/standings.ts'
 import { getRiders, type Rider } from '../../lib/riders'
-import { client, getEventBySlugWithHeats, getEvents, type SanityEvent } from '../../lib/sanity'
+import { client, getEventBySlugWithHeats, getEvents, getStandings, type SanityEvent } from '../../lib/sanity'
 import { getSeriesInks } from '../../lib/seriesInk'
 import { calculateDistanceFeet, parseGPX } from '../../utils/gpxParser'
 import { formatDate } from '../../../cms/utils/formatDate'
@@ -102,11 +104,15 @@ function Graph({ columns, className }: { columns: number; className: string }) {
 
 const EventPage = async ({ params }: Params) => {
   const { event: eventSlug } = await params
-  const [eventData, allRiders, events, seconds] = await Promise.all([
+  const [eventData, allRiders, events, seconds, standings] = await Promise.all([
     getEvent(eventSlug),
     getRidersByPlayer(),
     getAllEvents(),
     getSecondPlaces(eventSlug),
+    getStandings().catch((error) => {
+      console.error('Error loading standings for the bracket:', error)
+      return buildStandings([])
+    }),
   ])
 
   if (!eventData) notFound()
@@ -127,6 +133,8 @@ const EventPage = async ({ params }: Params) => {
   const bracket = hasBracket(eventData.heats)
   const racing = new Set((eventData.heats ?? []).flatMap((heat) => (heat.players ?? []).map((player) => player?._id)))
   const riders = Object.fromEntries(Object.entries(allRiders).filter(([playerId]) => racing.has(playerId)))
+
+  const seasons = Object.fromEntries([...racing].filter(Boolean).map((id) => [id, getSeasonPoints(standings, id)]))
 
   return (
     <main className={s.eventPage} data-ink={getSeriesInks(events)(eventData.series)}>
@@ -192,6 +200,7 @@ const EventPage = async ({ params }: Params) => {
           <Bracket
             heats={eventData.heats.map((heat) => ({ ...heat, second: seconds.get(`${heat.level}-${heat.round}`) }))}
             riders={riders}
+            seasons={seasons}
           />
         </section>
       ) : (
@@ -202,6 +211,8 @@ const EventPage = async ({ params }: Params) => {
           </section>
         )
       )}
+
+      <LiveRace event={eventData} />
     </main>
   )
 }

@@ -1,11 +1,13 @@
 import Link from 'next/link'
+import type { SeasonPoints } from '../../lib/points/types.ts'
 import Tally from './Tally'
 import Ticks from './Ticks'
-import { ordinalSuffix, type Rival, type Season } from './stats'
+import { ordinalSuffix, type Rival } from './stats'
 import page from './index.module.css'
 import s from './Tables.module.css'
 
-export function Seasons({ seasons }: { seasons: Season[] }) {
+/** `career` is every season added up. */
+export function Seasons({ seasons, career }: { seasons: SeasonPoints[]; career: number | null }) {
   return (
     <section className={s.section} aria-labelledby="rider-seasons">
       <h2 id="rider-seasons" className={page.sectionTitle}>
@@ -13,7 +15,7 @@ export function Seasons({ seasons }: { seasons: Season[] }) {
       </h2>
       <dl className={s.table}>
         {seasons.map((season) => (
-          <div key={season.name} className={s.row}>
+          <div key={season.key} className={s.row}>
             <dt>
               {season.name}
               {season.rank && (
@@ -29,6 +31,15 @@ export function Seasons({ seasons }: { seasons: Season[] }) {
             </dd>
           </div>
         ))}
+        {career !== null && (
+          <div className={`${s.row} ${s.total}`}>
+            <dt>All-time</dt>
+            <dd>
+              <span className={s.number}>{career}</span>
+              <span className={s.unit}> pts</span>
+            </dd>
+          </div>
+        )}
       </dl>
     </section>
   )

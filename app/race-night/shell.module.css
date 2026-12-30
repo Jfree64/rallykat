@@ -1,0 +1,20 @@
+.shell {
+  --gutter: 0.75rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 960px;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+
+/* The site's nav and footer are a stray tap away from leaving a race, so they're hidden here.
+   Every screen has its own way back. */
+body:has(.shell) :global(.app) {
+  padding-top: 0;
+}
+
+body:has(.shell) :global(.app) > :is(header, footer) {
+  display: none;
+}

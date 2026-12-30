@@ -1,0 +1,28 @@
+import {defineField, defineType} from 'sanity'
+
+// Written by the race night app (/race-night). Its _id contains a dot, which
+// keeps it out of unauthenticated queries on this public dataset. Read-only
+// here: editing it by hand would make the organizer's phone stop and ask.
+export default defineType({
+  name: 'raceNight',
+  title: 'Race night (app data)',
+  type: 'document',
+  readOnly: true,
+  fields: [
+    defineField({name: 'event', title: 'Event', type: 'reference', to: [{type: 'event'}], weak: true}),
+    defineField({name: 'phase', title: 'Phase', type: 'string'}),
+    defineField({name: 'riderCount', title: 'Riders', type: 'number'}),
+    defineField({name: 'updatedAt', title: 'Last saved', type: 'datetime'}),
+    defineField({name: 'deviceId', title: 'Phone ID', type: 'string'}),
+    defineField({name: 'version', title: 'Version', type: 'number'}),
+    defineField({name: 'heatsPrint', title: 'Fingerprint of the published results', type: 'string'}),
+    defineField({name: 'snapshot', title: 'Full copy of the night (JSON)', type: 'text', rows: 4}),
+  ],
+  preview: {
+    select: {title: 'event.name', updatedAt: 'updatedAt', riders: 'riderCount'},
+    prepare: ({title, updatedAt, riders}) => ({
+      title: title ?? 'Race night',
+      subtitle: `${riders ?? 0} riders · saved ${updatedAt ? new Date(updatedAt).toLocaleString() : 'never'}`,
+    }),
+  },
+})

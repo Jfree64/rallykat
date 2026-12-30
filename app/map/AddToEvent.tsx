@@ -21,7 +21,7 @@ type Props = {
   eventId?: string
 }
 
-/** Puts a course on an event. Only shows for accounts that are allowed to. */
+/** Puts a course on an event. */
 export default function AddToEvent({ name, points, eventId }: Props) {
   const [data, setData] = useState(cached)
   const [picked, setPicked] = useState(eventId ?? '')

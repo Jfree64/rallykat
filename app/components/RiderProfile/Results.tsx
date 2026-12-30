@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import type { RaceHeat, RaceResult } from '../../lib/sanity'
+import { totalPoints } from '../../lib/points/scoring.ts'
 import Tally from './Tally'
 import Ticks from './Ticks'
 import { groupBySeries } from './stats'
@@ -36,6 +37,8 @@ export default function Results({ races }: { races: RaceResult[] }) {
   )
 }
 
+const countPoints = (points: number) => `${points} ${points === 1 ? 'pt' : 'pts'}`
+
 const PLACE = /^(\d)(st|nd|rd)$/
 
 function Result({ race }: { race: RaceResult }) {
@@ -67,11 +70,16 @@ function Race({ race, defaultOpen }: { race: RaceResult; defaultOpen: boolean })
           <span className={s.title}>
             <span className={s.raceName}>{race.name}</span>
             {date && <span className={s.date}>{date}</span>}
+            {race.points && <span className={s.date}>{countPoints(totalPoints(race.points))}</span>}
           </span>
-          <Ticks heats={race.heats} className={s.ticks} />
-          <span className={s.record}>
-            <Tally wins={wins} losses={race.heats.length - wins} />
-          </span>
+          {race.heats.length > 0 && (
+            <>
+              <Ticks heats={race.heats} className={s.ticks} />
+              <span className={s.record}>
+                <Tally wins={wins} losses={race.heats.length - wins} />
+              </span>
+            </>
+          )}
           <svg className={s.plus} viewBox="0 0 30 30" aria-hidden="true" focusable="false">
             <path d="M0 11h30v8H0z" />
             <path className={s.plusStem} d="M11 0h8v30h-8z" />
@@ -84,6 +92,13 @@ function Race({ race, defaultOpen }: { race: RaceResult; defaultOpen: boolean })
               <Heat key={i} heat={heat} />
             ))}
           </ol>
+          {race.points && race.points.bonusPoints !== 0 && (
+            <p className={s.bonus}>
+              {countPoints(race.points.points)} for the race, {race.points.bonusPoints > 0 && '+'}
+              {race.points.bonusPoints} bonus
+              {race.points.bonusReason && ` for “${race.points.bonusReason}”`}
+            </p>
+          )}
           {race.slug && (
             <Link className={s.eventLink} href={`/events/${race.slug}`} prefetch={false}>
               Bracket and course

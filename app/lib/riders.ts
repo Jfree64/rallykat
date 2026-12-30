@@ -1,7 +1,9 @@
 import 'server-only'
 import { linkAccounts } from './playerLink'
 import { profileDisplayName, profileImageUrl, type Profile } from './profile'
-import { getPlayers, isBuildPhase, type PlayerSummary } from './sanity'
+import { ALL_TIME, buildStandings } from './points/standings.ts'
+import type { Standing } from './points/types.ts'
+import { getPlayers, getStandings, isBuildPhase, type PlayerSummary } from './sanity'
 import { createPublicClient } from './supabase/public'
 
 // A rider is a Sanity player, an account with a public profile, or both (see ./playerLink).
@@ -19,9 +21,9 @@ export interface Rider {
   emoji: string | null
   color: string | null
   avatarUrl: string | null
-  /** Most Wanted position. Ties share a rank. */
+  /** Position in the current season. Ties share a rank. */
   rank: number | null
-  /** Most Wanted points. */
+  /** Points in the current season. */
   points: number | null
   /** Everything the search box matches on. */
   keywords: string[]
@@ -62,7 +64,7 @@ async function getAccounts(): Promise<Account[]> {
   }
 }
 
-function toRider(player: PlayerSummary | null, account: Account | null, rank: number | null): Rider {
+function toRider(player: PlayerSummary | null, account: Account | null, standing?: Standing): Rider {
   const username = account?.username ?? null
   const name = account?.display_name || player?.name || profileDisplayName({ display_name: null, username })
   const nickname = account?.nickname || player?.nickname || null
@@ -78,8 +80,8 @@ function toRider(player: PlayerSummary | null, account: Account | null, rank: nu
     emoji: account?.emoji || player?.emoji || null,
     color: account?.color || player?.color || null,
     avatarUrl: profileImageUrl(account?.avatar_path),
-    rank,
-    points: rank ? (player?.mwScore ?? null) : null,
+    rank: standing?.rank ?? null,
+    points: standing?.points ?? null,
     keywords: [name, nickname, username, player?.name, player?.nickname, player?.handle].filter(
       (v): v is string => Boolean(v),
     ),
@@ -88,28 +90,66 @@ function toRider(player: PlayerSummary | null, account: Account | null, rank: nu
 
 // An outage can't fail a deploy, but in production it throws so ISR keeps the last good page.
 // In development there's no such page, so show whatever did load.
-async function loadOrEmpty<T>(request: Promise<T[]>): Promise<T[]> {
+async function loadOr<T>(request: Promise<T>, fallback: T): Promise<T> {
   try {
     return await request
   } catch (error) {
     if (process.env.NODE_ENV === 'production' && !isBuildPhase()) throw error
     console.error('Error loading riders:', error)
-    return []
+    return fallback
   }
 }
 
+const loadStandings = () => loadOr(getStandings(), buildStandings([]))
+
+const byPlayer = (riders: Standing[] = []) => new Map(riders.map((standing) => [standing.playerId, standing]))
+
 /** Everyone: ranked players in order, then other players, then accounts that haven't raced. */
 export async function getRiders(): Promise<Rider[]> {
-  const [players, accounts] = await Promise.all([loadOrEmpty(getPlayers()), loadOrEmpty(getAccounts())])
+  const [players, accounts, standings] = await Promise.all([
+    loadOr(getPlayers(), []),
+    loadOr(getAccounts(), []),
+    loadStandings(),
+  ])
   const links = linkAccounts(players, accounts.toReversed()) // Oldest first.
   const linked = new Set([...links.values()].map((account) => account.id))
-  // Distinct scores, best first: a score's position is its rank.
-  const scores = [...new Set(players.map((p) => p.mwScore ?? 0).filter((score) => score > 0))].sort((a, b) => b - a)
+  const current = byPlayer(standings.seasons[0]?.riders)
 
   return [
-    ...players.map((player) => toRider(player, links.get(player._id) ?? null, scores.indexOf(player.mwScore ?? 0) + 1 || null)),
+    ...players.map((player) => toRider(player, links.get(player._id) ?? null, current.get(player._id))),
     ...accounts
       .filter((account) => !linked.has(account.id))
-      .map((account) => toRider(null, account, null)),
+      .map((account) => toRider(null, account)),
   ]
+}
+
+export interface Leaderboard {
+  /** The last part of its address. */
+  key: string
+  name: string
+  /** Only riders with points, best first. */
+  riders: Rider[]
+}
+
+/**
+ * A board for every season with points, newest first, then all-time. While everything still comes
+ * from the old fields there's only the current season.
+ */
+export async function getLeaderboards(): Promise<Leaderboard[]> {
+  const [riders, { seasons, career, legacyOnly }] = await Promise.all([getRiders(), loadStandings()])
+  const toBoard = (key: string, name: string, standings: Standing[]): Leaderboard => {
+    const ranked = byPlayer(standings)
+    return {
+      key,
+      name,
+      riders: riders
+        .flatMap((rider) => {
+          const standing = rider.playerId ? ranked.get(rider.playerId) : undefined
+          return standing ? [{ ...rider, rank: standing.rank, points: standing.points }] : []
+        })
+        .sort((a, b) => a.rank - b.rank), // Stable, so ties stay in order.
+    }
+  }
+  const boards = seasons.map((season) => toBoard(season.key, season.name, season.riders))
+  return legacyOnly ? boards.slice(0, 1) : [...boards, toBoard(ALL_TIME, 'All-time', career)]
 }

@@ -81,7 +81,26 @@ export default {
       title: "Heats",
       type: "array",
       of: [{ type: "heat" }],
-    }
+    },
+    {
+      name: "results",
+      title: "Results and points",
+      type: "array",
+      description:
+        "One row per rider, usually filled in by the race night app. This is the only record of a race's points: the standings add these up, so fix mistakes here. Leave it empty for a series whose totals were carried over.",
+      of: [{ type: "raceResult" }],
+      validation: (Rule: any) =>
+        Rule.custom((rows: { _key: string; player?: { _ref: string } }[] | undefined) => {
+          const seen = new Set<string>()
+          const twice = (rows ?? []).filter(({ player }) => {
+            if (!player?._ref) return false
+            if (seen.has(player._ref)) return true
+            seen.add(player._ref)
+            return false
+          })
+          return twice.length === 0 || { message: "This rider is already in the list", paths: twice.map(({ _key }) => [{ _key }]) }
+        }),
+    },
   ],
   initialValue: () => {
     const heatsPerLevel = [12, 6, 3, 1]

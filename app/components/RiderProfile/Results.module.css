@@ -213,6 +213,16 @@
   outline-color: #000;
 }
 
+/* How the points were made up, on a line of its own. */
+.bonus {
+  grid-column: 1 / -1;
+  order: 1;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  font-weight: 550;
+  border: 3px solid var(--ink);
+}
+
 .eventLink {
   display: grid;
   place-items: center;

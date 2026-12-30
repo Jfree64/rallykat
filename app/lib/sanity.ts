@@ -1,4 +1,8 @@
 import { createClient } from 'next-sanity'
+import { cache } from 'react'
+import { eventStartsAt, isMoreThanWeekAway } from '../(events)/races'
+import { buildStandings, comparePlayers, getSeasonPoints, hasTypedTotals } from './points/standings.ts'
+import type { LegacyField, LegacyPlayer, RiderResult, SeasonPoints, Standings, StandingsSeries } from './points/types.ts'
 
 export const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_ID,
@@ -36,12 +40,8 @@ export interface SanityPlayerRef {
   emoji: string
   handle: string,
   nickname: string
-  email: string
   instagram: string
   color?: string | null
-  mwScore: number
-  efScore: number
-  score: number
   wins: number
   losses: number
   appearances: number
@@ -125,8 +125,8 @@ export async function getEventBySlugWithHeats(slug: string): Promise<SanityEvent
       level,
       round,
       redemption,
-      players[]->{ _id, name, emoji, handle, nickname, color, score, efScore, mwScore },
-      winner->{ _id, name, emoji, handle, score, efScore }
+      players[]->{ _id, name, emoji, handle, nickname, color },
+      winner->{ _id, name, emoji, handle }
     }
   }`
 
@@ -155,9 +155,6 @@ export interface PlayerSummary {
   color: string | null
   instagram: string | null
   slug: string | null
-  mwScore: number | null
-  efScore: number | null
-  score: number | null
 }
 
 const PLAYER_SUMMARY = `
@@ -168,17 +165,45 @@ const PLAYER_SUMMARY = `
   handle,
   color,
   instagram,
-  "slug": slug.current,
-  mwScore,
-  efScore,
-  score
+  "slug": slug.current
 `
+
+/**
+ * Points for every season and all-time, added up from race results. Seasons that haven't been
+ * carried over to a series yet still come from the old fields on `player`.
+ */
+export const getStandings = cache(async (): Promise<Standings> => {
+  const query = `{
+    "series": *[_type == "series"]{
+      _id,
+      name,
+      startDate,
+      "slug": slug.current,
+      carriedFrom,
+      "carriedOver": carriedOver[]{ "playerId": player._ref, points },
+      "races": events[]->{
+        _id,
+        date,
+        "results": results[]{ "playerId": player._ref, points, bonusPoints }
+      }
+    },
+    "players": *[_type == "player"]{ _id, mwScore, efScore, score }
+  }`
+  const { series, players } = await client.fetch<{ series: StandingsSeries[]; players: LegacyPlayer[] }>(
+    query,
+    {},
+    { next: { revalidate: 60 } },
+  )
+  return buildStandings(series, players)
+})
 
 // Current season first, then older seasons.
 export async function getPlayers(): Promise<PlayerSummary[]> {
-  const query = `*[_type == "player"]{${PLAYER_SUMMARY}}
-    | order(coalesce(mwScore, 0) desc, coalesce(efScore, 0) desc, coalesce(score, 0) desc, lower(name) asc)`
-  return await client.fetch(query, {}, { next: { revalidate: 60 } })
+  const [players, standings] = await Promise.all([
+    client.fetch<PlayerSummary[]>(`*[_type == "player"]{${PLAYER_SUMMARY}}`, {}, { next: { revalidate: 60 } }),
+    getStandings(),
+  ])
+  return players.sort(comparePlayers(standings))
 }
 
 // `next build` sets NEXT_PHASE. Fetch errors are swallowed only then, so a Sanity outage can't
@@ -229,6 +254,9 @@ export interface RaceHeat {
   opponents: { _id: string; name: string; slug: string | null }[]
 }
 
+/** What a race was worth, once its results are in. */
+export type RacePoints = Pick<RiderResult, 'points' | 'bonusPoints' | 'bonusReason'>
+
 export interface RaceResult {
   _id: string
   name: string
@@ -240,18 +268,24 @@ export interface RaceResult {
   result: string | null
   /** Finished in the top three. */
   podium: boolean
+  /** Null for races from before points were kept per race. */
+  points: RacePoints | null
   heats: RaceHeat[]
 }
 
 export interface PlayerRecord extends PlayerSummary {
-  /** Leaderboard position, counted the way /leaderboard does (ties share a rank). */
-  mwRank: number | null
+  /** Seasons they have points in, newest first. Ranks are the ones on /leaderboard. */
+  seasons: SeasonPoints[]
+  /** Every season added up. Null until there's more to it than the old fields. */
+  careerPoints: number | null
   wins: number
   losses: number
   races: RaceResult[]
 }
 
-interface RawRace extends Omit<RaceResult, 'result' | 'podium' | 'heats'> {
+interface RawRace extends Omit<RaceResult, 'series' | 'result' | 'podium' | 'points' | 'heats'> {
+  series: { name: string | null; carriedFrom: LegacyField | null } | null
+  row: Partial<RiderResult> | null
   levels: (number | null)[] | null
   heats:
     | {
@@ -264,7 +298,9 @@ interface RawRace extends Omit<RaceResult, 'result' | 'podium' | 'heats'> {
     | null
 }
 
-function toRaceResult({ levels, heats, ...race }: RawRace, playerId: string): RaceResult {
+const PLACES = { 1: '1st', 2: '2nd', 3: '3rd' }
+
+function toRaceResult({ levels, heats, row, series, ...race }: RawRace, playerId: string): RaceResult {
   const allLevels = (levels ?? []).filter((l): l is number => typeof l === 'number')
   const lastLevel = Math.max(...allLevels)
   // Some events only have first-round heats entered, so the last level isn't always a final.
@@ -286,11 +322,22 @@ function toRaceResult({ levels, heats, ...race }: RawRace, playerId: string): Ra
   } else if (hasFinal && last?.level) {
     result = `Round ${last.level}`
   }
+  // The results are what the organizer signed off on, so they win over the heats.
+  if (row?.place && PLACES[row.place]) {
+    result = PLACES[row.place]
+    podium = true
+  }
 
   return {
     ...race,
+    series: series?.name ?? null,
     result,
     podium,
+    // A season with typed totals has this race in there already.
+    points:
+      row && !hasTypedTotals(series)
+        ? { points: row.points ?? 0, bonusPoints: row.bonusPoints ?? 0, bonusReason: row.bonusReason || null }
+        : null,
     heats: sorted.map((heat) => ({
       label: hasFinal && heat.level === lastLevel ? 'Final' : `Round ${heat.level ?? '?'}`,
       redemption: Boolean(heat.redemption),
@@ -301,20 +348,25 @@ function toRaceResult({ levels, heats, ...race }: RawRace, playerId: string): Ra
   }
 }
 
+const isHidden = (date: string | null) => {
+  const startsAt = eventStartsAt(date ?? undefined)
+  return startsAt !== null && isMoreThanWeekAway(startsAt, Date.now())
+}
+
 /** A player with their results. Takes a slug or, for players without one, a document `_id`. */
 export async function getPlayerRecord(slugOrId: string): Promise<PlayerRecord | null> {
-  const player = await client.fetch<Omit<PlayerRecord, 'wins' | 'losses' | 'races'> | null>(
-    `*[_type == "player" && (slug.current == $key || _id == $key)][0]{
-      ${PLAYER_SUMMARY},
-      "mwRank": select(mwScore > 0 => count(array::unique(*[_type == "player" && mwScore > ^.mwScore].mwScore)) + 1)
-    }`,
-    { key: slugOrId },
-    { next: { revalidate: 60 } },
-  )
+  const [player, standings] = await Promise.all([
+    client.fetch<PlayerSummary | null>(
+      `*[_type == "player" && (slug.current == $key || _id == $key)][0]{${PLAYER_SUMMARY}}`,
+      { key: slugOrId },
+      { next: { revalidate: 60 } },
+    ),
+    getStandings(),
+  ])
   if (!player) return null
 
-  // Only decided heats: brackets are filled in before race day, and upcoming
-  // race names are kept hidden on the homepage.
+  // Only decided heats and confirmed results: brackets are filled in before race day, and
+  // upcoming race names are kept hidden on the homepage.
   const raw = await client.fetch<RawRace[]>(
     `*[_type == "event" && references($id)] | order(date desc){
       _id,
@@ -322,7 +374,8 @@ export async function getPlayerRecord(slugOrId: string): Promise<PlayerRecord | 
       emoji,
       date,
       "slug": slug.current,
-      "series": *[_type == "series" && references(^._id)][0].name,
+      "series": *[_type == "series" && references(^._id)][0]{ name, carriedFrom },
+      "row": results[player._ref == $id][0]{ points, place, bonusPoints, bonusReason },
       "levels": heats[].level,
       "heats": heats[$id in players[]._ref && defined(winner)]{
         level,
@@ -335,9 +388,20 @@ export async function getPlayerRecord(slugOrId: string): Promise<PlayerRecord | 
     { id: player._id },
     { next: { revalidate: 60 } },
   )
-  const races = raw.map((race) => toRaceResult(race, player._id)).filter((race) => race.heats.length > 0)
+  const races = raw
+    .map((race) => toRaceResult(race, player._id))
+    .filter((race) => race.heats.length > 0 || (race.points && !isHidden(race.date)))
   const heats = races.flatMap((race) => race.heats)
   const wins = heats.filter((heat) => heat.won).length
 
-  return { ...player, races, wins, losses: heats.length - wins }
+  return {
+    ...player,
+    seasons: getSeasonPoints(standings, player._id),
+    careerPoints: standings.legacyOnly
+      ? null
+      : (standings.career.find((rider) => rider.playerId === player._id)?.points ?? 0),
+    races,
+    wins,
+    losses: heats.length - wins,
+  }
 }

@@ -23,6 +23,13 @@
   border-bottom: 3px solid var(--ink);
 }
 
+/* The sum of the rows above it. */
+.total {
+  padding-inline: clamp(0.7rem, 1.4vw, 1.4rem);
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
 .row dt {
   flex: 1 1 9rem;
   min-width: 0;

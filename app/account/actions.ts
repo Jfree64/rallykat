@@ -140,6 +140,7 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
   // Both lists show profile details, and player pages redirect to a linked account's username.
   revalidatePath('/players')
   revalidatePath('/leaderboard')
+  revalidatePath('/leaderboard/[series]', 'page')
   const instagramChanged = instagramKey(current?.instagram) !== instagramKey(profile.instagram)
   if (oldUsername !== profile.username || instagramChanged) revalidatePath('/players/[player]', 'page')
   revalidatePath('/account')

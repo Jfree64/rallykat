@@ -15,6 +15,12 @@
   display: none;
 }
 
+/* What anyone but an organizer gets instead. */
+.closed {
+  display: flex;
+  flex: 1;
+}
+
 .stage {
   position: absolute;
   inset: 0 var(--console) 0 0;

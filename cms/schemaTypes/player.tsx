@@ -1,3 +1,13 @@
+// Kept so the site has something to show until scripts/carry-over-points.ts has moved them.
+const oldScore = {
+  type: "number",
+  fieldset: "oldScores",
+  readOnly: true,
+  deprecated: {
+    reason: "Points are now kept per race, in an event's results. Older totals are in the series, under Carried-over points.",
+  },
+};
+
 export default {
   name: "player",
   title: "Player",
@@ -38,19 +48,17 @@ export default {
     {
       name: "mwScore",
       title: "Most Wanted Score",
-      type: "number",
+      ...oldScore,
     },
     {
       name: "efScore",
       title: "Empire Fall Score",
-      type: "number",
-      fieldset: "oldScores",
+      ...oldScore,
     },
     {
       name: "score",
       title: "Season 1 Score",
-      type: "number",
-      fieldset: "oldScores",
+      ...oldScore,
     },
     {
       name: "slug",
@@ -62,40 +70,31 @@ export default {
       },
     },
     {
-      name: "email",
-      title: "Email",
-      type: "string",
-    },
-    {
       name: "instagram",
       title: "Instagram Handle",
       type: "string",
     }
   ],
+  // Points are added up on the site, so the list can't be sorted by them. See /leaderboard.
   orderings: [
     {
-      title: "Most Wanted Score",
-      name: "mwScore",
-      by: [{ field: "mwScore", direction: "desc" }],
-    },
-    {
-      title: "Empire Fall Score",
-      name: "efScore",
-      by: [{ field: "efScore", direction: "desc" }],
+      title: "Name",
+      name: "name",
+      by: [{ field: "name", direction: "asc" }],
     },
   ],
   preview: {
     select: {
       name: "name",
-      mwScore: "mwScore",
       nickname: "nickname",
+      handle: "handle",
       emoji: "emoji",
     },
     prepare(selection: any) {
-      const { name, mwScore, nickname, emoji } = selection
+      const { name, nickname, handle, emoji } = selection
       return {
         title: name,
-        subtitle: `${mwScore ?? 0} - ${nickname}`,
+        subtitle: [handle, nickname].filter(Boolean).join(" - "),
         media: <span>{emoji} </span>,
       }
     },

@@ -7,7 +7,8 @@ The site covers:
 - **Events**: upcoming and past races grouped by series, with a countdown to the next one. The homepage has a looping video set from the CMS.
 - **Brackets and courses**: heat-by-heat results and a GPX course map for each event.
 - **Mapmaker**: draw a course on satellite imagery, export it as GPX or an Instagram video, and add it to an event.
-- **Players and leaderboard**: rider pages and the season standings.
+- **Players and leaderboard**: rider pages, and standings for each series and all-time.
+- **Race night**: organizers run a race from a phone, from registration to published results.
 - **Rider accounts**: sign up, then build a public profile with a name, nickname, bio, profile picture, bike photo, 3D bike, gear ratio, emoji, color and racing style.
 
 ## Stack
@@ -25,7 +26,7 @@ The site covers:
 
 The site is printed in flat inks on black, two to a page. Colors, borders and fonts are CSS variables in `app/globals.css`.
 
-- **Ink**: `data-ink="orange"` (or `acid`, `yellow`, `magenta`, `red`, `paper`) on a page's `<main>` sets `--ink` and `--ink-2` for everything in it, plus the nav and footer. It works on smaller parts too, which is how each series gets its own color. `--ink-2` is for lines and shapes: some of them are too dark to read as text.
+- **Ink**: `data-ink="orange"` (or `acid`, `yellow`, `magenta`, `red`, `paper`) on a page's `<main>` sets `--ink` and `--ink-2` for everything in it, plus the nav, its logo and the footer. It works on smaller parts too, which is how each series gets its own color. `--ink-2` is for lines and shapes: some of them are too dark to read as text.
 - **Type**: Antique Olive Nord Italic (`--font-display`) for anything big, and Archivo (`--font-text`) for the rest, from condensed to expanded with `font-stretch`. Both are self-hosted with `next/font` in `app/layout.tsx`. Link previews read Nord from `public/fonts/`.
 - **`app/components/acid/`**: `Fit` sets a line of Nord to exactly the width of its container, `Liquid` stirs type or a checkered flag with the pointer (WebGL, one per page at most), `LiquidPattern` is a still version in SVG, `LinePrint` prints a photo or video in lines of one ink, and `CourseMark` draws a race's course as an emblem.
 
@@ -53,12 +54,12 @@ All of these are `NEXT_PUBLIC_`, so they're inlined at build time. Restart `npm 
 | `NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS`  | No       | Comma-separated OAuth providers to show on the login page, e.g. `google,apple`                               |
 | `NEXT_PUBLIC_SITE_URL`                  | Yes      | Required in production. Canonical site URL without a trailing slash, e.g. `https://<your-domain>`. Used for page metadata (canonical, `og:url`) and as a fallback when building auth redirect URLs. On Netlify it falls back to the site's `URL`; anywhere else, leaving it unset makes metadata point at `http://localhost:3000`. |
 
-To add courses to events from `/map`, also set these two. They're server-only, so never give them a `NEXT_PUBLIC_` prefix:
+To run races from `/race-night` and make course maps on `/map`, also set these. They're server-only, so never give them a `NEXT_PUBLIC_` prefix:
 
-| Variable             | Notes                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `SANITY_WRITE_TOKEN` | Sanity API token with **Editor** permission, from [sanity.io/manage](https://www.sanity.io/manage) → API → Tokens |
-| `COURSE_EDITORS`     | Comma-separated emails of the RallyKat accounts that can add courses                                        |
+| Variable                 | Notes                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `ORGANIZER_EMAILS`       | Comma-separated emails of the organizers' RallyKat accounts. They can run races, open `/map` and add courses to events. Their email has to be confirmed. |
+| `SANITY_API_WRITE_TOKEN` | Sanity API token with **Editor** permission, from [sanity.io/manage](https://www.sanity.io/manage) → API → Tokens. Without it, the app uses `SANITY_WRITE_TOKEN` if that's set. |
 
 ### Scripts
 
@@ -67,6 +68,8 @@ To add courses to events from `/map`, also set these two. They're server-only, s
 | `npm run dev`   | Dev server on port 3000          |
 | `npm run build` | Production build                 |
 | `npm start`     | Serve the production build       |
+| `npm test`      | Tests for scoring and standings  |
+| `npm run carry-over` | Moves old season totals to their series. A dry run unless you add `-- --write`. See [Points](#points). |
 
 ## Content: Sanity Studio
 
@@ -86,6 +89,45 @@ Editors sign in with their Sanity account. Published changes show up on the site
 Each event has a **Flyer** image: use the Instagram flyer (3:4, at least 1080 px wide). It shows on the homepage, in the event list and on race day in the calendar. Races without one show their emoji and name instead.
 
 You can add a flyer early. Like the race's name, it stays hidden on the site until a week before the race.
+
+### Points
+
+Points are kept per race, in the event's **Results and points**: one row per rider with their race points, place, bonus and what the bonus was for. That's the only record. Season and all-time totals are added up from it whenever a page loads, so to fix a mistake, fix the row.
+
+- Everyone who races gets **1** for showing up.
+- Each win is **1** more, until a rider's first loss. Wins in redemption heats don't count.
+- The podium adds **3, 2 and 1** for 1st, 2nd and 3rd. Winning the final isn't also a win. So on a night with three rounds before the final, someone who never lost before it ends up with 7, 6 or 5. A redemption rider adds the same 3, 2 or 1 to what they had. A final of two has no 3rd place.
+- A bonus, usually **1**, goes on top.
+
+The numbers are in [`app/lib/points/defaultRules.ts`](app/lib/points/defaultRules.ts). To score one series differently, fill in its **Points rules** in the Studio. Changing them doesn't touch results that are already in.
+
+A race counts for the series that lists it under **Events**. For a new series, create it in the Studio and add its races: it gets a leaderboard as soon as a race has results, and the newest series with points is the one `/leaderboard` opens on.
+
+Seasons from before this have their totals in the series' **Carried-over points**. Their races don't have results, and the site ignores any they're given, because the totals already include them.
+
+#### Going live
+
+Any order works without breaking the site, but this one makes sense:
+
+1. Deploy the Studio (`cd cms && npm run deploy`), for the new fields.
+2. Set the race night variables in Netlify, then deploy the site. It looks the same as before until there's new data.
+3. Move the old scores, below.
+
+#### Moving the old scores
+
+Most Wanted, Empire Fall and Season 1 were typed into fields on each player. Until they're moved, the site reads them from there. To move them:
+
+1. Deploy the Studio, so the new fields exist.
+2. Do a dry run. It prints the standings before and after, and changes nothing. `.env.local` needs the two Sanity variables.
+
+   ```sh
+   npm run carry-over
+   ```
+
+   Season 1 goes to NYC Spring 2025. If a series isn't found by name, say which one it is with `--season-1 "<series>"`, `--empire-fall "<series>"` or `--most-wanted "<series>"`.
+3. Run `npm run carry-over -- --write` to save. This needs `SANITY_API_WRITE_TOKEN` (or `SANITY_WRITE_TOKEN`). It saves a backup to `backups/` first, saves everything or nothing, and skips seasons that are already moved, so it's safe to run again.
+
+It never changes the players. To undo it, clear **Carried-over points** and **Carried over from** on the series.
 
 ### Docs
 
@@ -270,15 +312,18 @@ To add an option, such as new handlebars:
 
 ## Mapmaker
 
-`/map` shows every race's course. Anyone can also use it to:
+`/map` shows every race's course. Only accounts in `ORGANIZER_EMAILS` can open it. They can also use it to:
 
 - **Draw** a course on satellite imagery, or **Edit** one that's there. Click to add points, drag to move them, and drag the dot between two points to add a bend. Right-click or Backspace deletes a point. Drawn and uploaded courses are saved in that browser only.
 - **Upload** or **download** a GPX file.
 - **Make a video**: an MP4 of one full turn, shaped for a reel, post or square. It's made in the browser (`app/map/recordVideo.ts`) and needs one that can encode H.264, such as Chrome, Edge or Safari.
-
-Accounts listed in `COURSE_EDITORS` also get **Add to event**. It uploads the course as the event's GPX file, sets its length and publishes right away, replacing any map the event had. If the event has unpublished changes in the Studio, the draft gets the new map too.
+- **Add to event**, if `SANITY_API_WRITE_TOKEN` is set. It uploads the course as the event's GPX file, sets its length and publishes right away, replacing any map the event had. If the event has unpublished changes in the Studio, the draft gets the new map too.
 
 A race's course stays off `/map` until a week before the race, like its name on the homepage.
+
+## Race night
+
+`/race-night` runs a race from a phone: registration, bonuses, the draw, lap times, results and points. It keeps working without a signal and catches up later. Only accounts in `ORGANIZER_EMAILS` can open it or save anything. How to set it up and use it is in [`docs/race-night.md`](docs/race-night.md).
 
 ## Deploying to Netlify
 
@@ -290,7 +335,7 @@ Netlify builds with `npm run build` (see `netlify.toml`). Under **Site configura
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 - `NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS` (optional)
-- `SANITY_WRITE_TOKEN` and `COURSE_EDITORS` (optional, for adding courses to events)
+- `SANITY_API_WRITE_TOKEN` and `ORGANIZER_EMAILS` (optional, for race night and `/map`). Mark them as secret, and include **Functions** in their scope.
 - `NEXT_PUBLIC_SITE_URL`: the production URL. If it's missing, the build falls back to Netlify's `URL`.
 
 These are baked in at build time, so trigger a new deploy after changing any of them. Also add the production and deploy-preview URLs to Supabase's redirect URLs (step 3 above).
@@ -303,8 +348,10 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/events/[event]`         | Event: bracket and course map. Picking a rider shows their stats and a link to their profile. |
 | `/players`                | Everyone, searchable, by name: players plus accounts that have picked a username |
 | `/players/[player]`       | A player's stats and results. Redirects to `/u/[username]` if they have a linked account.      |
-| `/leaderboard`            | Most Wanted standings                                                                |
-| `/map`                    | Every course in 3D, plus tools to draw one, make a video and add it to an event      |
+| `/leaderboard`            | Standings for the current series: the newest one with points                         |
+| `/leaderboard/[series]`   | A series by its slug, or `/leaderboard/all-time`                                     |
+| `/race-night`             | The organizer app. Signed-in organizers only                                         |
+| `/map`                    | Every course in 3D, plus tools to draw one, make a video and add it to an event. Signed-in organizers only |
 | `/docs`                   | How to run a race, from **Docs** in the Studio                                       |
 | `/docs/[slug]`            | One docs page, with the full list in a sidebar                                       |
 | `/about`                  | About RallyKat and local chapters                                                    |
@@ -319,10 +366,12 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/account`                | Edit your profile. Signed-in only. The first visit asks for a username and name.     |
 | `/u/[username]`           | A rider's public profile, with their stats and results if linked to a player         |
 | `/u/[username]/opengraph-image`, `/players/[player]/opengraph-image` | Link preview images (PNG), drawn by `app/lib/riderCard.tsx` |
-| `/api/players`            | JSON: all players                                                                    |
+| `/api/players`            | JSON: all players, with their points by season                                       |
+| `/api/race-night/*`       | Reads and saves race nights. Organizers only                                         |
+| `/api/race-live`          | Tells an open event page when there are new results                                  |
 | `/api/gpx-files`          | JSON: event course maps, except for races more than a week away                      |
 
-`middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
+`middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/map`, `/race-night`, `/api/race-night/*`, `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
 
 ## Project layout
 
@@ -334,8 +383,9 @@ app/
   components/        acid (type and graphics), Nav, HeroVideo, ProfileEditor, RiderProfile, Bike, Auth, Form, Bracket, CourseMap, …
   lib/
     sanity.ts        Sanity client and GROQ queries
+    points/          scoring and standings: plain functions, with tests
+    raceNight/       bracket, timing and saving for the race night app
     docs.ts          loads the docs as a tree, and finds one page and its neighbors
-    courseEditors.ts who can add courses to events
     account.ts       loads one account and its results for /u/[username]
     riderCard.tsx    link preview image for a rider
     profile.ts       profile types, validation, racing styles
@@ -344,6 +394,7 @@ app/
     riders.ts        merges Sanity players and accounts for /players and /leaderboard
     supabase/        browser / server / public clients and middleware helper
   map/               the Mapmaker: drawing, video export and adding courses to events
+  race-night/        the organizer app
   u/[username]/      public profiles
 cms/                 Sanity Studio (schemas in cms/schemaTypes)
 supabase/
@@ -351,5 +402,7 @@ supabase/
   templates/         auth email templates
   config.toml        local Supabase config
 public/              static files: fonts, GPX tracks, icons, 3D bikes
-scripts/bikes.py     builds the 3D bikes with Blender
+scripts/
+  bikes.py           builds the 3D bikes with Blender
+  carry-over-points.ts  moves old season totals to their series
 ```
