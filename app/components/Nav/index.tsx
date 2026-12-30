@@ -8,6 +8,7 @@ import Fit from "../acid/Fit";
 import LiquidPattern from "../acid/LiquidPattern";
 import AccountLink, { useAccount } from "./AccountLink";
 import { DESKTOP_QUERY } from "./breakpoint";
+import OrganizerTools from "./OrganizerTools";
 import { useOrganizer } from "./useOrganizer";
 
 const LINKS = [
@@ -17,7 +18,6 @@ const LINKS = [
   { href: "/docs", label: "Docs" },
   { href: "/about", label: "About" },
 ];
-const ORGANIZER_LINKS = [...LINKS, { href: "/map", label: "Map" }];
 
 function isActive(href: string, pathname: string) {
   if (href === "/") return pathname === "/" || pathname.startsWith("/events/");
@@ -70,7 +70,7 @@ function Logo() {
 export default function Nav() {
   const pathname = usePathname();
   const account = useAccount();
-  const links = useOrganizer(account.status === "signedIn") ? ORGANIZER_LINKS : LINKS;
+  const isOrganizer = useOrganizer(account.status === "signedIn");
   const menuId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -150,7 +150,7 @@ export default function Nav() {
           </Link>
         </div>
         <ul className={s.navCenter}>
-          {links.map(({ href, label }) => (
+          {LINKS.map(({ href, label }) => (
             <li key={href}>
               <Link
                 href={href}
@@ -163,6 +163,7 @@ export default function Nav() {
           ))}
         </ul>
         <div className={s.navRight}>
+          {isOrganizer && <OrganizerTools pathname={pathname} onNavigate={closeMenu} />}
           <AccountLink account={account} onNavigate={closeMenu} />
           <button
             ref={toggleRef}
@@ -186,7 +187,7 @@ export default function Nav() {
       >
         <nav className={s.menuPanel} aria-label="Menu">
           <ul className={s.menuList}>
-            {links.map(({ href, label }) => (
+            {LINKS.map(({ href, label }) => (
               <li key={href}>
                 <Link
                   href={href}

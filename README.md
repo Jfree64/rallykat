@@ -312,7 +312,7 @@ To add an option, such as new handlebars:
 
 ## Mapmaker
 
-`/map` shows every race's course. Only accounts in `ORGANIZER_EMAILS` can open it, and only they get a link to it in the header. They can also use it to:
+`/map` shows every race's course. Only accounts in `ORGANIZER_EMAILS` can open it, and only they get a link to it in the header, where it's a pin on phones. They can also use it to:
 
 - **Draw** a course on satellite imagery, or **Edit** one that's there. Click to add points, drag to move them, and drag the dot between two points to add a bend. Right-click or Backspace deletes a point. Drawn and uploaded courses are saved in that browser only.
 - **Upload** or **download** a GPX file.
