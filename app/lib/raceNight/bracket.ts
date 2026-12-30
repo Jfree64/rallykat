@@ -104,3 +104,15 @@ export function swapPlaces<T>(items: readonly T[], a: number, b: number): T[] {
   if (a in out && b in out) [out[a], out[b]] = [out[b], out[a]]
   return out
 }
+
+/** Heats in the draw with both riders. They come first, so there's someone to bring back for the rest. */
+export const fullHeats = (draw: readonly RiderId[]) => Math.floor(draw.length / 2)
+
+/** Moves a full heat, counted from 0, to another one's spot. The ones in between move over. */
+export function moveHeat(draw: readonly RiderId[], from: number, to: number): RiderId[] {
+  const count = fullHeats(draw)
+  if (from === to || ![from, to].every((heat) => Number.isInteger(heat) && heat >= 0 && heat < count)) return [...draw]
+  const pairs = Array.from({ length: count }, (_, i) => draw.slice(i * 2, i * 2 + 2))
+  pairs.splice(to, 0, ...pairs.splice(from, 1))
+  return [...pairs.flat(), ...draw.slice(count * 2)]
+}

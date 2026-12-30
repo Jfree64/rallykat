@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildHeats, planBracket, riderCountProblem, shuffle, swapPlaces } from '../../app/lib/raceNight/bracket.ts'
+import { buildHeats, moveHeat, planBracket, riderCountProblem, shuffle, swapPlaces } from '../../app/lib/raceNight/bracket.ts'
 import {
   addRider, clearedHeats, confirmHeat, correctResult, fillWithRedemption, heatRiders, isFinished, nextHeat, nightProblem,
   openPlaces, readyHeats, redemptionPool, reinstateRider, reopenHeat, sameName, setDraw, setRun, startRacing, unstart,
@@ -51,6 +51,13 @@ test('shuffle keeps everyone and swap moves two', () => {
   assert.notDeepEqual(shuffle(ids(20), seeded(1)), ids(20))
   assert.deepEqual(swapPlaces(['a', 'b', 'c'], 0, 2), ['c', 'b', 'a'])
   assert.deepEqual(swapPlaces(['a', 'b'], 0, 9), ['a', 'b'])
+})
+
+test('moving a heat keeps its pair, and the odd rider out stays last', () => {
+  const draw = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+  assert.deepEqual(moveHeat(draw, 0, 2), ['c', 'd', 'e', 'f', 'a', 'b', 'g'])
+  assert.deepEqual(moveHeat(draw, 2, 0), ['e', 'f', 'a', 'b', 'c', 'd', 'g'])
+  for (const [from, to] of [[1, 1], [0, 3], [3, 0], [-1, 0], [0, 0.5]]) assert.deepEqual(moveHeat(draw, from, to), draw)
 })
 
 test('every rider count from 4 to 24 finishes with a sound bracket', () => {

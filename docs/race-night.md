@@ -37,7 +37,7 @@ Supabase needs no migration. The organizer signs in with a normal account and a 
 
 1. **Pick the event.** It has to be published in Sanity, and in a series for its points to count. If it already has heats that weren't entered here, the app asks before replacing them.
 2. **Register.** Search and tap. For someone new, type their name and tap **New rider**. The bar at the bottom shows the bracket that count gives. Open **Racing tonight** to give someone a bonus: **+1 bonus** adds one for a costume, and tapping it again changes the points or the reason. The next bonus uses tonight's most common reason. You can also do this all night under **Points**.
-3. **Draw.** It starts random. Tap two riders to swap them, as often as you like, or shuffle again. The bracket is public from the moment you tap **Start racing**. You can go back to add a late rider until the first heat has been run.
+3. **Draw.** It starts random. Drag a rider by the handle onto another to swap them, or drag a heat to move it with both its riders. You can also tap one, then the other. Shuffle again if you like. Heats that need redemption riders stay last. The order matters beyond round 1: the winners of heats 1 and 2 meet next, then 3 and 4, and so on. The bracket is public from the moment you tap **Start racing**. You can go back to add a late rider until the first heat has been run.
 4. **Race.** Tap **Start**, then tap a rider's button each time they pass. The heat ends by itself after the last lap. Check who won and confirm.
 5. **Finish.** Confirming the final puts everyone's points online with the results. Open **Points** to check them. Bonuses and fixes you make there go online too, right away.
 
