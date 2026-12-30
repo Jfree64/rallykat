@@ -15,7 +15,8 @@ export function useTurn(map: MapboxMap | null, degreesPerMs: number, paused = fa
       last = now
       frame = requestAnimationFrame(turn)
     })
-    const hold = () => { held = true }
+    // Not on a map that can't be dragged: a tap or a scroll past it shouldn't stop it.
+    const hold = () => { held = map.dragPan.isEnabled() }
     const letGo = () => { held = false }
     canvas.addEventListener('pointerdown', hold)
     window.addEventListener('pointerup', letGo)

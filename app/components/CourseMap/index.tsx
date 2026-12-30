@@ -22,7 +22,7 @@ type Props = {
   /** Null while loading. */
   points: TrackPoint[] | null
   colors: CourseColors
-  /** The small map on an event page. */
+  /** The small map on an event page. It turns by itself, but can't be moved. */
   mini?: boolean
 }
 
@@ -42,6 +42,7 @@ export default function CourseMap({ points, colors, mini = false }: Props) {
       center: [-73.9467, 40.6945],
       zoom: 15,
       pitch: DEFAULT_PITCH,
+      interactive: !mini,
       scrollZoom: false,
       antialias: true,
     })
@@ -52,7 +53,7 @@ export default function CourseMap({ points, colors, mini = false }: Props) {
       setMap(null)
       instance.remove()
     }
-  }, [])
+  }, [mini])
 
   useEffect(() => {
     if (map && points) drawCourse(map, points, colors)
