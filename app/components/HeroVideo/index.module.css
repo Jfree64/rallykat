@@ -83,6 +83,12 @@
   position: absolute;
 }
 
+/* Paused partway through. */
+.root[data-still] .fx::before,
+.root[data-still] .fx::after {
+  animation-play-state: paused;
+}
+
 /* ---- VHS: scanlines, moving grain, rolling tracking bar, head-switch noise ---- */
 
 .vhs .fx {

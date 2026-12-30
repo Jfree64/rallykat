@@ -175,6 +175,39 @@ body {
   }
 }
 
+/* High contrast themes drop the page's own colors, so a solid fill can't show what's picked and most
+   fields and buttons have no edge. This draws both in the theme's colors. */
+@media (forced-colors: active) {
+  :is(a, button)[aria-current],
+  [aria-pressed='true'],
+  button[aria-expanded='true'],
+  input:checked + span:not([style]) {
+    forced-color-adjust: none;
+    color: HighlightText !important;
+    background: Highlight !important;
+    outline-color: Highlight !important;
+  }
+
+  :is(a, button)[aria-current] *,
+  [aria-pressed='true'] *,
+  button[aria-expanded='true'] *,
+  input:checked + span:not([style]) * {
+    color: inherit !important;
+  }
+
+  :is(a, button)[aria-current]:focus-visible,
+  [aria-pressed='true']:focus-visible,
+  button[aria-expanded='true']:focus-visible,
+  input:checked:focus-visible + span:not([style]) {
+    outline: 3px solid HighlightText !important;
+    outline-offset: -5px !important;
+  }
+
+  :where(button, input, textarea, select):where(:not(:focus-visible)) {
+    outline: 1px solid ButtonBorder;
+    outline-offset: -1px;
+  }
+}
 
 .app {
   min-height: 100dvh;

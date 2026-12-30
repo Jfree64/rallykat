@@ -46,6 +46,10 @@ export default async function DocsArticle({ params }: Props) {
   const doc = await loadDoc(params)
   if (!doc) notFound()
   const { page, ancestors, previous, next } = doc
+  const unwritten = isUnwritten(page)
+  const parts = unwritten ? page.children : page.children.filter((child) => !isUnwritten(child))
+  // The first subpage is already right above it.
+  const onward = next && !parts.includes(next) ? next : null
 
   return (
     <>
@@ -57,12 +61,16 @@ export default async function DocsArticle({ params }: Props) {
           </li>
           {ancestors.map((ancestor) => (
             <li key={ancestor.id}>
-              <Link href={docHref(ancestor)}>{ancestor.title}</Link>
+              {isUnwritten(ancestor) ? (
+                <span>{ancestor.title}</span>
+              ) : (
+                <Link href={docHref(ancestor)}>{ancestor.title}</Link>
+              )}
             </li>
           ))}
         </ol>
       </nav>
-      <article>
+      <article className={s.article}>
         <div className={s.heading}>
           {/* Without the space before it, a slash can't end up on a line of its own. */}
           <Fit as="h1" className={s.title} print wide={13.5} narrow={9.5} label={page.title}>
@@ -70,23 +78,23 @@ export default async function DocsArticle({ params }: Props) {
           </Fit>
         </div>
         {page.body && <DocBody value={page.body} />}
-        {isUnwritten(page) && <p className={s.pending}>This page is coming soon.</p>}
-        {page.children.length > 0 && (
+        {unwritten && <p className={s.pending}>This page is coming soon.</p>}
+        {parts.length > 0 && (
           <section className={s.parts} aria-label="In this section">
-            <PageList pages={page.children} />
+            <PageList pages={parts} />
           </section>
         )}
       </article>
-      {(previous || next) && (
+      {(previous || onward) && (
         <nav className={s.pager} aria-label="Previous and next page">
           {previous && (
-            <Link href={docHref(previous)} className={s.previous}>
+            <Link href={docHref(previous)}>
               <span>Previous</span> {previous.title}
             </Link>
           )}
-          {next && (
-            <Link href={docHref(next)} className={s.next}>
-              <span>Next</span> {next.title}
+          {onward && (
+            <Link href={docHref(onward)} className={s.next}>
+              <span>Next</span> {onward.title}
             </Link>
           )}
         </nav>

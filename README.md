@@ -104,7 +104,7 @@ Each event has either:
 
 ### Race flyers
 
-Each event has a **Flyer** image: use the Instagram flyer (3:4, at least 1080 px wide). It shows on the homepage, in the event list and on race day in the calendar. Races without one show their emoji and name instead.
+Each event has a **Flyer** image: use the Instagram flyer (3:4, at least 1080 px wide). It shows on the homepage, in the event list and on race day in the calendar. Races without one show their course, or a pattern, with their name.
 
 You can add a flyer early. Like the race's name, it stays hidden on the site until a week before the race.
 
@@ -154,7 +154,7 @@ It never changes the players. To undo it, clear **Carried-over points** and **Ca
 - Pages nest. A page with subpages opens a list, with the page itself at the top; any other page opens straight in the editor.
 - To add a subpage, open its parent's list and press **+**. If the parent has no subpages yet, press **+** in **Docs** and pick the **Parent page** yourself.
 - **Order** sets a page's position among its neighbors.
-- A page with no **Body** and no subpages is marked "Soon" and isn't linked.
+- A page with no **Body** is marked "Soon" and isn't linked, unless one of its subpages has a body.
 - **To do** is for what's missing or unchecked. It shows under the page's name in the Studio, never on the site. Clear it when the page is done.
 
 ### Homepage video
@@ -279,7 +279,7 @@ For Google, set the OAuth app's audience to **External** and publish it. While i
 
 Riders who have raced already have a `player` document in Sanity. Linking merges the two entries on `/players` and adds their scores and race history to their profile.
 
-**By Instagram (automatic).** When a rider's Instagram on `/account` matches a player's **Instagram Handle** in the Studio, they're linked. Case, `@` and full instagram.com links don't matter. It happens on read (`app/lib/playerLink.ts`), so nothing is stored: removing the handle unlinks them. Players with no handle in the Studio can't be matched, so fill it in there.
+**By Instagram (automatic).** When a rider's Instagram on `/account` matches a player's **Instagram Handle** in the Studio, they're linked. Case, `@` and full instagram.com links don't matter. If the Instagram on `/account` is blank, their username is matched instead. It happens on read (`app/lib/playerLink.ts`), so nothing is stored: changing the handle to something else unlinks them. Players with no handle in the Studio can't be matched, so fill it in there.
 
 Nobody checks that the handle is really theirs. If two accounts use the same one, the older account gets the results.
 
@@ -331,7 +331,7 @@ To add an option, such as new handlebars:
 
 ## Mapmaker
 
-`/map` shows every course. Only accounts in `ORGANIZER_EMAILS` can open it. They can also use it to:
+`/map` shows every course. Only accounts in `ORGANIZER_EMAILS` can open it, and only they get a link to it in the header. They can also use it to:
 
 - **Draw** a course on satellite imagery, or **Edit** one that's there. Click to add points, drag to move them, and drag the dot between two points to add a bend. Right-click or Backspace deletes a point. Drawn and uploaded courses stay in that browser until you save them.
 - **Upload** or **download** a GPX file.
@@ -412,7 +412,7 @@ app/
     riderCard.tsx    link preview image for a rider
     profile.ts       profile types, validation, racing styles
     bike.ts          3D bike options and gear ratios
-    playerLink.ts    matches accounts to players by Instagram or player_id
+    playerLink.ts    matches accounts to players by Instagram, username or player_id
     riders.ts        merges Sanity players and accounts for /players and /leaderboard
     supabase/        browser / server / public clients and middleware helper
   map/               the Mapmaker: drawing, video export and adding courses to events

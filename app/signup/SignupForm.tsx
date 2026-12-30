@@ -64,10 +64,7 @@ function SignupFlow({ next, providers, onReset }: SignupFormProps & { onReset: (
 
   return (
     <>
-      <AuthHeading
-        title="Join the grid"
-        subtitle="Create your rider profile and get on the grid."
-      />
+      <AuthHeading title="Create account" subtitle="Create your rider profile." />
 
       <OAuthButtons providers={providers} next="/account" />
 

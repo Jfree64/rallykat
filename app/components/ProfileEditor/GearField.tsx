@@ -22,6 +22,7 @@ const INPUTS = [
 /** Chainring and cog teeth, with the ratio worked out. */
 export default function GearField({ id, values, onChange, errors }: Props) {
   const gear = describeGear(values.gear_chainring, values.gear_cog)
+  const hintId = `${id}-gear-hint`
   const failed = INPUTS.filter(({ field }) => errors[field])
 
   return (
@@ -46,7 +47,7 @@ export default function GearField({ id, values, onChange, errors }: Props) {
               autoComplete="off"
               placeholder={placeholder}
               aria-invalid={Boolean(errors[field]) || undefined}
-              aria-describedby={errors[field] ? `${id}-${field}-error` : undefined}
+              aria-describedby={errors[field] ? `${hintId} ${id}-${field}-error` : hintId}
             />
           </div>
         ))}
@@ -59,6 +60,9 @@ export default function GearField({ id, values, onChange, errors }: Props) {
           )}
         </p>
       </div>
+      <p id={hintId} className={f.hint}>
+        Count the teeth on the gear you race.
+      </p>
       {failed.map(({ field }) => (
         <p key={field} id={`${id}-${field}-error`} className={f.error}>
           {errors[field]}

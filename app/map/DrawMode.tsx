@@ -136,6 +136,12 @@ export default function DrawMode({ initial, start, colors, onDone, onCancel }: P
     )
     setSelected(null)
   }
+  const toggleLoop = () => {
+    if (points.length > 2) commit({ points, closed: !closed })
+  }
+  const clear = () => {
+    if (points.length) commit({ points: [], closed: false })
+  }
   const removePoint = () => {
     if (selected !== null) commit(removeAt(drawing, selected))
   }
@@ -167,6 +173,7 @@ export default function DrawMode({ initial, start, colors, onDone, onCancel }: P
       dragRotate: false,
       touchPitch: false,
       doubleClickZoom: false,
+      locale: { 'Map.Title': 'Course map' },
     })
     instance.touchZoomRotate.disableRotation()
     instance.keyboard.disableRotation()
@@ -385,6 +392,7 @@ export default function DrawMode({ initial, start, colors, onDone, onCancel }: P
       <Panel
         title={initial.savedId || initial.eventId || initial.courseId ? 'Edit course' : 'Draw a course'}
         tabs={{ current: 'draw', courses: cancel }}
+        focusOnMount
         footer={
           <div className={s.cells}>
             <button type="button" className={s.button} onClick={cancel}>Cancel</button>
@@ -412,28 +420,17 @@ export default function DrawMode({ initial, start, colors, onDone, onCancel }: P
           </p>
         </div>
 
+        {/* These turn themselves off, and a button that's really disabled would drop the focus. */}
         <div className={`${s.cells} ${s.tools}`}>
-          <button type="button" className={s.button} disabled={!history.past.length} onClick={undo}>Undo</button>
-          <button type="button" className={s.button} disabled={!history.future.length} onClick={redo}>Redo</button>
-          <button
-            type="button"
-            className={s.button}
-            disabled={points.length < 3}
-            onClick={() => commit({ points, closed: !closed })}
-          >
+          <button type="button" className={s.button} aria-disabled={!history.past.length} onClick={undo}>Undo</button>
+          <button type="button" className={s.button} aria-disabled={!history.future.length} onClick={redo}>Redo</button>
+          <button type="button" className={s.button} aria-disabled={points.length < 3} onClick={toggleLoop}>
             {closed ? 'Open loop' : 'Close loop'}
           </button>
           {selected !== null ? (
             <button type="button" className={s.button} onClick={removePoint}>Delete point</button>
           ) : (
-            <button
-              type="button"
-              className={s.button}
-              disabled={!points.length}
-              onClick={() => commit({ points: [], closed: false })}
-            >
-              Clear
-            </button>
+            <button type="button" className={s.button} aria-disabled={!points.length} onClick={clear}>Clear</button>
           )}
         </div>
 

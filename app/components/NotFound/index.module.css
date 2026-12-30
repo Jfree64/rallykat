@@ -55,6 +55,6 @@
 }
 
 .link:focus-visible {
-  outline-color: #000;
+  outline-color: currentColor;
   outline-offset: -9px;
 }

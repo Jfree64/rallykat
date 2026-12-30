@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
+import { flattenCourse } from '../../utils/courseShape'
 import type { TrackPoint } from '../../utils/gpxParser'
-import CoursePlan, { flattenCourse } from './CoursePlan'
+import CoursePlan from './CoursePlan'
 import {
   COURSE_STYLE,
   DEFAULT_PITCH,
@@ -36,6 +37,9 @@ export default function CourseMap({ points, colors, mini = false }: Props) {
   useEffect(() => {
     if (!containerRef.current || !MAPBOX_TOKEN) return
     mapboxgl.accessToken = MAPBOX_TOKEN
+    // On an event page a swipe scrolls past the map instead of moving it. A pinch zooms in on the
+    // course, which couldn't be dragged back into view.
+    const fixed = mini && window.matchMedia('(pointer: coarse)').matches
     const instance = new mapboxgl.Map({
       container: containerRef.current,
       style: COURSE_STYLE,
@@ -44,7 +48,10 @@ export default function CourseMap({ points, colors, mini = false }: Props) {
       pitch: DEFAULT_PITCH,
       interactive: !mini,
       scrollZoom: false,
+      dragPan: !fixed,
+      touchZoomRotate: fixed ? { around: 'center' } : true,
       antialias: true,
+      locale: { 'Map.Title': 'Course map' },
     })
     instance.on('load', () => setMap(instance))
     const stopFollowing = followSize(instance)

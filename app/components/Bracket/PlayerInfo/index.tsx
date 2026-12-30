@@ -1,5 +1,7 @@
+import type { Ref } from 'react'
 import Link from 'next/link'
 import type { SeasonPoints } from '../../../lib/points/types.ts'
+import { shownNickname } from '../../../lib/profile'
 import type { Rider } from '../../../lib/riders'
 import type { SanityPlayerRef } from '../../../lib/sanity'
 import Fit from '../../acid/Fit'
@@ -11,6 +13,8 @@ import s from './index.module.css'
 const PAPER = '#ececec'
 
 interface Props {
+  /** To move focus here. */
+  ref?: Ref<HTMLElement>
   player: SanityPlayerRef
   /** Their profile details. Missing if profiles couldn't be loaded. */
   rider?: Rider
@@ -37,12 +41,14 @@ function Rows({ title, rows }: { title: string; rows: [string, number][] }) {
   )
 }
 
-export default function PlayerInfo({ player, rider, seasons = [], stats, finalRank, onClose }: Props) {
+export default function PlayerInfo({ ref, player, rider, seasons = [], stats, finalRank, onClose }: Props) {
   const { name, nickname, handle, emoji, color, avatarUrl, href } = rider ?? {
     ...player,
     avatarUrl: null,
     href: `/players/${player._id}`,
   }
+  const alias = shownNickname(name, nickname)
+  const code = handle?.toLowerCase() === name.toLowerCase() ? null : handle
   const results: [string, number][] = [
     ['Wins', stats.wins],
     ['Losses', stats.losses],
@@ -53,9 +59,11 @@ export default function PlayerInfo({ player, rider, seasons = [], stats, finalRa
   return (
     // Clicks on the bracket itself clear the selection.
     <section
+      ref={ref}
+      tabIndex={-1}
       className={s.card}
       style={riderColorVars(color || PAPER)}
-      aria-label="Player info"
+      aria-label={name}
       onClick={(e) => e.stopPropagation()}
     >
       <div className={s.band}>
@@ -66,10 +74,10 @@ export default function PlayerInfo({ player, rider, seasons = [], stats, finalRa
           <Fit as="h3" className={s.name} wide={5.5} narrow={7}>
             {name}
           </Fit>
-          {(handle || nickname) && (
+          {(alias || code) && (
             <p className={s.secondary}>
-              {nickname && nickname.toLowerCase() !== name.toLowerCase() && <span>“{nickname}”</span>}
-              {handle && <span>{handle}</span>}
+              {alias && <span>“{alias}”</span>}
+              {code && <span>{code}</span>}
             </p>
           )}
         </div>

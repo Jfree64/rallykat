@@ -8,7 +8,9 @@
 }
 
 .main {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -113,15 +115,6 @@
   letter-spacing: -0.01em;
 }
 
-.sidebar .unwritten {
-  color: var(--fg-muted);
-  font-weight: 450;
-}
-
-.sidebar .soon {
-  font-size: 0.8rem;
-}
-
 .sidebar .sidebarLink[aria-current='page'] {
   color: var(--ink-on);
   background: var(--ink);
@@ -222,24 +215,53 @@
   stroke-linecap: square;
 }
 
-.wheel .won {
+.wheel .final {
   stroke-width: 15;
   stroke-linecap: square;
 }
 
+.wheel .won,
 .wheel .hub {
   fill: currentColor;
   stroke: none;
 }
 
-/* The rounds get raced one after another when the page opens. */
-.round {
-  animation: race 0.01s steps(1) backwards;
+/* Wider than the outline it uncovers, corners included. */
+.wheel .reveal {
+  stroke: #fff;
+  stroke-width: 24;
+  stroke-linecap: square;
 }
 
+/* The rounds get raced one after another, from the rim to the hub. Losers get to the line a bit later.
+   Without scripts nothing would start the race, so the lines are just there. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .drawn {
+    stroke-dasharray: var(--length) calc(var(--length) * 2);
+    animation: race var(--duration) linear var(--delay) backwards paused;
+  }
+
+  .lost {
+    animation-duration: calc(var(--duration) * 1.35);
+  }
+
+  .final {
+    animation-timing-function: ease-out;
+  }
+
+  .wheel[data-lines='drawing'] .drawn {
+    animation-play-state: running;
+  }
+
+  .wheel[data-lines='still'] .drawn {
+    animation: none;
+  }
+}
+
+/* A touch more than the length, or a dash of no length would still show its square ends. */
 @keyframes race {
   from {
-    opacity: 0;
+    stroke-dashoffset: calc(var(--length) + 2px);
   }
 }
 
@@ -313,42 +335,65 @@
 
 /* ---- Page ---- */
 
+.article {
+  padding-bottom: clamp(3rem, 5vw, 4.5rem);
+}
+
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
   margin: 0;
-  padding: 0;
+  padding: 0.5rem calc(var(--gutter) - 0.5rem) 0;
   list-style: none;
-  border-bottom: 1px solid var(--border);
-}
-
-.breadcrumb li {
-  border-right: 1px solid var(--border);
-}
-
-.breadcrumb a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0.25rem var(--gutter);
-  color: var(--fg);
   font-size: 0.95rem;
   font-weight: 650;
   line-height: 1.2;
+}
+
+.breadcrumb li {
+  display: flex;
+  align-items: center;
+}
+
+.breadcrumb li + li::before {
+  color: var(--fg-muted);
+  content: '/';
+  content: '/' / '';
+}
+
+.breadcrumb a,
+.breadcrumb span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+}
+
+.breadcrumb a {
+  color: var(--fg);
   text-decoration: none;
 }
 
+.breadcrumb span {
+  color: var(--fg-muted);
+}
+
 .breadcrumb a:focus-visible {
-  outline-offset: -5px;
+  outline-offset: -3px;
 }
 
 .heading {
-  padding: var(--gutter);
+  padding: 0.5rem var(--gutter) var(--gutter);
   color: var(--ink);
 }
 
+/* On the page that says there's no such page, nothing comes before it. */
+.main > .heading {
+  padding-top: var(--gutter);
+}
+
 .title {
-  --fit-max: clamp(6rem, 11vw, 15rem);
+  --fit-max: clamp(6rem, 12vw, 18rem);
   --fit-gap: clamp(0.4rem, 0.9vw, 0.9rem);
 }
 
@@ -500,54 +545,58 @@
   margin: 0 var(--gutter);
 }
 
-.body + .parts {
+.body + .parts,
+.pending + .parts {
   margin-top: 2.5rem;
 }
 
-/* Boxes that share their edges: the gaps show the ink underneath. */
+/* A ruled row for each, with the start of the page beside its name. */
 .pageList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
-  background: var(--ink);
   border: var(--thick);
+  container-type: inline-size;
 }
 
-.pageList li {
-  display: grid;
-  flex: 1 1 min(24rem, 100%);
-  background: var(--bg);
-}
-
-.pageList a,
-.pageList li > span {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 4.75rem;
-  padding: 0.95rem 0.9rem 0.65rem;
-  font-family: var(--font-display);
-  font-size: clamp(1.45rem, 1rem + 1.1vw, 2.1rem);
-  line-height: 0.88;
-  letter-spacing: -0.02em;
-  word-spacing: -0.17em;
-  text-transform: uppercase;
-  text-decoration: none;
-  overflow-wrap: anywhere;
+.pageList li + li {
+  border-top: var(--thick);
 }
 
 .pageList a {
+  display: grid;
+  gap: 0.75rem 2rem;
+  padding: 1rem 0.9rem;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.pageName,
+.pageList .unwritten {
+  font-family: var(--font-display);
+  font-size: min(2.75rem, 9.6cqi); /* As big as fits "elimination" on a line. */
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  word-spacing: -0.17em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.pageName {
+  padding-top: 0.1em;
   color: var(--ink);
 }
 
-.pageList .soon {
-  margin-top: -0.3rem;
-  font-family: var(--font-text);
-  word-spacing: 0;
+.pageList .unwritten {
+  display: block;
+  padding: 1.15rem 0.9rem 0.75rem;
+}
+
+.pageStart {
+  max-width: 30em;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
 .pageList a:focus-visible {
@@ -556,28 +605,32 @@
 
 /* ---- Previous and next ---- */
 
+/* The last row of the page, ruled off from edge to edge. The gap shows the ink underneath. */
 .pager {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
-  margin: clamp(3.5rem, 8vw, 7rem) var(--gutter) var(--gutter);
+  margin-top: auto;
   background: var(--ink);
-  border: var(--thick);
+  border-top: var(--thick);
 }
 
+/* Quieter than the page above it: one line, with the label on the same baseline as the title. */
 .pager a {
-  display: flex;
-  flex: 1 1 17rem;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 1.75rem;
-  min-height: clamp(8rem, 14vw, 12rem);
-  padding: 0.8rem 0.9rem 0.9rem;
+  display: grid;
+  flex: 1 1 20rem;
+  grid-template-columns: auto auto;
+  align-content: center;
+  align-items: baseline;
+  justify-content: start;
+  gap: 0.9rem;
+  min-height: 5rem;
+  padding: 0.75rem var(--gutter) 0.5rem;
   color: var(--ink);
   background: var(--bg);
   font-family: var(--font-display);
-  font-size: clamp(1.7rem, 0.9rem + 2vw, 3rem);
-  line-height: 0.86;
+  font-size: clamp(1.3rem, 1rem + 0.8vw, 1.8rem);
+  line-height: 0.9;
   letter-spacing: -0.02em;
   word-spacing: -0.17em;
   text-transform: uppercase;
@@ -592,20 +645,32 @@
 .pager span {
   font-family: var(--font-text);
   font-size: 1rem;
-  font-weight: 800;
-  font-stretch: 118%;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0;
   text-transform: none;
 }
 
 .pager .next {
-  align-items: flex-end;
+  justify-content: end;
   text-align: right;
 }
 
 @media (min-width: 40rem) {
   .body {
+    font-size: 1.125rem;
+  }
+
+  .pageList a {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .pageName,
+  .pageList .unwritten {
+    font-size: min(5rem, 6cqi);
+  }
+
+  .pageStart {
     font-size: 1.125rem;
   }
 
@@ -741,6 +806,7 @@
   .breadcrumb a:hover,
   .body a:hover,
   .pageList a:hover,
+  .pageList a:hover .pageName,
   .pager a:hover {
     color: var(--ink-on);
     background: var(--ink);

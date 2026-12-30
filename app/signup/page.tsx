@@ -10,7 +10,7 @@ import SignupForm from './SignupForm'
 
 export const metadata: Metadata = {
   title: 'Create account',
-  description: 'Create your rider profile and get on the grid.',
+  description: 'Create your rider profile.',
 }
 
 export default async function SignupPage({ searchParams }: { searchParams: SearchParams }) {

@@ -1,8 +1,10 @@
 import Link from 'next/link'
-import { useMemo, type CSSProperties } from 'react'
+import { memo, useMemo, type CSSProperties } from 'react'
+import { shownNickname } from '../../lib/profile'
 import type { Rider } from '../../lib/riders'
 import { measure } from '../acid/fitText'
-import LiquidPattern, { liquidPath } from '../acid/LiquidPattern'
+import { liquidPath } from '../acid/liquidPath'
+import LiquidPattern from '../acid/LiquidPattern'
 import { seededRandom } from '../acid/random'
 import { riderColorVars } from '../ProfileEditor/riderColor'
 import { packSheet, type LabelFacts, type Placement, type SheetSize } from './pack'
@@ -20,7 +22,9 @@ type SizeName = keyof typeof SIZES
 const SIZE_NAMES = Object.keys(SIZES) as SizeName[]
 
 const TRACKING = -0.02
-const PATTERNS = ['players-a', 'players-b']
+const PATTERNS = ['players-h', 'players-i'] // Seeds that look good wherever they're cropped.
+const ARTWORK = 520 // Each pattern is a square this big,
+const CROP = 340 // and a label shows a square of it. Smaller, and the stripes turn into blobs.
 
 type Silhouette = 'square' | 'cutTop' | 'cutBottom' | 'cutTwo' | 'round' | 'half'
 
@@ -38,7 +42,7 @@ function designOf(rider: Rider, startsLetter: boolean) {
     solid: random() < 0.16,
     kink: Math.round(28 + random() * 50),
     pattern: Math.floor(random() * PATTERNS.length),
-    crop: [Math.floor(random() * 120), Math.floor(random() * 120)],
+    crop: [Math.floor(random() * (ARTWORK - CROP)), Math.floor(random() * (ARTWORK - CROP))],
   }
 }
 
@@ -65,7 +69,7 @@ const area = ({ x, y, width, height }: Placement) => `${y} / ${x} / span ${heigh
 
 function Pattern({ index, crop: [x, y] }: { index: number; crop: number[] }) {
   return (
-    <svg className={s.pattern} viewBox={`${x} ${y} 180 180`} preserveAspectRatio="xMidYMid slice" focusable="false">
+    <svg className={s.pattern} viewBox={`${x} ${y} ${CROP} ${CROP}`} preserveAspectRatio="xMidYMid slice" focusable="false">
       <use href={`#${PATTERNS[index]}`} />
     </svg>
   )
@@ -77,7 +81,7 @@ interface Props {
 }
 
 /** Riders as a sheet of die-cut labels. */
-export default function RiderList({ riders }: Props) {
+export default memo(function RiderList({ riders }: Props) {
   const sheet = useMemo(() => {
     const letters = riders.map(letterOf)
     const labels = riders.map((rider, i) => {
@@ -105,7 +109,7 @@ export default function RiderList({ riders }: Props) {
       <svg className={s.defs} width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
           {PATTERNS.map((id) => (
-            <path key={id} id={id} d={liquidPath(id, 300, 300, 8)} fill="currentColor" />
+            <path key={id} id={id} d={liquidPath(id, ARTWORK, ARTWORK, 15)} fill="currentColor" />
           ))}
         </defs>
       </svg>
@@ -113,6 +117,7 @@ export default function RiderList({ riders }: Props) {
         {sheet.labels.map(({ rider, letter, design }, i) => {
           // Without a handle, it's the name that's set huge.
           const big = rider.handle ?? rider.name
+          const nickname = shownNickname(rider.name, rider.nickname)
           const type = measure(big, TRACKING)
           const cell: Record<string, string> = {}
           const cuts: Record<string, string> = {}
@@ -125,7 +130,7 @@ export default function RiderList({ riders }: Props) {
             s[design.silhouette],
             s[design.layout],
             design.solid && s.solid,
-            !rider.handle && !rider.nickname && s.plain,
+            !rider.handle && !nickname && s.plain,
             nameWidth(rider.name) > 9 && s.long,
           ]
           return (
@@ -151,10 +156,10 @@ export default function RiderList({ riders }: Props) {
                   </span>
                 )}
                 <span className={s.body}>
-                  {(rider.handle || rider.nickname) && (
+                  {(rider.handle || nickname) && (
                     <span className={s.who}>
                       {rider.handle && <span className={s.name}>{rider.name}</span>}
-                      {rider.nickname && <span className={s.nickname}> “{rider.nickname}”</span>}
+                      {nickname && <span className={s.nickname}> “{nickname}”</span>}
                     </span>
                   )}
                   <span className={s.handle}>
@@ -171,9 +176,6 @@ export default function RiderList({ riders }: Props) {
                       <Pattern index={1 - design.pattern} crop={design.crop} />
                     )}
                   </span>
-                  {rider.points && (
-                    <span className={s.tally} style={{ '--points': rider.points } as CSSProperties} aria-hidden="true" />
-                  )}
                   <span className={s.art} aria-hidden="true">
                     <Pattern index={design.pattern} crop={design.crop} />
                   </span>
@@ -201,4 +203,4 @@ export default function RiderList({ riders }: Props) {
       </ul>
     </>
   )
-}
+})

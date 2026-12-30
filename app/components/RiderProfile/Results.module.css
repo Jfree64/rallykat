@@ -156,8 +156,18 @@
   padding-top: 3px;
 }
 
-.race:not(.winner) .detail {
-  border-top: 3px solid var(--ink);
+/* The boxes' own edges are the rule between an open race and the next one. */
+.races > li:has(> .race[open]) + li > .race {
+  border-top-color: #000;
+}
+
+.races > li:has(> .race[open]) + li .podium {
+  border-top: 0;
+}
+
+/* The rule beside the result runs on over that gap, to the boxes under it. */
+.race[open] .result:not(.podium) {
+  margin-bottom: -3px;
 }
 
 /* The heats and the link after them share one grid. */
@@ -225,6 +235,7 @@
 
 .eventLink {
   display: grid;
+  grid-column: var(--link) / -1;
   place-items: center;
   min-height: 48px;
   padding: 0.7rem;
@@ -267,6 +278,10 @@
   .detail {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
+  .eventLink {
+    grid-column: var(--link-of-4) / -1;
+  }
 }
 
 @media (max-width: 40rem) {
@@ -290,6 +305,10 @@
     padding-block: 0.7rem 0;
   }
 
+  .raceName {
+    font-size: min(1.25rem, 5.5vw); /* Keeps "Imperium" in one piece at 320px. */
+  }
+
   /* On its own line under the name. */
   .ticks {
     --tick: 1.1rem;
@@ -305,6 +324,10 @@
 
   .detail {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eventLink {
+    grid-column: auto;
   }
 
   .heat {

@@ -50,7 +50,7 @@ export default function SaveCourse({ name, points, original, details, onSaved }:
     <div className={s.addToEvent}>
       <div className={s.colors}>
         {FIELDS.map(({ key, label, options }) => (
-          <div key={key} className={`${s.field} ${s.picker} ${s.half}`}>
+          <div key={key} className={`${s.field} ${s.picker}`}>
             <label className={s.label} htmlFor={`course-${key}`}>{label}</label>
             <select
               id={`course-${key}`}

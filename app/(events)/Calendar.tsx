@@ -113,11 +113,12 @@ export default function Calendar({ races, renderedAt }: Props) {
   return (
     <div className={s.calendar}>
       <div className={s.header}>
+        {/* Not `disabled`, which would drop the keyboard's focus at the first and last month. */}
         <button
           type="button"
           className={s.step}
           aria-label={previous ? `Previous races, ${monthLabel(previous)}` : 'Previous races'}
-          disabled={!previous}
+          aria-disabled={!previous}
           onClick={() => previous && setMonth(previous)}
         >
           <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
@@ -131,7 +132,7 @@ export default function Calendar({ races, renderedAt }: Props) {
           type="button"
           className={s.step}
           aria-label={next ? `Next races, ${monthLabel(next)}` : 'Next races'}
-          disabled={!next}
+          aria-disabled={!next}
           onClick={() => next && setMonth(next)}
         >
           <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">

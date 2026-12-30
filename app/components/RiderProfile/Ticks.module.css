@@ -2,14 +2,14 @@
 .ticks {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: calc(var(--tick, 1.25rem) * 0.16);
+  gap: calc(var(--tick) * 0.16);
 }
 
 /* Leans as far as Nord does. */
 .tick {
-  width: calc(var(--tick, 1.25rem) * 0.42);
-  height: var(--tick, 1.25rem);
-  border: max(2px, calc(var(--tick, 1.25rem) * 0.07)) solid currentColor;
+  width: calc(var(--tick) * 0.42);
+  height: var(--tick);
+  border: max(2px, calc(var(--tick) * 0.07)) solid currentColor;
   transform: skewX(-14deg);
 }
 
@@ -17,10 +17,29 @@
   background: currentColor;
 }
 
+/* With --fill: 1, the marks share all the width there is. They start narrow, and stop at square.
+   In a long record they stop sooner, so a short last line looks like the ones above it. */
 .career {
+  --width: calc(var(--tick) * (0.42 - 0.18 * var(--fill, 0)));
+  --widest: max(var(--width), var(--tick) * min(1, 10 / var(--total)));
+
   display: flex;
+  flex-grow: 1;
   flex-wrap: wrap;
-  gap: calc(var(--tick, 1.25rem) * 0.3) calc(var(--tick, 1.25rem) * 0.7);
+  gap: calc(var(--tick) * 0.3) calc(var(--tick) * 0.5);
+  padding-inline: calc(var(--tick) * 0.125); /* The lean sticks out this far. */
+}
+
+/* Growing by the heat keeps every mark the same width, however many were in the race. */
+.career .ticks {
+  flex: calc(var(--heats) * var(--fill, 0)) 1 calc(var(--heats) * (var(--width) + var(--tick) * 0.16) - var(--tick) * 0.16);
+  min-width: 0;
+  max-width: calc(var(--heats) * (var(--widest) + var(--tick) * 0.16) - var(--tick) * 0.16);
+}
+
+.career .tick {
+  flex: var(--fill, 0) 1 var(--width);
+  max-width: var(--widest);
 }
 
 @media (forced-colors: active) {

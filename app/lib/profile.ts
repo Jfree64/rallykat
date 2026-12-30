@@ -95,6 +95,12 @@ export function bikeTitle(bike: { bike_brand: string | null; bike_name: string |
   return [bike?.bike_brand?.trim(), bike?.bike_name?.trim()].filter(Boolean).join(' ') || null
 }
 
+/** The nickname, unless it only repeats the start of the name ("Josh" for Josh Wood). */
+export function shownNickname(name: string, nickname: string | null | undefined): string | null {
+  const trimmed = nickname?.trim()
+  return trimmed && !name.trim().toLowerCase().startsWith(trimmed.toLowerCase()) ? trimmed : null
+}
+
 // True if the string is exactly one emoji grapheme (incl. ZWJ sequences and flags).
 export function isSingleEmoji(value: string): boolean {
   if (!value || value.length > 16) return false

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, MouseEvent } from 'react'
 import type { Outcome, PlacedHeat } from '../geometry'
 import PlayerRow from '../PlayerRow'
 import s from '../index.module.css'
@@ -9,7 +9,7 @@ interface Props {
   selected: string | null
   /** How this heat went for the selected rider. Undefined when they weren't in it. */
   outcome?: Outcome
-  onSelect: (playerId: string, button: HTMLButtonElement) => void
+  onSelect: (playerId: string, e: MouseEvent<HTMLButtonElement>) => void
 }
 
 export default function MatchCard({ heat, isFinal, selected, outcome, onSelect }: Props) {

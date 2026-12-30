@@ -25,6 +25,8 @@ export interface Layout {
   /** Smallest type, and the smallest type for points. */
   minType: number
   minPoints: number
+  /** How many riders get a line to themselves, from the top. */
+  alone: number
 }
 
 const TRACKING = -0.02
@@ -32,11 +34,11 @@ const TRACKING = -0.02
 // These match .rank, .points and .unit in page.module.css.
 const RANK_GAP = 0.14
 const POINTS_SCALE = 0.5
-const POINTS_GAP = 0.3
+const POINTS_GAP = 0.5
 const UNIT_EM = 1
 
 const RIDER_GAP = 0.45
-/** Riders with a line to themselves, and how wide their names can get before they break. */
+/** How wide the leaders' names can get before they break. */
 const LEADERS = [9, 18, 18]
 const MAX_TYPE = 20
 /** How big each line should be next to the one above. */
@@ -78,7 +80,7 @@ function fillLine(line: Entry[], minPoints: number): number {
   return type * POINTS_SCALE >= minPoints ? type : (100 - points * minPoints) / em
 }
 
-export function billing(riders: Billed[], { minType, minPoints }: Layout): Placement[] {
+export function billing(riders: Billed[], { minType, minPoints, alone }: Layout): Placement[] {
   if (riders.length === 0) return []
   const maxEm = (100 - 1.5 * minPoints) / minType - 1
   const entries = riders.map((rider, i) => toEntry(rider, Math.min(LEADERS[i] ?? maxEm, maxEm), maxEm))
@@ -97,7 +99,7 @@ export function billing(riders: Billed[], { minType, minPoints }: Layout): Place
     const most = tied || start === 0 ? above : Math.max(above * 0.92, Math.min(above, minType * 1.2))
     const target = Math.max(above * STEP, minType * 1.1)
     let best: Plan = { cost: Infinity, lines: [] }
-    const last = start < LEADERS.length ? start + 1 : entries.length
+    const last = start < alone ? start + 1 : entries.length
     for (let end = start + 1; end <= last; end++) {
       const full = fillLine(entries.slice(start, end), minPoints)
       if (end > start + 1 && full < minType) break

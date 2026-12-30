@@ -31,7 +31,6 @@
 }
 
 .name {
-  --fit-gap: 1.2cqi;
   --fit-max: 7rem;
 
   padding: 1rem;

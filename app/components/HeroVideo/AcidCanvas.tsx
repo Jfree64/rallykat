@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react'
 import { PRINT_TONES } from '../acid/LinePrint'
+import { isStill } from '../acid/motion'
 import { animateWhileVisible, createPainter, toRgb, trackPointer, WARP } from '../acid/webgl'
 import s from './index.module.css'
 
@@ -76,6 +77,30 @@ void main() {
   outColor = vec4(uInk * mix(min(print, 1.0), lined, uLines), 1.0);
 }`
 
+/** Says when a video has a new frame to print. There are fewer of them than there are screen refreshes. */
+function watchFrames(video: HTMLVideoElement) {
+  // Until the first one's reported, every refresh counts. Older browsers never report any.
+  let reports = false
+  let isNew = true
+  const onFrame = () => {
+    reports = true
+    isNew = true
+    request = video.requestVideoFrameCallback(onFrame)
+  }
+  let request = video.requestVideoFrameCallback?.(onFrame)
+
+  return {
+    video,
+    /** True once per frame. */
+    take() {
+      const taken = isNew
+      isNew = !reports
+      return taken
+    },
+    dispose: () => video.cancelVideoFrameCallback?.(request),
+  }
+}
+
 /** Prints the video in one ink (--print-ink). If the picture can't be read (no WebGL, or another domain), the plain one stays. */
 export default function AcidCanvas({ videoRef, poster, dim, lines }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -88,6 +113,7 @@ export default function AcidCanvas({ videoRef, poster, dim, lines }: Props) {
     const { gl, uniform } = painter
     const pointer = trackPointer(canvas)
     let hasPicture = false
+    let frames: ReturnType<typeof watchFrames> | null = null
 
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
@@ -99,8 +125,12 @@ export default function AcidCanvas({ videoRef, poster, dim, lines }: Props) {
     // 40, the Studio's default, is LinePrint's own brightness.
     gl.uniform1f(uniform('uLight'), (1 - dim) / 0.6)
     let width = 0
+    let height = 0
+    // Whether the canvas shows an older picture or size.
+    let stale = true
 
     const upload = (picture: TexImageSource, width: number, height: number) => {
+      stale = true
       try {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture)
         gl.uniform2f(uniform('uPictureSize'), width, height)
@@ -110,21 +140,31 @@ export default function AcidCanvas({ videoRef, poster, dim, lines }: Props) {
       }
     }
 
-    const loop = animateWhileVisible(canvas, (time) => {
+    const loop = animateWhileVisible(canvas, () => {
       const video = videoRef.current
-      if (video && video.readyState >= 2 && video.crossOrigin && !video.paused) {
+      // HeroVideo swaps the video for another one if it doesn't load with CORS.
+      if (video !== (frames?.video ?? null)) {
+        frames?.dispose()
+        frames = video && watchFrames(video)
+      }
+      if (video && video.readyState >= 2 && video.crossOrigin && !video.paused && frames?.take()) {
         upload(video, video.videoWidth, video.videoHeight)
       }
       if (!hasPicture || !painter.resize(2)) return
-      if (width !== canvas.width) {
+      if (width !== canvas.width || height !== canvas.height) {
         width = canvas.width
+        height = canvas.height
         gl.uniform1f(uniform('uPitch'), (parseFloat(style.getPropertyValue('--print-pitch')) || 3) * (width / canvas.clientWidth))
+        stale = true
       }
       pointer.settle()
       const { x, y, vx, vy } = pointer.state
+      // Printing the same picture again is a lot of work for nothing. When motion is off this only runs
+      // when something changed.
+      if (!stale && Math.hypot(vx, vy) < 0.0001 && !isStill()) return
       gl.uniform4f(uniform('uPointer'), x, y, vx, vy)
-      gl.uniform1f(uniform('uTime'), time)
       painter.draw()
+      stale = false
       canvas.dataset.ready = ''
     })
 
@@ -139,10 +179,22 @@ export default function AcidCanvas({ videoRef, poster, dim, lines }: Props) {
       image.src = `${poster}&acid`
     }
 
-    return () => {
+    const stop = () => {
       if (image) image.onload = null
+      frames?.dispose()
       loop.dispose()
       pointer.dispose()
+    }
+    // Phones take WebGL back when memory runs short. LinePrint is still there underneath.
+    const onLost = () => {
+      stop()
+      delete canvas.dataset.ready
+    }
+    canvas.addEventListener('webglcontextlost', onLost)
+
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost)
+      stop()
       painter.dispose()
     }
   }, [videoRef, poster, dim, lines])

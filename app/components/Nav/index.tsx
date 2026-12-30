@@ -8,6 +8,7 @@ import Fit from "../acid/Fit";
 import LiquidPattern from "../acid/LiquidPattern";
 import AccountLink, { useAccount } from "./AccountLink";
 import { DESKTOP_QUERY } from "./breakpoint";
+import { useOrganizer } from "./useOrganizer";
 
 const LINKS = [
   { href: "/", label: "Events" },
@@ -16,6 +17,7 @@ const LINKS = [
   { href: "/docs", label: "Docs" },
   { href: "/about", label: "About" },
 ];
+const ORGANIZER_LINKS = [...LINKS, { href: "/map", label: "Map" }];
 
 function isActive(href: string, pathname: string) {
   if (href === "/") return pathname === "/" || pathname.startsWith("/events/");
@@ -68,9 +70,13 @@ function Logo() {
 export default function Nav() {
   const pathname = usePathname();
   const account = useAccount();
+  const links = useOrganizer(account.status === "signedIn") ? ORGANIZER_LINKS : LINKS;
   const menuId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // The menu's pattern is 25 KB of HTML, so it's drawn the first time the menu opens.
+  const [wasOpened, setWasOpened] = useState(false);
 
   // Close the menu whenever the route changes.
   const [menuPath, setMenuPath] = useState(pathname);
@@ -80,6 +86,17 @@ export default function Nav() {
   }
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  // Next leaves the scroll alone when the new page's top is already in view, but the nav can cover it.
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    const covered = headerRef.current?.querySelector("nav")?.offsetHeight ?? 0;
+    if (!window.location.hash && window.scrollY > 0 && window.scrollY <= covered) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -125,7 +142,7 @@ export default function Nav() {
   };
 
   return (
-    <header onBlur={onBlur}>
+    <header ref={headerRef} onBlur={onBlur}>
       <nav className={s.navbar} aria-label="Main">
         <div className={s.navLeft}>
           <Link href="/" className={s.logo} aria-label="RallyKat home" onClick={closeMenu}>
@@ -133,7 +150,7 @@ export default function Nav() {
           </Link>
         </div>
         <ul className={s.navCenter}>
-          {LINKS.map(({ href, label }) => (
+          {links.map(({ href, label }) => (
             <li key={href}>
               <Link
                 href={href}
@@ -151,7 +168,10 @@ export default function Nav() {
             ref={toggleRef}
             type="button"
             className={s.mobileMenuButton}
-            onClick={() => setIsMenuOpen((open) => !open)}
+            onClick={() => {
+              setIsMenuOpen((open) => !open);
+              setWasOpened(true);
+            }}
             aria-expanded={isMenuOpen}
             aria-controls={menuId}
           >
@@ -166,7 +186,7 @@ export default function Nav() {
       >
         <nav className={s.menuPanel} aria-label="Menu">
           <ul className={s.menuList}>
-            {LINKS.map(({ href, label }) => (
+            {links.map(({ href, label }) => (
               <li key={href}>
                 <Link
                   href={href}
@@ -179,7 +199,7 @@ export default function Nav() {
               </li>
             ))}
           </ul>
-          <LiquidPattern className={s.menuPattern} seed="loop" width={800} height={600} stripes={11} />
+          {wasOpened && <LiquidPattern className={s.menuPattern} seed="loop" width={800} height={600} stripes={11} />}
           <AccountLink account={account} variant="menu" onNavigate={closeMenu} />
         </nav>
       </div>

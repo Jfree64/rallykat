@@ -39,6 +39,9 @@
   from {
     clip-path: inset(0 0 100% 0);
   }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 /* Graph paper with the course drawn on it, until the map loads. */
@@ -99,6 +102,12 @@
   letter-spacing: -0.01em;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+/* Inside its edge, or it's cut off. */
+.course :global(.mapboxgl-canvas):focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: -6px;
 }
 
 /* Mapbox's credits have to stay, but they can be printed like the rest. */

@@ -39,8 +39,7 @@ function clean(value: string) {
 }
 
 function localStatus(value: string, savedUsername: string | null): Status | null {
-  if (!value) return 'idle'
-  if (value === savedUsername) return 'yours'
+  if (!value || value === savedUsername) return 'idle'
   if (/^[a-z0-9_]{1,2}$/.test(value)) return 'short'
   if (!USERNAME_PATTERN.test(value)) return 'invalid'
   if (RESERVED_USERNAMES.has(value)) return 'reserved'

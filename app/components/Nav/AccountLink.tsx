@@ -165,6 +165,15 @@ export function useAccount(): AccountState {
     return () => window.removeEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated)
   }, [showUser])
 
+  // Back can bring a page out of the browser's memory just as it was before signing out.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted && isSupabaseConfigured && !hasSessionCookie()) showSignedOut()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [showSignedOut])
+
   useEffect(
     () => () => {
       subscriptionRef.current?.unsubscribe()
@@ -274,7 +283,7 @@ export default function AccountLink({ account, variant = 'bar', onNavigate }: Ac
       >
         <AccountAvatar profile={profile} avatarUrl={avatarUrl} />
         <span className={s.menuAccountText}>
-          <span className={s.menuAccountLabel}>Account</span>
+          <span>Account</span>
           {name && <span className={s.menuAccountName}>{name}</span>}
         </span>
       </Link>

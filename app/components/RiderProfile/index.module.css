@@ -48,6 +48,7 @@
   display: grid;
   margin: 0;
   padding-inline: var(--gutter);
+  overflow-x: clip; /* Emoji and letters from other fonts can come out wider than expected. */
   font-weight: 400;
   /* Lets the pointer stir the cover through the letters. */
   pointer-events: none;
@@ -170,6 +171,7 @@
 }
 
 .short > :only-child {
+  --fit-max: clamp(4rem, 12.5vw, 14rem);
   grid-column: 1 / -1;
 }
 
@@ -386,6 +388,12 @@
   background: var(--ink);
 }
 
+/* Inside the button, so the edge of the pop-up can't cut it off. */
+.close:focus-visible {
+  outline: 3px solid var(--ink-on);
+  outline-offset: -8px;
+}
+
 @media (hover: hover) {
   .button:hover,
   .viewBike:hover,
@@ -415,6 +423,7 @@
   line-height: 0.8;
   letter-spacing: -0.02em;
   word-spacing: -0.17em;
+  text-indent: calc(var(--start) * -1em);
   text-transform: uppercase;
   color: var(--ink);
 }
@@ -487,6 +496,11 @@
     justify-content: space-between;
   }
 
+  .identity:has(> :only-child) {
+    align-content: center;
+    justify-content: center;
+  }
+
   .blank {
     grid-row: 1;
     height: 100%;
@@ -506,5 +520,36 @@
   .actions {
     flex-direction: row;
     border-left: 0;
+  }
+}
+
+/* Ink and black are the same color here, so the name prints once, under the photo. The pattern goes. */
+@media (forced-colors: active) {
+  .cover {
+    grid-row: 1;
+  }
+
+  .cover:has(.liquid),
+  .name::before,
+  .onSheet {
+    display: none;
+  }
+
+  .front:has(.liquid) {
+    grid-template-rows: auto auto auto;
+  }
+
+  .name {
+    padding-top: var(--gutter);
+  }
+
+  .onCover {
+    forced-color-adjust: none; /* Browsers put a box behind the letters, and it covers the label. */
+    color: CanvasText;
+    clip-path: none;
+  }
+
+  .onCover > [aria-hidden] > span {
+    -webkit-text-stroke: 0;
   }
 }

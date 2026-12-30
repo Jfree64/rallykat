@@ -1,4 +1,6 @@
-// The little bit of WebGL 2 that Liquid and AcidVideo share: one program drawn over the whole canvas.
+import { isStill, onStillChange } from './motion'
+
+// The little bit of WebGL 2 that Liquid and AcidCanvas share: one program drawn over the whole canvas.
 
 const VERTEX = `#version 300 es
 void main() {
@@ -117,7 +119,8 @@ export function trackPointer(element: HTMLElement) {
     if (!box.height) return
     const x = (e.clientX - box.left) / box.height
     const y = (e.clientY - box.top) / box.height
-    if (last) {
+    // While it's still there's no loop to settle the smear.
+    if (last && !isStill()) {
       state.vx = Math.max(-0.35, Math.min(0.35, state.vx + (x - last.x) * 0.9))
       state.vy = Math.max(-0.35, Math.min(0.35, state.vy + (y - last.y) * 0.9))
     }
@@ -134,8 +137,9 @@ export function trackPointer(element: HTMLElement) {
   return {
     state,
     settle() {
-      state.vx *= 0.93
-      state.vy *= 0.93
+      const left = isStill() ? 0 : 0.93
+      state.vx *= left
+      state.vy *= left
     },
     dispose() {
       element.removeEventListener('pointermove', onMove)
@@ -144,9 +148,8 @@ export function trackPointer(element: HTMLElement) {
   }
 }
 
-/** Runs `frame` while the element is on screen and the tab is visible. With reduced motion it runs once per change. */
+/** Runs `frame` while the element is on screen and the tab is visible. When motion is off it runs once per change. */
 export function animateWhileVisible(element: HTMLElement, frame: (seconds: number) => void) {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)')
   let onScreen = false
   let id = 0
   // A fixed head start, so the first frame is already well mixed.
@@ -162,7 +165,7 @@ export function animateWhileVisible(element: HTMLElement, frame: (seconds: numbe
   const sync = () => {
     cancelAnimationFrame(id)
     if (!onScreen || document.visibilityState !== 'visible') return
-    if (still.matches) {
+    if (isStill()) {
       id = requestAnimationFrame(() => frame(clock))
       return
     }
@@ -178,20 +181,20 @@ export function animateWhileVisible(element: HTMLElement, frame: (seconds: numbe
     { rootMargin: '80px' },
   )
   visibility.observe(element)
-  const resize = new ResizeObserver(() => still.matches && sync())
+  const resize = new ResizeObserver(() => isStill() && sync())
   resize.observe(element)
   document.addEventListener('visibilitychange', sync)
-  still.addEventListener('change', sync)
+  const stopWatching = onStillChange(sync)
 
   return {
     /** Draw again when motion is off, e.g. after a texture loads. */
-    refresh: () => still.matches && sync(),
+    refresh: () => isStill() && sync(),
     dispose() {
       cancelAnimationFrame(id)
       visibility.disconnect()
       resize.disconnect()
       document.removeEventListener('visibilitychange', sync)
-      still.removeEventListener('change', sync)
+      stopWatching()
     },
   }
 }

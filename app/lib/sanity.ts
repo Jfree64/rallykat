@@ -44,7 +44,6 @@ export interface SanityPlayerRef {
   emoji: string
   handle: string,
   nickname: string
-  email: string
   instagram: string
   color?: string | null
   wins: number

@@ -10,6 +10,13 @@
   padding-bottom: env(safe-area-inset-bottom);
   background: #000;
   border-top: 3px solid var(--paper);
+  scroll-margin-block: calc(var(--nav-height) + 1rem) 1rem;
+}
+
+/* Picking a rider with the keyboard moves focus here. */
+.card:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: -3px;
 }
 
 .band {
@@ -124,13 +131,93 @@
 
 @media (hover: hover) {
   .close:hover {
-    color: var(--rider-color);
+    color: var(--rider-ink);
     background: #000;
   }
 
   .profileLink:hover {
     color: var(--ink-on);
     background: var(--ink);
+  }
+}
+
+/* A phone on its side: one row, to leave some of the bracket to look at. */
+@media (min-width: 40rem) and (max-height: 27rem) and (max-width: 1279px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .band {
+    display: contents;
+  }
+
+  .band > span {
+    display: none;
+  }
+
+  .names {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.4rem 0.75rem 0.4rem var(--gutter);
+    color: var(--rider-on);
+    background: var(--rider-color);
+  }
+
+  .name {
+    --fit-max: 1.7rem;
+    flex: 0 1 17vw;
+  }
+
+  .secondary {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .rows {
+    flex-wrap: nowrap;
+    order: 1;
+    padding: 0 1rem;
+    white-space: nowrap;
+  }
+
+  .profileLink {
+    order: 2;
+    min-height: 56px;
+  }
+
+  .close {
+    order: 3;
+    margin: 0;
+    color: var(--rider-on);
+    background: var(--rider-color);
+  }
+}
+
+@media (min-width: 40rem) and (max-height: 27rem) and (max-width: 47.99rem) {
+  .name {
+    flex: 1;
+  }
+
+  .secondary {
+    display: none;
+  }
+
+  .rows {
+    gap: 0.7rem;
+    padding: 0 0.75rem;
+  }
+
+  .profileLink {
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Zoomed in so far that it would fill the window: after the bracket instead. */
+@media (max-height: 20rem) and (max-width: 1279px) {
+  .card {
+    position: static;
   }
 }
 
@@ -146,6 +233,10 @@
     display: block;
     padding: 0;
     border: 3px solid var(--paper);
+  }
+
+  .card:focus-visible {
+    outline-offset: 3px;
   }
 
   .band {
