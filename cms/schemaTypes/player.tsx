@@ -1,3 +1,23 @@
+import type { ValidationContext } from "sanity";
+
+const API_VERSION = "2024-01-01";
+
+// A player's draft and versions share its id.
+const baseId = (id: string) => id.replace(/^(drafts|versions\.[^.]+)\./, "");
+const sameHandle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+async function isHandleFree(handle: string | undefined, context: ValidationContext) {
+  if (!handle?.trim()) return true;
+  const self = baseId(context.document?._id ?? "");
+  const players = await context
+    .getClient({ apiVersion: API_VERSION })
+    .fetch<{ _id: string; name: string | null; handle: string }[]>(
+      '*[_type == "player" && defined(handle)]{_id, name, handle}',
+    );
+  const owner = players.find((player) => baseId(player._id) !== self && sameHandle(player.handle, handle));
+  return owner ? `${owner.name || "Another player"} already has this handle.` : true;
+}
+
 // Kept so the site has something to show until scripts/carry-over-points.ts has moved them.
 const oldScore = {
   type: "number",
@@ -44,6 +64,7 @@ export default {
       name: "handle",
       title: "3 Letter Handle",
       type: "string",
+      validation: (Rule: any) => Rule.custom(isHandleFree),
     },
     {
       name: "mwScore",
