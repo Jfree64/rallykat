@@ -87,6 +87,7 @@ function UpNext({ night, heat, update, say, onPick, title }: Props & { title: Re
   const untouched = night.heats.every((h) => !h.result && !h.run)
   const isFinal = heat.id === night.heats.at(-1)?.id
   const winner = riders[0]
+  const suggested = redemptionPool(night, heat.id)[0]
 
   return (
     <>
@@ -123,6 +124,28 @@ function UpNext({ night, heat, update, say, onPick, title }: Props & { title: Re
         </div>
 
         <div className={s.buttonRow}>
+          {riders.length === 1 && (
+            <button
+              type="button"
+              className={s.button}
+              onClick={() => {
+                if (update((n) => confirmHeat(n, heat.id, { winner }, Date.now()))) say(`Walkover for ${displayName(rider(winner))}`)
+              }}
+            >
+              Walkover for {displayName(rider(winner))}
+            </button>
+          )}
+          {riders.length === 0 && !isFinal && (
+            <button
+              type="button"
+              className={s.button}
+              onClick={() => {
+                if (update((n) => confirmHeat(n, heat.id, { winner: null }, Date.now()))) say('Heat skipped')
+              }}
+            >
+              Skip this heat
+            </button>
+          )}
           {riders.length > 0 && (
             <button type="button" className={s.button} onClick={() => setSheet('drop')}>
               Rider dropped out
@@ -153,32 +176,18 @@ function UpNext({ night, heat, update, say, onPick, title }: Props & { title: Re
               Start
             </button>
           </>
-        ) : riders.length === 1 ? (
-          <>
-            <p className={s.dockNote}>Pick a redemption rider above, or give {displayName(rider(winner))} the heat.</p>
-            <button
-              type="button"
-              className={s.button}
-              onClick={() => {
-                if (update((n) => confirmHeat(n, heat.id, { winner }, Date.now()))) say(`Walkover: ${displayName(rider(winner))} goes through.`)
-              }}
-            >
-              Walkover for {displayName(rider(winner))}
-            </button>
-          </>
-        ) : isFinal ? (
-          <p className={s.dockNote}>Pick who races the final.</p>
         ) : (
           <>
-            <p className={s.dockNote}>Pick redemption riders above, or skip this heat.</p>
+            <p className={s.dockNote}>
+              {riders.length ? `${displayName(rider(winner))} needs someone to race.` : 'Nobody still racing needs this heat.'}
+            </p>
             <button
               type="button"
-              className={s.button}
-              onClick={() => {
-                if (update((n) => confirmHeat(n, heat.id, { winner: null }, Date.now()))) say('Skipped. The next round has an open place.')
-              }}
+              className={s.primary}
+              disabled={!suggested}
+              onClick={() => update((n) => fillWithRedemption(n, heat.id, places[0], suggested))}
             >
-              Skip this heat
+              {suggested ? `Bring back ${displayName(rider(suggested))}` : 'Nobody to bring back'}
             </button>
           </>
         )}
@@ -397,7 +406,7 @@ function Review({ night, heat, update, say, onPick, run, title, change }: Props 
 
   const finish = (result: RiderId | null) => {
     if (!update((n) => confirmHeat(n, heat.id, { winner: result, second }, Date.now()))) return
-    say(result ? `${displayName(rider(result))} wins.` : 'No winner. The next round has an open place.')
+    say(result ? `${displayName(rider(result))} wins` : 'No winner: open place next round')
     onPick(null)
   }
 

@@ -100,7 +100,7 @@ export default function PickEvent({ onOpen }: { onOpen: (stored: StoredNight) =>
         <span className={s.riderText}>
           <span className={s.riderMain}>{event.name}</span>
           <span className={s.riderSub}>
-            {[formatEventDate(event.date ?? undefined), event.series, event.decided ? `${event.decided} results online` : null]
+            {[formatEventDate(event.date ?? undefined), event.series, event.decided ? `${event.decided} result${event.decided === 1 ? '' : 's'} online` : null]
               .filter(Boolean)
               .join(' · ')}
           </span>

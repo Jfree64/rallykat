@@ -47,7 +47,7 @@ export default function Register({ night, roster, update, say }: {
 
   const count = night.riders.length
   const add = (rider: Rider) => {
-    if (update((n) => addRider(n, rider))) say(`${displayName(rider)} is in. ${count + 1} registered.`)
+    if (update((n) => addRider(n, rider))) say(`${count + 1}: ${displayName(rider)} is in`)
     setQuery('')
     setAdding(false)
     // Ready for the next name without another tap, but only if they were typing.
@@ -88,10 +88,9 @@ export default function Register({ night, roster, update, say }: {
         </section>
 
         {count > 0 && !key && (
-          <section aria-labelledby="registered">
-            <h2 id="registered" className={s.label}>
-              Racing tonight ({count})
-            </h2>
+          // Closed, so adding someone doesn't move the next name out from under a thumb.
+          <details className={s.details}>
+            <summary>Racing tonight ({count})</summary>
             <ul className={`${s.list} ${s.columns}`}>
               {night.riders.map((r) => (
                 <li key={r.id} className={s.splitRow}>
@@ -105,7 +104,7 @@ export default function Register({ night, roster, update, say }: {
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         )}
 
         <section aria-labelledby="known">

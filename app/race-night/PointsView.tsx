@@ -35,7 +35,7 @@ export default function PointsView({ night, status, update }: { night: Night; st
               <RiderName rider={rider(r.rider)} />
               <span className={s.choiceNote}>
                 {[
-                  r.place ? PLACES[r.place - 1] : r.points === null ? 'Still in' : r.outLevel ? `Out in round ${r.outLevel}` : null,
+                  r.place ? PLACES[r.place - 1] : r.points === null ? 'Still in' : r.outLevel ? `Out: R${r.outLevel}` : null,
                   r.redeemed > 0 && `redeemed ${r.redeemed}×`,
                 ]
                   .filter(Boolean)

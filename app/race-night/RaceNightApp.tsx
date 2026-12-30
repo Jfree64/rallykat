@@ -18,7 +18,7 @@ import { unsavedHeats, useRaceNight, type UpdateOptions } from './useRaceNight'
 
 export type Update = (change: (night: Night) => Night, options?: UpdateOptions) => Night | null
 
-const MESSAGE_MS = 5000
+const MESSAGE_MS = 3000
 
 export default function RaceNightApp() {
   // What's saved on the phone can't be known on the server, so nothing is drawn until it's read.
@@ -75,6 +75,9 @@ function NightScreen({ initial, onClose }: { initial: StoredNight; onClose: () =
   const [pickedHeat, setPickedHeat] = useState<string | null>(null)
 
   useWakeLock(night.phase === 'racing')
+
+  // Old news by the time the next phase starts.
+  useEffect(() => setMessage(null), [night.phase])
 
   useEffect(() => {
     if (!message) return

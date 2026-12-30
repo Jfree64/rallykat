@@ -359,6 +359,7 @@ button.row {
 
 .riderName {
   display: flex;
+  flex: 1 1 55%;
   align-items: center;
   gap: 0.6rem;
   min-width: 0;
@@ -399,6 +400,7 @@ button.row {
 }
 
 .choiceNote {
+  max-width: 45%;
   margin-left: auto;
   color: #d0d0d0;
   font-size: 0.85rem;
@@ -437,7 +439,6 @@ button.row {
 
 .field {
   display: flex;
-  flex: 1 1 9rem;
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
@@ -449,6 +450,10 @@ button.row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
+}
+
+.fieldRow .field {
+  flex: 1 1 9rem;
 }
 
 .fieldRow .field:last-child {
@@ -709,6 +714,7 @@ p.warning {
   gap: 0.35rem;
   width: 100%;
   min-height: 112px;
+  overflow: hidden;
   padding: 0.5rem;
   color: #fff;
   background: color-mix(in srgb, var(--rider-color) 22%, #000);
@@ -735,6 +741,11 @@ p.warning {
 
 .lapButton[aria-disabled='true']:active {
   color: #fff;
+}
+
+.lapButton .riderName {
+  flex: none;
+  max-width: 100%;
 }
 
 .lapsLeft {
@@ -945,12 +956,34 @@ p.warning {
 
 .messages p {
   margin: 0;
-  padding: 0.7rem 1rem;
+  padding: 0.6rem 0.75rem;
+  overflow: hidden;
   color: #000;
   background: #fff;
   border-radius: var(--radius);
+  font-size: 0.95rem;
   font-weight: 800;
   text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Small phones: three riders and Undo still have to fit without scrolling. */
+@media (max-height: 640px) {
+  .lapButtons {
+    gap: 0.5rem;
+  }
+
+  .lapButton {
+    gap: 0;
+    min-height: 84px;
+    padding: 0.25rem;
+    font-size: 1.25rem;
+  }
+
+  .lapsLeft strong {
+    font-size: 2rem;
+  }
 }
 
 @media (min-width: 640px) {
