@@ -1,35 +1,108 @@
-.colorPicker {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
+.picker {
+  --swatch: calc(44px + var(--rule));
 
-.combo {
   position: relative;
+  display: flex;
+  min-width: 0;
 }
 
-/* Fixed, so a scrolling panel doesn't cut it off. */
-.comboList {
-  position: fixed;
-  z-index: 20;
-  display: none;
-  width: 240px;
-  max-height: 220px;
-  overflow: auto;
+/* The color, over a triangle that says there's a list. */
+.toggle {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--swatch);
+  padding: 0;
   background: #000;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-right: var(--rule) solid var(--ink);
+  border-radius: 0;
+  cursor: pointer;
 }
 
-.comboOpen {
-  display: block;
+/* Points at where the list opens, then back. */
+.toggle::after {
+  content: '';
+  width: 14px;
+  height: 9px;
+  margin: 7px auto;
+  background: var(--ink);
+  clip-path: polygon(0 100%, 100% 100%, 50% 0);
 }
 
-.comboItem {
+.toggle[aria-expanded='true'] {
+  background: var(--ink);
+}
+
+.toggle[aria-expanded='true']::after {
+  background: var(--ink-on);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.swatch {
+  flex: 1;
+  forced-color-adjust: none;
+}
+
+.toggle .swatch {
+  border-bottom: var(--rule) solid var(--ink);
+}
+
+/* Black inside paper, so the ring shows up on any color. */
+.picker .toggle:focus-visible {
+  outline: none;
+}
+
+.toggle:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--paper);
+  outline: 2px solid #000;
+  outline-offset: -5px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.8rem 0 0.7rem;
+}
+
+.text:focus-within {
+  outline: 3px solid var(--paper);
+  outline-offset: -3px;
+}
+
+/* Opens upwards, since the map's colors are near the bottom of the screen. The height cuts a color
+   in half, so it's clear that there are more. Its edge is an outline to land on the cell's rules. */
+.list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--rule));
+  left: 0;
+  z-index: 20;
+  max-height: 15.5rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: #000;
+  outline: var(--rule) solid var(--ink);
+}
+
+/* The map's panel only gets half of a phone, so this fits between its tabs and the field. */
+@media (max-width: 768px) {
+  .list {
+    max-height: min(15.5rem, 50dvh - 8.5rem - var(--footer, 0rem));
+  }
+}
+
+.option {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.7rem;
   width: 100%;
-  min-height: 44px;
+  min-height: 45px;
   padding: 0 0.75rem 0 0;
   font: inherit;
   font-weight: 700;
@@ -40,25 +113,68 @@
   cursor: pointer;
 }
 
-.comboItem + .comboItem {
+.option + .option {
   border-top: 1px solid var(--border);
 }
 
-.comboItem:focus-visible {
-  outline: 3px solid var(--fg);
-  outline-offset: -3px;
+.option .swatch {
+  flex: none;
+  align-self: stretch;
+  width: var(--swatch);
+  border-right: var(--rule) solid var(--ink);
 }
 
-.swatch {
-  align-self: stretch;
-  flex: none;
-  width: 44px;
-  border-right: 1px solid var(--border);
+.option[aria-pressed='true'] {
+  color: var(--ink-on);
+  background: var(--ink);
+}
+
+/* An orange swatch would run into the orange around it. */
+[aria-expanded='true'] > .swatch,
+[aria-pressed='true'] > .swatch {
+  border-color: #000;
+}
+
+.option:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: -6px;
+}
+
+.option[aria-pressed='true']:focus-visible {
+  outline-color: #000;
 }
 
 @media (hover: hover) {
-  .comboItem:hover {
+  .toggle:hover {
+    background: var(--ink);
+  }
+
+  .toggle:hover::after {
+    background: var(--ink-on);
+  }
+
+  :hover > .swatch {
+    border-color: #000;
+  }
+
+  .option:hover {
     color: var(--ink-on);
     background: var(--ink);
+    outline-color: #000;
+  }
+}
+
+@media (forced-colors: active) {
+  .toggle::after {
+    background: ButtonText;
+  }
+
+  .toggle[aria-expanded='true']::after {
+    background: HighlightText;
+  }
+
+  .toggle .swatch,
+  .option .swatch {
+    border-color: ButtonBorder;
   }
 }

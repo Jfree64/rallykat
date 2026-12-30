@@ -33,14 +33,20 @@
   outline-offset: -6px;
 }
 
+/* The selected one is paper itself. */
+.option[aria-pressed='true']:focus-visible {
+  outline-color: #000;
+}
+
 .calendar {
   padding: var(--gutter);
-  border-block: var(--rule) solid var(--ink);
+  border-top: var(--rule) solid var(--ink);
 }
 
 @media (hover: hover) {
   .option:not([aria-pressed='true']):hover {
     color: var(--ink-on);
     background: var(--paper);
+    outline-color: #000;
   }
 }

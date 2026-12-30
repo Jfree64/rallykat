@@ -1,67 +1,38 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState, useTransition } from 'react'
-import type { TrackPoint } from '../utils/gpxParser'
-import { addCourseToEvent, getCourseEvents, type CourseEvents, type UploadResult } from './actions'
+import { useState, useTransition } from 'react'
+import { addCourseToEvent, type AddResult } from './actions'
+import type { CourseEvent } from './data'
 import s from './page.module.css'
-
-// Same check as the nav: no session cookie means signed out. The server does the real check.
-const AUTH_COOKIE = /(?:^|;\s*)sb-[^=]+-auth-token(?:\.\d+)?=/
 
 const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
-// Kept between courses, since this remounts for each one.
-let cached: CourseEvents | null = null
-
 type Props = {
-  name: string
-  points: TrackPoint[]
-  /** The event this course came from, picked to begin with. */
+  courseId: string
+  events: CourseEvent[]
+  /** The event to start on. */
   eventId?: string
 }
 
-/** Puts a course on an event. */
-export default function AddToEvent({ name, points, eventId }: Props) {
-  const [data, setData] = useState(cached)
+/** Makes this the course an event uses. */
+export default function AddToEvent({ courseId, events, eventId }: Props) {
   const [picked, setPicked] = useState(eventId ?? '')
-  const [result, setResult] = useState<UploadResult | null>(null)
+  const [result, setResult] = useState<AddResult | null>(null)
   const [pending, startTransition] = useTransition()
 
-  useEffect(() => {
-    if (cached || !AUTH_COOKIE.test(document.cookie)) return
-    let cancelled = false
-    getCourseEvents().then(
-      (loaded) => {
-        if (loaded && 'events' in loaded) cached = loaded
-        if (!cancelled) setData(loaded)
-      },
-      () => {}, // Offline: nothing to add to.
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  if (!data) return null
-  if ('error' in data) return <p className={s.error} role="alert">{data.error}</p>
-
-  const event = data.events.find(({ id }) => id === picked)
+  const event = events.find(({ id }) => id === picked)
+  const isAdded = event?.courseId === courseId
 
   const submit = () => {
     if (!event) return
     setResult(null)
     startTransition(async () => {
-      let saved: UploadResult
       try {
-        saved = await addCourseToEvent({ eventId: event.id, name, points })
+        setResult(await addCourseToEvent({ eventId: event.id, courseId }))
       } catch {
-        saved = { ok: false, message: 'Unable to reach the server. Try again.' }
+        setResult({ ok: false, message: 'Unable to reach the server. Try again.' })
       }
-      setResult(saved)
-      if (!saved.ok) return
-      cached = { events: data.events.map((e) => (e.id === event.id ? { ...e, hasMap: true } : e)) }
-      setData(cached)
     })
   }
 
@@ -80,24 +51,32 @@ export default function AddToEvent({ name, points, eventId }: Props) {
           }}
         >
           <option value="" disabled>Choose an event</option>
-          {data.events.map(({ id, name: eventName, date, hasMap }) => (
+          {events.map(({ id, name, date, hasCourse, hasVote }) => (
             <option key={id} value={id}>
-              {eventName}
+              {name}
               {date ? ` · ${DATE.format(new Date(date))}` : ''}
-              {hasMap ? ' · has a map' : ''}
+              {hasCourse ? ' · has a course' : hasVote ? ' · has a vote' : ''}
             </option>
           ))}
         </select>
       </div>
-      {event?.hasMap && !result && <p className={s.hint}>This replaces the event’s current map.</p>}
+      {event && !result && (isAdded || event.hasCourse || event.hasVote) && (
+        <p className={s.hint}>
+          {isAdded
+            ? 'This event uses this course.'
+            : event.hasCourse
+              ? 'This replaces the event’s current course.'
+              : 'Riders get to vote on this event’s course. Adding one ends the vote.'}
+        </p>
+      )}
       {result && (
         <p className={result.ok ? s.success : s.error} role={result.ok ? 'status' : 'alert'}>
           {result.message}{' '}
           {result.ok && result.href && <Link href={result.href}>View event</Link>}
         </p>
       )}
-      <button type="button" className={s.primary} disabled={!event || pending} onClick={submit}>
-        {pending ? 'Saving…' : event?.hasMap ? 'Replace map' : 'Add map'}
+      <button type="button" className={s.primary} disabled={!event || isAdded || pending} onClick={submit}>
+        {pending ? 'Saving…' : event?.hasCourse && !isAdded ? 'Replace course' : 'Add course'}
       </button>
     </div>
   )

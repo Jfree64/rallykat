@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { describeBuild, type BikeBuild } from '../../lib/bike'
+import { isStill } from '../acid/motion'
 import type { BikeScene } from './BikeScene'
 import s from './index.module.css'
 
 type Props = {
   build: BikeBuild
-  /** Keeps turning until it's paused, unless the visitor prefers reduced motion. */
+  /** Keeps turning until it's paused, unless motion is off. */
   autoSpin?: boolean
   className?: string
 }
@@ -35,7 +36,7 @@ export default function Bike({ build, autoSpin = false, className }: Props) {
         await scene.setBuild(buildRef.current)
         if (cancelled) return
         setStatus('ready')
-        if (autoSpin && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setSpinning(true)
+        if (autoSpin && !isStill()) setSpinning(true)
       } catch (error) {
         console.error('Error loading the 3D bike:', error)
         if (!cancelled) setStatus('failed')

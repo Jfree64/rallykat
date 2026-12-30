@@ -84,7 +84,7 @@ type Options = {
 export async function recordTurn({ map, width, height, seconds, signal, onProgress }: Options): Promise<Blob> {
   const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, Quality, canEncodeVideo } = await import('mediabunny')
 
-  const quality = new Quality(BITRATE)
+  const quality = new Quality({ bitrate: BITRATE })
   // Instagram wants H.264.
   if (typeof VideoEncoder === 'undefined' || !(await canEncodeVideo('avc', { width, height, quality }))) {
     throw new VideoError('This browser can’t make videos. Try the latest Chrome, Edge or Safari.')

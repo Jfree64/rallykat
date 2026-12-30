@@ -8,7 +8,7 @@ const MAX_VIDEO_MB = 3
 // The site never plays anything bigger (HeroVideo's MAX_VIDEO_BYTES), so block publishing it.
 const HARD_MAX_VIDEO_MB = 8
 const EVENT_INFO_FALLBACK =
-  '@ PULASKI PLAYGROUND. REG OPENS AT 8 PM. RACING BEGINS AT 9 PM. 4-16 PLAYERS. AGES 4+.'
+  '@ PULASKI PLAYGROUND. REG OPENS AT 8 PM. RACING BEGINS AT 9 PM. 4-16+ PLAYERS. AGES 4+.'
 
 const FFMPEG_VIDEO =
   'ffmpeg -i input.mov -t 15 -an -vf "scale=-2:360,fps=24" -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -movflags +faststart hero.mp4'

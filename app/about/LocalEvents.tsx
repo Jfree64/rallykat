@@ -6,7 +6,8 @@ import Globe from './Globe'
 import s from './page.module.css'
 
 const SQUARES = 10
-const steps = Array.from({ length: SQUARES + 1 }, (_, i) => i)
+// Only the lines inside. The outer ones are the panel's border, so they meet the list's.
+const steps = Array.from({ length: SQUARES - 1 }, (_, i) => i + 1)
 
 const instagram = (handle: string) => `https://www.instagram.com/${handle}/`
 

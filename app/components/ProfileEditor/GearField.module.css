@@ -35,3 +35,9 @@
     --cell-x: 0.9rem;
   }
 }
+
+@media (forced-colors: active) {
+  .row {
+    background: CanvasText;
+  }
+}

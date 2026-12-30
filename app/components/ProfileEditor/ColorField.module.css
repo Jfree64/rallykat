@@ -27,6 +27,7 @@
 .chip {
   display: block;
   height: 3.5rem;
+  forced-color-adjust: none;
 }
 
 /* Black and white, so it shows on every color. */
@@ -38,8 +39,17 @@
 
 .radio:focus-visible + .chip {
   position: relative;
+  z-index: 1;
   outline: 3px solid var(--paper);
   outline-offset: 3px;
+  box-shadow: 0 0 0 3px #000;
+}
+
+.radio:checked:focus-visible + .chip {
+  box-shadow:
+    0 0 0 3px #000,
+    inset 0 0 0 4px var(--paper),
+    inset 0 0 0 9px #000;
 }
 
 .custom {
@@ -68,6 +78,7 @@
   flex: none;
   width: 3.5rem;
   border-right: 2px solid var(--ink);
+  forced-color-adjust: none;
 }
 
 .wheelActive {
@@ -107,5 +118,12 @@
 @container (min-width: 700px) {
   .swatches {
     grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  }
+}
+
+@media (forced-colors: active) {
+  .wheelActive {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
   }
 }

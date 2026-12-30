@@ -57,8 +57,6 @@
 }
 
 .heading {
-  --fit-gap: 1.2cqi;
-
   margin: 0;
   font-weight: 400;
 }
@@ -187,7 +185,7 @@
 }
 
 .switch a:focus-visible::after {
-  outline: 3px solid var(--ink);
+  outline: 3px solid currentColor;
   outline-offset: -9px;
 }
 
@@ -294,5 +292,16 @@
   .header {
     flex: 1;
     padding-block: var(--cell-x);
+  }
+}
+
+@media (forced-colors: active) {
+  .slip {
+    background: CanvasText;
+  }
+
+  /* No box behind the letters. It would cover the rule below. */
+  .heading {
+    forced-color-adjust: preserve-parent-color;
   }
 }

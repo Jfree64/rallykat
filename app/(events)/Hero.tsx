@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import Fit from '../components/acid/Fit'
 import Liquid from '../components/acid/Liquid'
+import { setPaused, usePaused } from '../components/acid/motion'
 import { isSupabaseConfigured } from '../lib/supabase/config'
 import InfoLabel from './InfoLabel'
 import { countdownParts, pickNextRace, type Race } from './races'
@@ -17,6 +18,8 @@ interface Props {
   info: string
   /** Upcoming (or live) races, sorted by start time. */
   races: Race[]
+  /** Races with a course vote on, by id, and when it closes. Null means there's no set time. */
+  votes: Record<string, number | null>
   /** Server render time. Used until the client clock takes over so hydration matches. */
   renderedAt: number
   /** The background video. */
@@ -48,12 +51,26 @@ function BigCountdown({ target, now }: { target: number; now: number | null }) {
   )
 }
 
-export default function Hero({ headline, info, races, renderedAt, screen }: Props) {
+/** Stops the video and the stirred type, here and on every other page. */
+function PauseButton() {
+  const paused = usePaused()
+
+  return (
+    <button type="button" className={s.pause} onClick={() => setPaused(!paused)}>
+      {paused ? 'Play' : 'Pause'}
+      <span className={s.srOnly}> animations</span>
+    </button>
+  )
+}
+
+export default function Hero({ headline, info, races, votes, renderedAt, screen }: Props) {
   const now = useNow()
   // The static HTML can be older than the visit, so re-pick once the real clock is known.
   const at = now ?? renderedAt
   const next = pickNextRace(races, at)
   const live = next?.startsAt != null && at >= next.startsAt
+  const closesAt = next ? votes[next.id] : undefined
+  const voting = isSupabaseConfigured && closesAt !== undefined && (closesAt === null || at < closesAt)
 
   return (
     <section className={s.hero}>
@@ -69,7 +86,10 @@ export default function Hero({ headline, info, races, renderedAt, screen }: Prop
 
       <div className={s.stage}>
         <div className={s.screen}>
-          <div className={s.video}>{screen}</div>
+          <div className={s.video}>
+            {screen}
+            <PauseButton />
+          </div>
           {next &&
             (live ? (
               <p className={s.live}>Live now</p>
@@ -93,14 +113,21 @@ export default function Hero({ headline, info, races, renderedAt, screen }: Prop
                 <RaceName race={next} />
               </p>
             )}
-            <p className={s.when}>
-              <time dateTime={next.dateTime ?? undefined}>{next.dateLabel}</time>
-            </p>
+            <time className={s.when} dateTime={next.dateTime ?? undefined}>
+              <Fit wide={20} narrow={20}>
+                {next.dateLabel}
+              </Fit>
+            </time>
           </div>
         )}
         {next?.href && (
           <div className={s.ctas}>
-            <Link href={next.href} className={s.ctaPrimary}>
+            {voting && (
+              <Link href={`${next.href}#vote`} className={s.ctaPrimary}>
+                Vote for the course
+              </Link>
+            )}
+            <Link href={next.href} className={voting ? s.ctaSecondary : s.ctaPrimary}>
               Race details
             </Link>
             {isSupabaseConfigured && (

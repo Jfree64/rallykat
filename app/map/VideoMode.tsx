@@ -191,6 +191,7 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
       <Panel
         title={video ? 'Video ready' : 'Make a video'}
         tabs={{ current: 'video', courses: recording ? undefined : onClose, draw: recording ? undefined : onDraw }}
+        focusOnMount
         footer={footer}
       >
         {error && <p className={s.error} role="alert">{error}</p>}

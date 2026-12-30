@@ -12,14 +12,14 @@ Do these before the first real race, in this order. Until then you can still use
    cd cms && npm install && npm run deploy
    ```
 
-2. **Create a Sanity token.** In [sanity.io/manage](https://www.sanity.io/manage), open the project, then **API → Tokens → Add API token**. Name it `race-night` and pick **Editor**. Viewer can't write, and Editor is the lowest built-in role that can. If your plan has custom roles, use one that can read everything and create and update only `event`, `player` and `raceNight` documents.
+2. **Create a Sanity token.** In [sanity.io/manage](https://www.sanity.io/manage), open the project, then **API → Tokens → Add API token**. Name it `race-night` and pick **Editor**. Viewer can't write, and Editor is the lowest built-in role that can. If your plan has custom roles, use one that can read everything and create and update only `event`, `player`, `raceNight` and `course` documents, and upload files.
 
 3. **Add two variables in Netlify**, under **Site configuration → Environment variables**. Mark both as secret, and make sure their scope includes **Functions**.
 
    | Variable                 | Value                                                                     |
    | ------------------------ | ------------------------------------------------------------------------- |
    | `SANITY_API_WRITE_TOKEN` | The token from step 2                                                     |
-   | `ORGANIZER_EMAILS`       | Emails allowed in, separated by commas. They must match a RallyKat account. They can also open `/map` and add courses to events |
+   | `ORGANIZER_EMAILS`       | Emails allowed in, separated by commas. They must match a RallyKat account. They can also open `/map`, save courses and add them to events |
 
    Never add a `NEXT_PUBLIC_` prefix to these: that would send them to every visitor.
 
@@ -31,9 +31,11 @@ Do these before the first real race, in this order. Until then you can still use
 
 6. **Move the old season totals**, whenever you like. See [Moving the old scores](../README.md#moving-the-old-scores). New races count either way.
 
-Supabase needs no migration. The organizer signs in with a normal account and a confirmed email.
+Race night needs no Supabase migration. The organizer signs in with a normal account and a confirmed email.
 
 ## Run a night
+
+Once you're signed in, **Race night** is in the site's header. On a phone it's the stopwatch.
 
 1. **Pick the event.** It has to be published in Sanity, and in a series for its points to count. If it already has heats that weren't entered here, the app asks before replacing them.
 2. **Register.** Search and tap. For someone new, type their name and tap **New rider**. The bar at the bottom shows the bracket that count gives. Open **Racing tonight** to give someone a bonus: **+1 bonus** adds one for a costume, and tapping it again changes the points or the reason. The next bonus uses tonight's most common reason. You can also do this all night under **Points**.

@@ -8,6 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Profile } from '../../lib/profile'
 import { PROFILE_UPDATED_EVENT, profileImageUrl } from '../../lib/profileImage'
 import { isSupabaseConfigured } from '../../lib/supabase/config'
+import { hasSessionCookie } from '../../lib/supabase/sessionCookie'
 import AccountMenu from './AccountMenu'
 import s from './index.module.css'
 
@@ -21,8 +22,6 @@ export type AccountState =
 
 export { PROFILE_UPDATED_EVENT }
 
-// @supabase/ssr keeps the session in `sb-<ref>-auth-token` (chunked as `.0`, `.1`, …).
-const AUTH_COOKIE = /(?:^|;\s*)sb-[^=]+-auth-token(?:\.\d+)?=/
 const NAV_PROFILE_COLUMNS = 'username, display_name, emoji, color, avatar_path'
 
 const PENDING: AccountState = { status: 'pending' }
@@ -114,7 +113,7 @@ export function useAccount(): AccountState {
 
     if (!isSupabaseConfigured) return
     // No session cookie means signed out, and supabase-js never loads.
-    if (!AUTH_COOKIE.test(document.cookie)) {
+    if (!hasSessionCookie()) {
       showSignedOut()
       return
     }
@@ -165,6 +164,15 @@ export function useAccount(): AccountState {
     window.addEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated)
     return () => window.removeEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated)
   }, [showUser])
+
+  // Back can bring a page out of the browser's memory just as it was before signing out.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted && isSupabaseConfigured && !hasSessionCookie()) showSignedOut()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [showSignedOut])
 
   useEffect(
     () => () => {
@@ -275,7 +283,7 @@ export default function AccountLink({ account, variant = 'bar', onNavigate }: Ac
       >
         <AccountAvatar profile={profile} avatarUrl={avatarUrl} />
         <span className={s.menuAccountText}>
-          <span className={s.menuAccountLabel}>Account</span>
+          <span>Account</span>
           {name && <span className={s.menuAccountName}>{name}</span>}
         </span>
       </Link>
