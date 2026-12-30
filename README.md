@@ -7,7 +7,7 @@ The site covers:
 - **Events**: upcoming and past races grouped by series, with a countdown to the next one. The homepage has a looping video set from the CMS.
 - **Brackets and courses**: heat-by-heat results and a GPX course map for each event.
 - **Mapmaker**: draw a course on satellite imagery, export it as GPX or an Instagram video, and add it to an event.
-- **Players and leaderboard**: rider pages and the season standings.
+- **Players and leaderboard**: rider pages, and standings for each series and all-time.
 - **Rider accounts**: sign up, then build a public profile with a name, nickname, bio, profile picture, bike photo, 3D bike, gear ratio, emoji, color and racing style.
 
 ## Stack
@@ -67,6 +67,8 @@ To add courses to events from `/map`, also set these two. They're server-only, s
 | `npm run dev`   | Dev server on port 3000          |
 | `npm run build` | Production build                 |
 | `npm start`     | Serve the production build       |
+| `npm test`      | Tests for scoring and standings  |
+| `npm run carry-over` | Moves old season totals to their series. A dry run unless you add `-- --write`. See [Points](#points). |
 
 ## Content: Sanity Studio
 
@@ -86,6 +88,37 @@ Editors sign in with their Sanity account. Published changes show up on the site
 Each event has a **Flyer** image: use the Instagram flyer (3:4, at least 1080 px wide). It shows on the homepage, in the event list and on race day in the calendar. Races without one show their emoji and name instead.
 
 You can add a flyer early. Like the race's name, it stays hidden on the site until a week before the race.
+
+### Points
+
+Points are kept per race, in the event's **Results and points**: one row per rider with their race points, place, bonus and what the bonus was for. That's the only record. Season and all-time totals are added up from it whenever a page loads, so to fix a mistake, fix the row.
+
+- Everyone who races gets **1** for showing up.
+- Each win is **1** more, until a rider's first loss. Wins in redemption heats don't count.
+- The final pays **7, 5 and 3** for the whole race, instead of the points above. That goes for redemption riders too. A final of two has no 3rd place.
+- A bonus, usually **1**, goes on top.
+
+The numbers are in [`app/lib/points/defaultRules.ts`](app/lib/points/defaultRules.ts). To score one series differently, fill in its **Points rules** in the Studio. Changing them doesn't touch results that are already in.
+
+A race counts for the series that lists it under **Events**. For a new series, create it in the Studio and add its races: it gets a leaderboard as soon as a race has results, and the newest series with points is the one `/leaderboard` opens on.
+
+Seasons from before this have their totals in the series' **Carried-over points**. Their races don't have results, and the site ignores any they're given, because the totals already include them.
+
+#### Moving the old scores
+
+Most Wanted, Empire Fall and Season 1 were typed into fields on each player. Until they're moved, the site reads them from there. To move them:
+
+1. Deploy the Studio, so the new fields exist.
+2. Do a dry run. It prints the standings before and after, and changes nothing. `.env.local` needs the two Sanity variables.
+
+   ```sh
+   npm run carry-over -- --season-1 "NYC Spring 2025"
+   ```
+
+   Season 1's series isn't recorded anywhere, so check that it really was NYC Spring 2025. Without `--season-1`, that season stays where it is. If the other two aren't found by name, use `--most-wanted "<series>"` and `--empire-fall "<series>"`.
+3. Add `--write` to save. This needs `SANITY_API_WRITE_TOKEN` (or `SANITY_WRITE_TOKEN`). It saves a backup to `backups/` first, saves everything or nothing, and skips seasons that are already moved, so it's safe to run again.
+
+It never changes the players. To undo it, clear **Carried-over points** and **Carried over from** on the series.
 
 ### Docs
 
@@ -303,7 +336,8 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/events/[event]`         | Event: bracket and course map. Picking a rider shows their stats and a link to their profile. |
 | `/players`                | Everyone, searchable, by name: players plus accounts that have picked a username |
 | `/players/[player]`       | A player's stats and results. Redirects to `/u/[username]` if they have a linked account.      |
-| `/leaderboard`            | Most Wanted standings                                                                |
+| `/leaderboard`            | Standings for the current series: the newest one with points                         |
+| `/leaderboard/[series]`   | A series by its slug, or `/leaderboard/all-time`                                     |
 | `/map`                    | Every course in 3D, plus tools to draw one, make a video and add it to an event      |
 | `/docs`                   | How to run a race, from **Docs** in the Studio                                       |
 | `/docs/[slug]`            | One docs page, with the full list in a sidebar                                       |
@@ -319,7 +353,7 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/account`                | Edit your profile. Signed-in only. The first visit asks for a username and name.     |
 | `/u/[username]`           | A rider's public profile, with their stats and results if linked to a player         |
 | `/u/[username]/opengraph-image`, `/players/[player]/opengraph-image` | Link preview images (PNG), drawn by `app/lib/riderCard.tsx` |
-| `/api/players`            | JSON: all players                                                                    |
+| `/api/players`            | JSON: all players, with their points by season                                       |
 | `/api/gpx-files`          | JSON: event course maps, except for races more than a week away                      |
 
 `middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
@@ -334,6 +368,7 @@ app/
   components/        acid (type and graphics), Nav, HeroVideo, ProfileEditor, RiderProfile, Bike, Auth, Form, Bracket, CourseMap, …
   lib/
     sanity.ts        Sanity client and GROQ queries
+    points/          scoring and standings: plain functions, with tests
     docs.ts          loads the docs as a tree, and finds one page and its neighbors
     courseEditors.ts who can add courses to events
     account.ts       loads one account and its results for /u/[username]
@@ -351,5 +386,7 @@ supabase/
   templates/         auth email templates
   config.toml        local Supabase config
 public/              static files: fonts, GPX tracks, icons, 3D bikes
-scripts/bikes.py     builds the 3D bikes with Blender
+scripts/
+  bikes.py           builds the 3D bikes with Blender
+  carry-over-points.ts  moves old season totals to their series
 ```

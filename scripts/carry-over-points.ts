@@ -1,7 +1,7 @@
 // Copies the season totals typed in on players to `carriedOver` on their series. It only shows what
 // it would do unless you add --write, and it never changes the players. The README has the steps.
 //
-//   node --experimental-strip-types --env-file=.env.local scripts/carry-over-points.ts [--write]
+//   npm run carry-over -- [--write]
 //     --season-1 "<series>"      which series the Season 1 scores are from
 //     --most-wanted "<series>"   only if it isn't called Most Wanted
 //     --empire-fall "<series>"   only if it isn't called Empire Fall or Empire Fall 2025
