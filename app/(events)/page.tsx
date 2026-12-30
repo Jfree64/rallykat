@@ -6,6 +6,7 @@ import Fit from '../components/acid/Fit'
 import LiquidPattern from '../components/acid/LiquidPattern'
 import HeroVideo from '../components/HeroVideo'
 import { getCourseShape, type CourseShape } from '../lib/courseShape'
+import { votePhase, votingClosesAt } from '../lib/courseVote.ts'
 import { getEvents, getSiteSettings, isBuildPhase } from '../lib/sanity'
 import { getSeriesInks } from '../lib/seriesInk'
 import Calendar from './Calendar'
@@ -101,8 +102,12 @@ export default async function Home() {
     .sort((a, b) => a.startsAt! - b.startsAt!)
   const upcoming = dated.filter((race) => race.startsAt! + LIVE_WINDOW_MS > now)
 
+  const votes = Object.fromEntries(
+    (events ?? []).filter((event) => votePhase(event, now) === 'open').map((event) => [event._id, votingClosesAt(event)]),
+  )
+
   // Races without a flyer show their course instead.
-  const mapUrls = new Map((events ?? []).map((event) => [event._id, (event as { mapUrl?: string | null }).mapUrl]))
+  const mapUrls = new Map((events ?? []).map((event) => [event._id, event.mapUrl]))
   const courses = new Map(
     await Promise.all(
       groups
@@ -118,6 +123,7 @@ export default async function Home() {
         headline={settings?.heroHeadline?.trim() || null}
         info={settings?.eventInfo?.trim() || DEFAULT_EVENT_INFO}
         races={upcoming}
+        votes={votes}
         renderedAt={now}
         screen={
           <HeroVideo

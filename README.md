@@ -5,7 +5,7 @@ The website for [RallyKat](https://www.instagram.com/rallykatworldwide/), an ope
 The site covers:
 
 - **Events**: upcoming and past races grouped by series, with a countdown to the next one. The homepage has a looping video set from the CMS.
-- **Brackets and courses**: heat-by-heat results and a GPX course map for each event.
+- **Brackets and courses**: heat-by-heat results and a GPX course map for each event. Riders can vote for the course.
 - **Mapmaker**: draw a course on satellite imagery, export it as GPX or an Instagram video, and add it to an event.
 - **Players and leaderboard**: rider pages, and standings for each series and all-time.
 - **Race night**: organizers run a race from a phone, from registration to published results.
@@ -16,8 +16,8 @@ The site covers:
 | Piece        | What it does                                                                                       |
 | ------------ | -------------------------------------------------------------------------------------------------- |
 | Next.js 15   | App Router, React 19, TypeScript, CSS Modules                                                      |
-| Sanity       | Content: events, heats, players, series, docs and site settings. The Studio lives in [`cms/`](cms/) |
-| Supabase     | Auth, plus a `profiles` table and a `profile-images` storage bucket for rider profiles             |
+| Sanity       | Content: events, courses, heats, players, series, docs and site settings. The Studio lives in [`cms/`](cms/) |
+| Supabase     | Auth, course votes, plus a `profiles` table and a `profile-images` storage bucket for rider profiles |
 | Mapbox GL    | Course maps                                                                                        |
 | three.js     | 3D bikes on rider profiles, loaded only when one scrolls into view                                 |
 | Netlify      | Hosting (`netlify.toml`, `@netlify/plugin-nextjs`)                                                 |
@@ -58,7 +58,7 @@ To run races from `/race-night` and make course maps on `/map`, also set these. 
 
 | Variable                 | Notes                                                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `ORGANIZER_EMAILS`       | Comma-separated emails of the organizers' RallyKat accounts. They can run races, open `/map` and add courses to events. Their email has to be confirmed. |
+| `ORGANIZER_EMAILS`       | Comma-separated emails of the organizers' RallyKat accounts. They can run races, open `/map`, and save courses and add them to events. Their email has to be confirmed. |
 | `SANITY_API_WRITE_TOKEN` | Sanity API token with **Editor** permission, from [sanity.io/manage](https://www.sanity.io/manage) → API → Tokens. Without it, the app uses `SANITY_WRITE_TOKEN` if that's set. |
 
 ### Scripts
@@ -83,6 +83,24 @@ npm run deploy   # publishes the hosted Studio (studioHost "rallykat")
 ```
 
 Editors sign in with their Sanity account. Published changes show up on the site within a few minutes; pages are cached and revalidated in the background.
+
+### Courses
+
+A **Course** is a GPX file with a name, a type and a difficulty. Any number of races can use the same one, and changing it changes it for all of them. The site measures the length from the file. Make courses on [`/map`](#mapmaker) or in the Studio.
+
+Each event has either:
+
+- a **Course**, picked in the Studio or on `/map`, or
+- **Courses to vote on**: 3 to 6 of them, with **Course** left empty.
+
+**How a vote works**
+
+- It opens on the race's page when the race is announced, a week before, and the homepage links to it. It closes at 8 PM New York time the night before the race, unless **Voting closes** says otherwise.
+- Anyone with an account gets one vote, and can change it until voting closes. Everyone sees the count, but not who voted for what.
+- The first visit to the race's page after closing fills in **Course** with the winner. That needs `SANITY_API_WRITE_TOKEN`; without it the page still says who won.
+- If it's a tie, or nobody voted, pick the **Course** yourself. Picking one during the vote ends it.
+
+**Older races** have their own copy of a course on the event. They keep working as they are. To move one over, open it on `/map`, press **Save course**, then **Replace course**. The event's old copy stays in Sanity but isn't used any more.
 
 ### Race flyers
 
@@ -187,6 +205,7 @@ Create a project at [supabase.com](https://supabase.com/dashboard). Under **Proj
 - check constraints that repeat the form validation in `app/lib/profile.ts`, so direct API writes can't skip it: username format and reserved usernames (keep the list in sync with `RESERVED_USERNAMES`), emoji, field lengths and image paths
 - a trigger that creates an empty profile row for every new user
 - the public `profile-images` storage bucket (JPEG, PNG or WebP, up to 5 MB). Riders can only write inside their own folder.
+- the `public.course_votes` table, and the two functions that vote and count. Nobody can read the table directly, so votes stay private.
 
 Apply it either way:
 
@@ -201,7 +220,7 @@ Apply it either way:
 
 Add new schema changes as new files in `supabase/migrations/`. Don't edit ones that have already been applied.
 
-Apply new migrations **before** deploying the code that uses them. The site selects profile columns by name, so `/account` and `/u/[username]` fail while one is missing.
+Apply new migrations **before** deploying the code that uses them. The site selects profile columns by name, so `/account` and `/u/[username]` fail while one is missing. Without `*_course_votes.sql`, races with a vote show the courses but nobody can vote.
 
 ### 3. Auth URL configuration
 
@@ -312,14 +331,17 @@ To add an option, such as new handlebars:
 
 ## Mapmaker
 
-`/map` shows every race's course. Only accounts in `ORGANIZER_EMAILS` can open it. They can also use it to:
+`/map` shows every course. Only accounts in `ORGANIZER_EMAILS` can open it. They can also use it to:
 
-- **Draw** a course on satellite imagery, or **Edit** one that's there. Click to add points, drag to move them, and drag the dot between two points to add a bend. Right-click or Backspace deletes a point. Drawn and uploaded courses are saved in that browser only.
+- **Draw** a course on satellite imagery, or **Edit** one that's there. Click to add points, drag to move them, and drag the dot between two points to add a bend. Right-click or Backspace deletes a point. Drawn and uploaded courses stay in that browser until you save them.
 - **Upload** or **download** a GPX file.
 - **Make a video**: an MP4 of one full turn, shaped for a reel, post or square. It's made in the browser (`app/map/recordVideo.ts`) and needs one that can encode H.264, such as Chrome, Edge or Safari.
-- **Add to event**, if `SANITY_API_WRITE_TOKEN` is set. It uploads the course as the event's GPX file, sets its length and publishes right away, replacing any map the event had. If the event has unpublished changes in the Studio, the draft gets the new map too.
+- **Save course**, so any race can use it or put it up for a [vote](#courses). When you edit a saved course, **Update course** changes it for every race that has it, and **Save as new** leaves the original alone.
+- **Add to event**, for saved courses. It replaces any course the event had, and ends its vote.
 
-A race's course stays off `/map` until a week before the race, like its name on the homepage.
+Saving and adding need `SANITY_API_WRITE_TOKEN`. Both publish right away. If the course or event has unpublished changes in the Studio, the draft is changed too.
+
+Courses under **Secret** haven't been in an announced race yet. Once a race with the course is announced, a week before, it isn't secret any more, and using it again for a secret race doesn't change that. Nothing public says that the secret race uses it.
 
 ## Race night
 
@@ -335,7 +357,7 @@ Netlify builds with `npm run build` (see `netlify.toml`). Under **Site configura
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 - `NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS` (optional)
-- `SANITY_API_WRITE_TOKEN` and `ORGANIZER_EMAILS` (optional, for race night and `/map`). Mark them as secret, and include **Functions** in their scope.
+- `SANITY_API_WRITE_TOKEN` and `ORGANIZER_EMAILS` (optional, for race night, `/map` and saving the winner of a course vote). Mark them as secret, and include **Functions** in their scope.
 - `NEXT_PUBLIC_SITE_URL`: the production URL. If it's missing, the build falls back to Netlify's `URL`.
 
 These are baked in at build time, so trigger a new deploy after changing any of them. Also add the production and deploy-preview URLs to Supabase's redirect URLs (step 3 above).
@@ -345,13 +367,13 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | Route                     | What's there                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------ |
 | `/`                       | Homepage: video, next event and countdown, events by series or on a calendar         |
-| `/events/[event]`         | Event: bracket and course map. Picking a rider shows their stats and a link to their profile. |
+| `/events/[event]`         | Event: bracket, course map and course vote. Picking a rider shows their stats and a link to their profile. |
 | `/players`                | Everyone, searchable, by name: players plus accounts that have picked a username |
 | `/players/[player]`       | A player's stats and results. Redirects to `/u/[username]` if they have a linked account.      |
 | `/leaderboard`            | Standings for the current series: the newest one with points                         |
 | `/leaderboard/[series]`   | A series by its slug, or `/leaderboard/all-time`                                     |
 | `/race-night`             | The organizer app. Signed-in organizers only                                         |
-| `/map`                    | Every course in 3D, plus tools to draw one, make a video and add it to an event. Signed-in organizers only |
+| `/map`                    | Every course in 3D, plus tools to draw one, make a video, save it and add it to an event. Signed-in organizers only |
 | `/docs`                   | How to run a race, from **Docs** in the Studio                                       |
 | `/docs/[slug]`            | One docs page, with the full list in a sidebar                                       |
 | `/about`                  | About RallyKat and local chapters                                                    |
@@ -369,7 +391,6 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/api/players`            | JSON: all players, with their points by season                                       |
 | `/api/race-night/*`       | Reads and saves race nights. Organizers only                                         |
 | `/api/race-live`          | Tells an open event page when there are new results                                  |
-| `/api/gpx-files`          | JSON: event course maps, except for races more than a week away                      |
 
 `middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/map`, `/race-night`, `/api/race-night/*`, `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
 
@@ -383,6 +404,7 @@ app/
   components/        acid (type and graphics), Nav, HeroVideo, ProfileEditor, RiderProfile, Bike, Auth, Form, Bracket, CourseMap, …
   lib/
     sanity.ts        Sanity client and GROQ queries
+    courseVote.ts    when a course vote is on, and who won
     points/          scoring and standings: plain functions, with tests
     raceNight/       bracket, timing and saving for the race night app
     docs.ts          loads the docs as a tree, and finds one page and its neighbors

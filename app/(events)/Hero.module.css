@@ -291,6 +291,10 @@
   color: var(--ink);
 }
 
+.ctaSecondary + .ctaSecondary {
+  border-top: 0;
+}
+
 @media (hover: hover) {
   .ctaPrimary:hover,
   .ctaSecondary:hover {

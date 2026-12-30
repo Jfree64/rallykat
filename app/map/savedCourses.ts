@@ -6,8 +6,10 @@ export interface SavedCourse {
   id: string
   name: string
   points: TrackPoint[]
-  /** The event this started from, if any. */
+  /** The older race this started from, if any. */
   eventId?: string
+  /** The shared course this is a changed copy of, if any. */
+  courseId?: string
 }
 
 /** What the drawing map starts from, and the unfinished drawing it leaves behind. */
@@ -19,6 +21,7 @@ export interface CourseDraft {
   /** Set when changing a saved course instead of making a new one. */
   savedId?: string
   eventId?: string
+  courseId?: string
 }
 
 const COURSES_KEY = 'rallykat:courses'

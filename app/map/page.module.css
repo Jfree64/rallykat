@@ -662,6 +662,10 @@ input:focus-visible + .face {
   border-left: var(--line);
 }
 
+.half + .half {
+  border-left: var(--line);
+}
+
 .swatch {
   position: absolute;
   inset: 0 auto 0 0;
