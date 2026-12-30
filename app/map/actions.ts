@@ -107,7 +107,7 @@ export async function addCourseToEvent(input: z.input<typeof uploadSchema>): Pro
     const hidden = startsAt !== null && isMoreThanWeekAway(startsAt, Date.now())
     return {
       ok: true,
-      message: `Added to ${eventName}.${hidden ? ' It joins the public course list a week before the race.' : ''}`,
+      message: `Added to ${eventName}.${hidden ? ' It joins the course list a week before the race.' : ''}`,
       href: published.slug ? `/events/${published.slug}` : null,
     }
   } catch (error) {
