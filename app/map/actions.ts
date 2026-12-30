@@ -2,7 +2,8 @@
 
 import { z } from 'zod'
 import { eventStartsAt, isMoreThanWeekAway } from '../(events)/races'
-import { isCourseEditor } from '../lib/courseEditors'
+import { ACCESS_MESSAGES, organizerProblem } from '../lib/raceNight/server/access'
+import { writeToken } from '../lib/raceNight/server/http'
 import { client } from '../lib/sanity'
 import { buildGPX, calculateDistanceFeet, courseFileName } from '../utils/gpxParser'
 
@@ -17,20 +18,20 @@ export type CourseEvents = { events: CourseEvent[] } | { error: string }
 
 export type UploadResult = { ok: true; message: string; href: string | null } | { ok: false; message: string }
 
-const NO_TOKEN = 'SANITY_WRITE_TOKEN isn’t set on the server, so courses can’t be added to events.'
+const NO_TOKEN = 'SANITY_API_WRITE_TOKEN isn’t set on the server, so courses can’t be added to events.'
 
 function sanityWriter() {
-  const token = process.env.SANITY_WRITE_TOKEN?.trim()
+  const token = writeToken()
   return token ? client.withConfig({ token, useCdn: false, perspective: 'raw' }) : null
 }
 
 const isDraft = (id: string) => id.startsWith('drafts.')
 const publishedId = (id: string) => id.replace(/^drafts\./, '')
 
-/** Every event, including drafts and unannounced races. Null if the visitor can't add courses. */
+/** Every event, including drafts and unannounced races. Null for anyone but an organizer. */
 export async function getCourseEvents(): Promise<CourseEvents | null> {
   try {
-    if (!(await isCourseEditor())) return null
+    if (await organizerProblem()) return null
     const writer = sanityWriter()
     if (!writer) return { error: NO_TOKEN }
 
@@ -67,8 +68,10 @@ const uploadSchema = z.object({
 /** Saves a course as an event's GPX map, replacing any map it had. */
 export async function addCourseToEvent(input: z.input<typeof uploadSchema>): Promise<UploadResult> {
   try {
-    if (!(await isCourseEditor())) {
-      return { ok: false, message: 'Your account can’t add courses. If your session expired, sign in again.' }
+    const problem = await organizerProblem()
+    if (problem) {
+      const expired = problem === 'signed-out'
+      return { ok: false, message: expired ? 'Your session expired. Sign in again to add courses.' : ACCESS_MESSAGES[problem] }
     }
     const writer = sanityWriter()
     if (!writer) return { ok: false, message: NO_TOKEN }

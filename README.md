@@ -54,19 +54,12 @@ All of these are `NEXT_PUBLIC_`, so they're inlined at build time. Restart `npm 
 | `NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS`  | No       | Comma-separated OAuth providers to show on the login page, e.g. `google,apple`                               |
 | `NEXT_PUBLIC_SITE_URL`                  | Yes      | Required in production. Canonical site URL without a trailing slash, e.g. `https://<your-domain>`. Used for page metadata (canonical, `og:url`) and as a fallback when building auth redirect URLs. On Netlify it falls back to the site's `URL`; anywhere else, leaving it unset makes metadata point at `http://localhost:3000`. |
 
-To add courses to events from `/map`, also set these two. The account has to be in `ORGANIZER_EMAILS` as well, to open the page. They're server-only, so never give them a `NEXT_PUBLIC_` prefix:
-
-| Variable             | Notes                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `SANITY_WRITE_TOKEN` | Sanity API token with **Editor** permission, from [sanity.io/manage](https://www.sanity.io/manage) → API → Tokens |
-| `COURSE_EDITORS`     | Comma-separated emails of the RallyKat accounts that can add courses                                        |
-
-To run races from `/race-night` and open `/map`, also set these. They're server-only too:
+To run races from `/race-night` and make course maps on `/map`, also set these. They're server-only, so never give them a `NEXT_PUBLIC_` prefix:
 
 | Variable                 | Notes                                                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `ORGANIZER_EMAILS`       | Comma-separated emails of the RallyKat accounts that can run a race and open `/map`. Their email has to be confirmed.         |
-| `SANITY_API_WRITE_TOKEN` | Sanity API token with **Editor** permission. Without it, the app uses `SANITY_WRITE_TOKEN` if that's set.     |
+| `ORGANIZER_EMAILS`       | Comma-separated emails of the organizers' RallyKat accounts. They can run races, open `/map` and add courses to events. Their email has to be confirmed. |
+| `SANITY_API_WRITE_TOKEN` | Sanity API token with **Editor** permission, from [sanity.io/manage](https://www.sanity.io/manage) → API → Tokens. Without it, the app uses `SANITY_WRITE_TOKEN` if that's set. |
 
 ### Scripts
 
@@ -324,8 +317,7 @@ To add an option, such as new handlebars:
 - **Draw** a course on satellite imagery, or **Edit** one that's there. Click to add points, drag to move them, and drag the dot between two points to add a bend. Right-click or Backspace deletes a point. Drawn and uploaded courses are saved in that browser only.
 - **Upload** or **download** a GPX file.
 - **Make a video**: an MP4 of one full turn, shaped for a reel, post or square. It's made in the browser (`app/map/recordVideo.ts`) and needs one that can encode H.264, such as Chrome, Edge or Safari.
-
-Organizers who are also in `COURSE_EDITORS` get **Add to event**. It uploads the course as the event's GPX file, sets its length and publishes right away, replacing any map the event had. If the event has unpublished changes in the Studio, the draft gets the new map too.
+- **Add to event**, if `SANITY_API_WRITE_TOKEN` is set. It uploads the course as the event's GPX file, sets its length and publishes right away, replacing any map the event had. If the event has unpublished changes in the Studio, the draft gets the new map too.
 
 A race's course stays off `/map` until a week before the race, like its name on the homepage.
 
@@ -343,8 +335,7 @@ Netlify builds with `npm run build` (see `netlify.toml`). Under **Site configura
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 - `NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS` (optional)
-- `SANITY_WRITE_TOKEN` and `COURSE_EDITORS` (optional, for adding courses to events)
-- `SANITY_API_WRITE_TOKEN` and `ORGANIZER_EMAILS` (optional, for race night; `/map` needs `ORGANIZER_EMAILS` too). Mark them as secret, and include **Functions** in their scope.
+- `SANITY_API_WRITE_TOKEN` and `ORGANIZER_EMAILS` (optional, for race night and `/map`). Mark them as secret, and include **Functions** in their scope.
 - `NEXT_PUBLIC_SITE_URL`: the production URL. If it's missing, the build falls back to Netlify's `URL`.
 
 These are baked in at build time, so trigger a new deploy after changing any of them. Also add the production and deploy-preview URLs to Supabase's redirect URLs (step 3 above).
@@ -395,7 +386,6 @@ app/
     points/          scoring and standings: plain functions, with tests
     raceNight/       bracket, timing and saving for the race night app
     docs.ts          loads the docs as a tree, and finds one page and its neighbors
-    courseEditors.ts who can add courses to events
     account.ts       loads one account and its results for /u/[username]
     riderCard.tsx    link preview image for a rider
     profile.ts       profile types, validation, racing styles

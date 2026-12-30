@@ -19,11 +19,11 @@ Do these before the first real race, in this order. Until then you can still use
    | Variable                 | Value                                                                     |
    | ------------------------ | ------------------------------------------------------------------------- |
    | `SANITY_API_WRITE_TOKEN` | The token from step 2                                                     |
-   | `ORGANIZER_EMAILS`       | Emails allowed in, separated by commas. They must match a RallyKat account |
+   | `ORGANIZER_EMAILS`       | Emails allowed in, separated by commas. They must match a RallyKat account. They can also open `/map` and add courses to events |
 
    Never add a `NEXT_PUBLIC_` prefix to these: that would send them to every visitor.
 
-   If `SANITY_WRITE_TOKEN` is already set for adding courses on `/map`, the app uses it when `SANITY_API_WRITE_TOKEN` isn't there.
+   If `SANITY_WRITE_TOKEN` is already set from before, it's used when `SANITY_API_WRITE_TOKEN` isn't there. `COURSE_EDITORS` isn't used any more, so you can delete it.
 
 4. **Redeploy the site.** A build only sees variables that were set before it started. To try this on a deploy preview, turn `ORGANIZER_EMAILS` on for **Deploy Previews** too, then retry that deploy. Then sign in, open `/race-night`, and run a practice night from start to finish.
 

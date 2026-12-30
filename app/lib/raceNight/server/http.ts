@@ -7,7 +7,7 @@ import { createSanityApi, SanityRefused, SanityUnavailable, type SanityApi } fro
 
 const MAX_BODY = 400_000
 
-// Adding courses on /map uses the second one. Either will do, if it has Editor permission.
+// Also for adding courses on /map. The second is its older name. Either will do, if it has Editor permission.
 export const writeToken = () =>
   process.env.SANITY_API_WRITE_TOKEN?.trim() || process.env.SANITY_WRITE_TOKEN?.trim() || undefined
 
