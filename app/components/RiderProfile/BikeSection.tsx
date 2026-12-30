@@ -2,6 +2,7 @@ import { BIKE_BARS, getBikeType, type BikeBuild, type describeGear } from '../..
 import Fit from '../acid/Fit'
 import Bike from '../Bike'
 import Drivetrain from './Drivetrain'
+import SectionTitle from './SectionTitle'
 import page from './index.module.css'
 import s from './BikeSection.module.css'
 
@@ -26,9 +27,7 @@ export default function BikeSection({ build, brand, model, gear, chainring, cog 
 
   return (
     <section className={page.section} aria-labelledby="rider-bike">
-      <h2 id="rider-bike" className={page.sectionTitle}>
-        Bike
-      </h2>
+      <SectionTitle id="rider-bike">Bike</SectionTitle>
       <div className={s.bike}>
         <Bike build={build} autoSpin className={s.stage} />
         <dl className={s.specs}>

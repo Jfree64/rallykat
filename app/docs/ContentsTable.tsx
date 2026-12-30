@@ -3,21 +3,22 @@ import Fit from '../components/acid/Fit'
 import { docHref, isUnwritten, type DocPage } from '../lib/docs'
 import s from './docs.module.css'
 
-function Rows({ pages }: { pages: DocPage[] }) {
+/** `soon` is when the page they're under already says so for all of them. */
+function Rows({ pages, soon }: { pages: DocPage[]; soon: boolean }) {
   return (
     <ul>
       {pages.map((page) => (
         <li key={page.id}>
           {isUnwritten(page) ? (
             <span className={`${s.contentsRow} ${s.unwritten}`}>
-              {page.title} <span className={s.soon}>Soon</span>
+              {page.title} {!soon && <span className={s.soon}>Soon</span>}
             </span>
           ) : (
             <Link href={docHref(page)} className={s.contentsRow}>
               {page.title}
             </Link>
           )}
-          {page.children.length > 0 && <Rows pages={page.children} />}
+          {page.children.length > 0 && <Rows pages={page.children} soon={isUnwritten(page)} />}
         </li>
       ))}
     </ul>
@@ -47,7 +48,7 @@ export default function ContentsTable({ sections }: { sections: DocPage[] }) {
               </Link>
             )}
           </h2>
-          {section.children.length > 0 && <Rows pages={section.children} />}
+          {section.children.length > 0 && <Rows pages={section.children} soon={isUnwritten(section)} />}
         </section>
       ))}
     </div>

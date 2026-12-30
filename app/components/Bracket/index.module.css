@@ -4,16 +4,23 @@
   --u: 2.75rem;
   --gap: 3rem;
   --column: 15rem;
-  --finish-gap: 2rem;
   --side: 7.25rem;
-  /* The final and the winner fit on a phone together. */
-  --final-column: max(12rem, 100vw - 2 * var(--gutter) - var(--finish-gap) - var(--side));
+  /* The final and the pattern waiting for a winner fit on a phone together. */
+  --final-column: max(12rem, 100vw - 2 * var(--gutter) - var(--gap) - var(--side));
   --head: 0rem;
   --line: 3px;
+  --row-start: 0.75rem;
+  --row-end: 0.7rem;
+  /* To the bottom of whatever is stuck to the top of the window, and a bit. */
+  --clear-top: calc(var(--nav-height) + 5rem);
   --quiet: color-mix(in srgb, var(--ink) 50%, #000);
   /* The finish starts at the rule under the round names and ends with the last box. */
   --finish-top: 0rem;
   --finish-height: calc((var(--height) - 0.275) * var(--u) - var(--finish-top) + var(--head));
+}
+
+.hasWinner {
+  --final-column: calc(100vw - 2 * var(--gutter));
 }
 
 .srOnly {
@@ -31,24 +38,26 @@
 
 /* ---- Round names ---- */
 
-/* Below 1280px the bracket scrolls sideways. These stay in view, and jump between rounds. */
+/* Below 1024px the bracket scrolls sideways. These stay in view, and jump between rounds. */
 .tabs {
   position: sticky;
   top: calc(var(--nav-height) - var(--line)); /* Tucks its top rule under the nav's. */
   z-index: 10;
   display: flex;
+  overflow-x: auto; /* A race with more than five rounds doesn't fit on a phone. */
   background: #000;
   border-block: var(--line) solid var(--ink);
+  scrollbar-width: none;
 }
 
 .tab {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 0 0;
   flex-direction: column;
   gap: 0.1rem;
   align-items: flex-start;
   justify-content: center;
-  min-width: 0;
+  min-width: max-content;
   min-height: 56px;
   padding: 0.4rem 0.4rem 0.4rem clamp(0.5rem, 2.2vw, 1rem);
   font: inherit;
@@ -86,6 +95,7 @@
   font-weight: 600;
   font-stretch: 68%;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .roundHeader {
@@ -117,13 +127,15 @@
 
 .round {
   position: relative;
-  flex: 1 0 var(--column);
+  flex: 1 0 auto;
+  width: var(--column); /* As a flex-basis, Safari leaves it out of the sheet's width. */
   min-width: 0;
   scroll-snap-align: start;
 }
 
 .finalRound {
-  flex: 1.5 0 var(--final-column);
+  flex: 1.5 0 auto;
+  width: var(--final-column);
 }
 
 .heats {
@@ -171,10 +183,6 @@
   stroke: var(--ink-2);
 }
 
-.finish {
-  width: var(--finish-gap);
-}
-
 /* The selected rider's way back in, from the heat they lost to the one they got again. */
 .again {
   position: absolute;
@@ -211,7 +219,7 @@
   display: flex;
   background: #000;
   transform: translateY(-50%);
-  scroll-margin: calc(var(--nav-height) + 5rem) var(--gutter) 6rem;
+  scroll-margin: var(--clear-top) var(--gutter) 6rem;
 }
 
 /* On top of the rows, so a box is exactly as tall as its rows. */
@@ -245,13 +253,14 @@
   gap: 0.55rem;
   width: 100%;
   height: var(--u);
-  padding: 0 0.7rem 0 0.75rem;
+  padding: 0 var(--row-end) 0 var(--row-start);
   font: inherit;
   text-align: left;
   color: var(--fg-muted);
   background: none;
   border: 0;
   cursor: pointer;
+  scroll-margin: var(--clear-top) var(--gutter) 1rem;
 }
 
 .players > li {
@@ -286,6 +295,17 @@
   font-weight: 550;
   line-height: 1.1;
   overflow-wrap: anywhere;
+}
+
+/* The name, then how the rider's heat went. That goes under a name too long to share the line. */
+.text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 0.55rem;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
 }
 
 /* Not raced yet: nobody has lost. */
@@ -330,7 +350,8 @@
   color: #fff;
 }
 
-.stub > span {
+.stub > span,
+.winnerStub > span {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -389,7 +410,6 @@
 
 /* ---- The winner ---- */
 
-.winner,
 .waiting {
   position: relative;
   flex: none;
@@ -397,9 +417,6 @@
   height: var(--finish-height);
   margin-top: var(--finish-top);
   overflow: hidden;
-}
-
-.waiting {
   color: var(--ink);
 }
 
@@ -410,37 +427,30 @@
 }
 
 .winner {
-  --pad: 1rem;
+  position: relative;
   padding: 0;
+  overflow: hidden;
   font: inherit;
   color: var(--ink-on);
   background: var(--ink);
   border: 0;
   cursor: pointer;
-  scroll-snap-align: end;
+  scroll-margin-top: var(--clear-top);
 }
 
-/* Turned on its side, as long as the bracket is tall. Sized like <Fit>, from the font's own metrics. */
+/* Sized like <Fit>, from the font's own metrics. */
 .winnerName {
-  position: absolute;
-  top: var(--pad);
-  left: 100%;
   font-family: var(--font-display);
-  font-size: min(
-    calc((var(--finish-height) - 2 * var(--pad)) / var(--em)),
-    calc((var(--side) - 2 * var(--pad)) * 0.76 / 0.714)
-  );
   letter-spacing: -0.02em;
   word-spacing: -0.17em;
   text-transform: uppercase;
   white-space: pre;
-  transform: rotate(90deg);
-  transform-origin: 0 0;
 }
 
+/* --base is where the name goes, and --rise how far the last outline is above it. */
 .winnerName > span {
   position: absolute;
-  top: calc(var(--side) - var(--pad) - 0.714em - min(var(--side) - 2 * var(--pad) - 0.714em, 0.9em) * var(--copy) / 3);
+  top: calc(var(--base) - var(--rise) * var(--copy) / 3);
   left: calc(var(--start) * -1em);
   height: 0.714em;
   padding-top: 0.083em;
@@ -450,6 +460,93 @@
 .echo {
   color: transparent;
   -webkit-text-stroke: clamp(1px, 0.012em, 2px) var(--ink-on);
+}
+
+/* While the end of the bracket is off the screen: across the page, above the rounds. */
+.strip {
+  --stub: 2rem;
+  --pad: 0.75rem;
+  --rise: 0.42em;
+  --base: var(--rise);
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  width: calc(100% - 2 * var(--gutter));
+  min-height: 4.5rem;
+  margin: 0 var(--gutter) var(--gutter);
+}
+
+.strip .winnerName {
+  position: relative;
+  flex: 1;
+  height: calc(0.714em + var(--rise));
+  margin: var(--pad);
+  font-size: min(var(--strip-max, 6.5rem), calc((100cqi - var(--stub) - 2 * var(--pad)) / var(--em)));
+  /* Only a short name has room to repeat. A long one would just show a sliver of the next. */
+  clip-path: inset(-1em clamp(-1 * var(--pad), (var(--em) * 1em - 100%) * 20, 0px) -1em -1em);
+}
+
+.winnerStub {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: var(--stub);
+  border-right: var(--line) solid #000;
+}
+
+/* Turned on its side: at the end of the bracket as long as the bracket is tall, or under the final. */
+.tall {
+  --pad: 1rem;
+  --base: calc(var(--side) - var(--pad) - 0.714em);
+  --rise: min(var(--side) - 2 * var(--pad) - 0.714em, 0.9em);
+  flex: none;
+  width: var(--side);
+  height: var(--finish-height);
+  margin-top: var(--finish-top);
+}
+
+.tall .winnerName {
+  position: absolute;
+  top: var(--pad);
+  left: 100%;
+  font-size: min(
+    calc((var(--finish-height) - 2 * var(--pad)) / var(--em)),
+    calc((var(--side) - 2 * var(--pad)) * 0.76 / 0.714)
+  );
+  transform: rotate(90deg);
+  transform-origin: 0 0;
+}
+
+.tall .winnerStub {
+  display: none;
+}
+
+.plate {
+  --side: 100cqi;
+  --finish-height: 100cqb;
+  container-type: size;
+  position: absolute;
+  inset: calc(var(--final-end) * var(--u) + 1rem) 0 calc(0.275 * var(--u));
+  width: auto;
+  height: auto;
+  margin: 0;
+  pointer-events: none;
+}
+
+.tall:not(.plate),
+.finish {
+  display: none;
+}
+
+/* The outlines would fill in a name this small. */
+@media (max-width: 639px) {
+  .long {
+    --rise: 0em;
+  }
+
+  .long .echo {
+    display: none;
+  }
 }
 
 /* ---- One rider's way through ---- */
@@ -484,6 +581,10 @@
   color: var(--ink);
   background: none;
   box-shadow: inset 0 0 0 2px var(--quiet);
+}
+
+.picked .winnerStub {
+  border-color: var(--quiet);
 }
 
 .picked .echo {
@@ -531,9 +632,12 @@
 }
 
 .picked .selected .name {
+  flex-basis: min-content; /* Its longest word. */
+  align-self: center;
   font-weight: 800;
   font-stretch: 116%;
   letter-spacing: -0.02em;
+  overflow-wrap: break-word;
 }
 
 /* Still in it: solid. */
@@ -547,23 +651,43 @@
   align-self: stretch;
   display: grid;
   place-items: center;
-  margin-right: -0.7rem;
+  margin: 0 calc(-1 * var(--row-end)) 0 auto;
   padding: 0 0.7rem;
   color: #000;
   background: var(--paper);
 }
 
-.picked .winner[aria-pressed='true'] {
+.picked .chosen {
   color: #000;
   background: var(--paper);
+  box-shadow: none;
 }
 
-.picked .winner[aria-pressed='true'] .echo {
+.picked .chosen .winnerStub {
+  border-color: #000;
+}
+
+.picked .chosen .echo {
   -webkit-text-stroke-color: #000;
 }
 
-.picked.hasWinner:has(.winner[aria-pressed='true']) .finish::before {
+.picked.hasWinner:has(.chosen) .finish::before {
   background: var(--paper);
+}
+
+/* Its own colors, or the drawing goes missing in a light theme. */
+@media (forced-colors: active) {
+  .lines path {
+    stroke: CanvasText;
+  }
+
+  .picked .path path {
+    stroke: Highlight;
+  }
+
+  .finish::before {
+    background: CanvasText;
+  }
 }
 
 /* ---- Pointer and keyboard ---- */
@@ -576,33 +700,46 @@
   outline-offset: -6px;
 }
 
-.won:focus-visible,
-.winner:focus-visible {
-  outline-color: #000;
+.picked .player:focus-visible,
+.picked .winner:focus-visible {
+  outline-color: var(--ink);
 }
 
-.picked .player:focus-visible {
-  outline-color: var(--ink);
+/* Black wherever the row is filled in. */
+.won:focus-visible,
+.winner:focus-visible,
+.tab[aria-current]:focus-visible,
+.picked .selected:is([data-outcome='through'], [data-outcome='won'], [data-outcome='1st']):focus-visible,
+.picked .chosen:focus-visible {
+  outline-color: #000;
 }
 
 @media (hover: hover) {
   .player:not(.selected, .tbd):hover {
     color: #000;
     background: var(--paper);
+    outline-color: #000;
   }
 
   .tab:not([aria-current]):hover {
     color: var(--ink-on);
     background: var(--paper);
+    outline-color: #000;
   }
 
-  .winner:hover {
+  .winner:hover,
+  .picked .winner:hover {
     color: #000;
     background: var(--paper);
+    outline-color: #000;
   }
 
   .winner:hover .echo {
     -webkit-text-stroke-color: #000;
+  }
+
+  .winner:hover .winnerStub {
+    border-color: #000;
   }
 }
 
@@ -634,6 +771,11 @@
   clip-path: none;
 }
 
+/* Nothing passes under it, and it would stick out of the page. */
+.single .roundHeader::before {
+  content: none;
+}
+
 .single .heats {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
@@ -651,9 +793,14 @@
   display: none;
 }
 
-/* The card covers the bottom of the window, so leave room to scroll the last rows above it. */
+/* The card covers the bottom of the window, so leave room to scroll the last rows above it, and keep
+   the focused row clear of it. */
 .picked .stage {
   padding-bottom: 16rem;
+}
+
+.picked .player {
+  scroll-margin-bottom: 11rem;
 }
 
 .rail {
@@ -663,26 +810,38 @@
 @media (min-width: 640px) {
   .bracket {
     --side: 11.5rem;
-    --finish-gap: 3rem;
     --final-column: 17rem;
+  }
+
+  .strip {
+    --strip-max: 7.5rem;
   }
 }
 
-/* ---- Everything fits: no tabs, and the card takes the winner's place ---- */
+/* ---- Everything fits: no tabs, and the winner at the end ---- */
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .bracket {
-    --gap: clamp(2.25rem, 3.4vw, 4.5rem);
-    --finish-gap: var(--gap);
+    --gap: 2.75vw;
     --column: 0px;
     --final-column: 0px;
-    --side: clamp(16rem, 20vw, 22rem);
+    --side: 13.3vw;
+    /* Tight, so the longest names stay whole. */
+    --row-start: 0.55rem;
+    --row-end: 0.55rem;
     --head: 3.75rem;
     --finish-top: calc(var(--head) - 0.5rem - var(--line));
   }
 
-  .tabs {
+  .strip,
+  .tabs,
+  .plate {
     display: none;
+  }
+
+  .finish,
+  .tall:not(.plate) {
+    display: block;
   }
 
   /* Not a scroll container, so the card and the round names can stick to the window. */
@@ -721,6 +880,68 @@
     background: #000;
   }
 
+  .player {
+    gap: 0.45rem;
+  }
+}
+
+/* The stub leaves less room for the name. */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .picked .redemption .selected .name {
+    font-stretch: 100%;
+  }
+}
+
+/* On a phone turned sideways the card is only one row. */
+@media (min-width: 40rem) and (max-height: 27rem) and (max-width: 1279px) {
+  .picked .stage {
+    padding-bottom: 5rem;
+  }
+
+  .picked .player {
+    scroll-margin-bottom: 5rem;
+  }
+}
+
+/* Zoomed in so far that pinning anything would hide the bracket. */
+@media (max-height: 20rem) and (max-width: 1279px) {
+  .tabs {
+    position: static;
+  }
+
+  .picked .stage {
+    padding-bottom: 0;
+  }
+
+  .bracket {
+    --clear-top: calc(var(--nav-height) + 1rem);
+  }
+
+  .picked .player {
+    scroll-margin-bottom: 1rem;
+  }
+}
+
+@media (max-height: 20rem) and (min-width: 1024px) and (max-width: 1279px) {
+  .roundHeader {
+    position: static;
+  }
+}
+
+/* ---- Room for the card too, which takes the winner's place ---- */
+
+@media (min-width: 1280px) {
+  .bracket {
+    --gap: clamp(2.25rem, 3.4vw, 4.5rem);
+    --side: clamp(16rem, 20vw, 22rem);
+    --row-start: 0.75rem;
+    --row-end: 0.7rem;
+  }
+
+  .player {
+    gap: 0.55rem;
+  }
+
   .roundName {
     font-size: 1.25rem;
   }
@@ -733,12 +954,16 @@
     padding-bottom: 0;
   }
 
+  .picked .player {
+    scroll-margin-bottom: 1rem;
+  }
+
   .rail {
     position: absolute;
     top: var(--finish-top);
     right: var(--gutter);
     bottom: 2rem;
-    z-index: 4;
+    z-index: 6; /* Over the round names' black, which would cut into its focus ring. */
     display: block;
     width: var(--side);
   }

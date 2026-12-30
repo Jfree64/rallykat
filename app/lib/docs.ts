@@ -33,8 +33,8 @@ export interface DocPage {
 
 export const docHref = (page: Pick<DocPage, 'slug'>) => `/docs/${encodeURIComponent(page.slug)}`
 
-/** Only a title so far, so it's listed as coming soon instead of linked. */
-export const isUnwritten = (page: DocPage) => !page.body && page.children.length === 0
+/** No text yet, on the page or on any under it, so it's listed as coming soon instead of linked. */
+export const isUnwritten = (page: DocPage): boolean => !page.body && page.children.every(isUnwritten)
 
 // Same order as the Studio (cms/docsStructure.ts): by `order`, blanks last, then by title.
 const byOrder = (a: RawDocPage, b: RawDocPage) =>
@@ -119,7 +119,7 @@ export async function getDoc(slug: string): Promise<DocEntry | null> {
   }
 }
 
-/** The page's opening paragraph, for link previews and search results. */
+/** The page's opening paragraph, for link previews, search results and the lists it's in. */
 export function docSummary(page: DocPage): string | null {
   const first = page.body?.find((block) => block._type === 'block')
   return first ? toPlainText(first as PortableTextBlock) : null

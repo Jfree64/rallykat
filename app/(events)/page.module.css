@@ -21,7 +21,6 @@
 
 .events {
   scroll-margin-top: var(--nav-height);
-  padding-bottom: clamp(3rem, 9vw, 8rem);
 }
 
 .notice {
@@ -34,10 +33,6 @@
 
 .series {
   border-top: var(--rule) solid var(--ink);
-}
-
-.series:last-child {
-  border-bottom: var(--rule) solid var(--ink);
 }
 
 .seriesHeading {
@@ -72,6 +67,8 @@
   word-spacing: -0.17em;
   text-transform: uppercase;
   text-wrap: balance;
+  /* Lines the first letter's ink up with the margin, as Fit does. */
+  text-indent: calc(var(--start) * -1em);
 }
 
 .seriesMeta {
@@ -104,12 +101,17 @@
   outline-offset: -6px;
 }
 
+.seriesToggle[aria-expanded='true']:focus-visible {
+  outline-color: #000;
+}
+
 /* ---------- Races ---------- */
 
 .races {
+  --column-gap: clamp(0.75rem, 1.4vw, 1.25rem);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1rem, 2vw, 1.75rem) clamp(0.75rem, 1.4vw, 1.25rem);
+  gap: clamp(1rem, 2vw, 1.75rem) var(--column-gap);
   margin: 0;
   padding: var(--gutter);
   list-style: none;
@@ -200,19 +202,21 @@
   overflow-wrap: anywhere;
 }
 
-/* Fills the rest of a short row. On phones that's the gap after an odd number of races. */
+/* On phones, two to a row under one big one, so an odd number of races comes out even. */
+.lead {
+  grid-column: 1 / -1;
+}
+
+/* Fills the rest of the row next to one or two races. */
 .spare {
   display: none;
+  container-type: inline-size;
   color: var(--ink);
 }
 
+/* As tall as the flyers next to it, not their captions. */
 .spare > svg {
-  aspect-ratio: 3 / 4;
-  height: auto;
-}
-
-.spare.odd {
-  display: block;
+  height: calc((100cqi + var(--column-gap)) / var(--spare) * 4 / 3 - var(--column-gap) * 4 / 3);
 }
 
 a.race:focus-visible {
@@ -223,20 +227,13 @@ a.race:focus-visible {
   .seriesToggle:not([aria-expanded='true']):hover {
     color: var(--ink-on);
     background: var(--ink);
+    outline-color: #000;
   }
 
-  /* Like a print left in the developer too long. */
-  a.race:hover .poster img {
-    filter: invert(1) hue-rotate(155deg) saturate(2.6) contrast(1.25);
-  }
-
-  a.race:hover .drawn {
-    color: var(--ink-2);
-    border-color: var(--ink-2);
-  }
-
-  a.race:hover .drawnName {
-    background: var(--ink-2);
+  /* About 5px on every side, whatever size the flyers are. */
+  a.race:hover .poster {
+    z-index: 1;
+    transform: scale(calc(1 + 0.0065 * var(--columns)));
   }
 
   a.race:hover .raceName {
@@ -246,30 +243,30 @@ a.race:focus-visible {
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .poster {
+    transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+
 @media (min-width: 40rem) {
   .races {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--tablet-columns), minmax(0, 1fr));
   }
 
-  .spare.odd {
-    display: none;
+  .lead {
+    grid-column: auto;
+  }
+
+  .spare {
+    display: block;
+    grid-column: span var(--spare);
   }
 }
 
 @media (min-width: 62rem) {
   .races {
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  }
-
-  .spare,
-  .spare.odd {
-    display: block;
-    grid-column: span var(--spare);
-  }
-
-  /* As tall as the flyers next to it, not their captions. */
-  .spare > svg {
-    aspect-ratio: calc(3 * var(--spare)) / 4;
   }
 }
 

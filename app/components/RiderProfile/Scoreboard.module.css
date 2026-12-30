@@ -94,16 +94,20 @@
 
 .heats {
   --tick: clamp(2.5rem, 6vw, 6.2rem);
+  --fill: 1;
+}
+
+.long {
   grid-column: 1 / -1;
 }
 
 /* Keeps the marks off the labels. */
 .heats dd {
-  padding-right: clamp(5.5rem, 8vw, 8rem);
+  padding-right: clamp(5rem, 8vw, 8rem);
 }
 
 /* Two columns under the lead, where an odd one out takes a whole row. */
-@media (max-width: 40rem) {
+@media (max-width: 47.99rem) {
   .board {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -123,7 +127,7 @@
 
   .cell {
     container-type: inline-size;
-    align-content: space-between;
+    align-content: start;
     gap: 0.6rem;
     min-height: 0;
     padding: 0.75rem 0.8rem 0.7rem;
@@ -153,5 +157,11 @@
   .heats {
     --tick: 2.5rem;
     grid-column: 1 / -1;
+  }
+
+  /* These can take two lines, and the last would have wider marks. */
+  .long {
+    --tick: 2.2rem;
+    --fill: 0;
   }
 }

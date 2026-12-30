@@ -13,8 +13,8 @@ type Series = SanityEvent['series'] | null
 const keyOf = (series: Series | undefined) => series?._id || series?.name || null
 
 /**
- * Each series gets its own pair of inks, the same on every page. Give it all the events, then ask
- * for one series, or for a group's key.
+ * Each series gets its own pair of inks, the same on the homepage and on its races' pages. Other
+ * pages keep their own. Give it all the events, then ask for one series, or for a group's key.
  */
 export function getSeriesInks(events: Pick<SanityEvent, 'series'>[]) {
   const starts = new Map<string, number>()

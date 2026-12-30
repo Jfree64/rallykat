@@ -78,7 +78,7 @@ export function formatEventDate(date: string | undefined): string {
   const [year, month, day] = (date ?? '').split('-').map(Number)
   if (!year || !month || !day) return 'TBA'
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
-  return `${DAYS[weekday]} ${MONTHS[month - 1]} ${String(day).padStart(2, '0')}`
+  return `${DAYS[weekday]} ${MONTHS[month - 1]} ${day}`
 }
 
 export const isMoreThanWeekAway = (startsAt: number, now: number) => (startsAt - now) / DAY_MS > 7

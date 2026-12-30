@@ -56,7 +56,7 @@ export interface BracketLayout {
   winnerY: number
 }
 
-export const FINAL_ROW = 1.45
+export const FINAL_ROW = 1.5
 const GAP = 0.55
 const FINAL_LAPS = 4
 

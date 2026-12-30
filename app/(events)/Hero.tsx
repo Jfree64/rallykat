@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import Fit from '../components/acid/Fit'
 import Liquid from '../components/acid/Liquid'
+import { setPaused, usePaused } from '../components/acid/motion'
 import { isSupabaseConfigured } from '../lib/supabase/config'
 import InfoLabel from './InfoLabel'
 import { countdownParts, pickNextRace, type Race } from './races'
@@ -48,6 +49,18 @@ function BigCountdown({ target, now }: { target: number; now: number | null }) {
   )
 }
 
+/** Stops the video and the stirred type, here and on every other page. */
+function PauseButton() {
+  const paused = usePaused()
+
+  return (
+    <button type="button" className={s.pause} onClick={() => setPaused(!paused)}>
+      {paused ? 'Play' : 'Pause'}
+      <span className={s.srOnly}> animations</span>
+    </button>
+  )
+}
+
 export default function Hero({ headline, info, races, renderedAt, screen }: Props) {
   const now = useNow()
   // The static HTML can be older than the visit, so re-pick once the real clock is known.
@@ -69,7 +82,10 @@ export default function Hero({ headline, info, races, renderedAt, screen }: Prop
 
       <div className={s.stage}>
         <div className={s.screen}>
-          <div className={s.video}>{screen}</div>
+          <div className={s.video}>
+            {screen}
+            <PauseButton />
+          </div>
           {next &&
             (live ? (
               <p className={s.live}>Live now</p>
@@ -93,9 +109,11 @@ export default function Hero({ headline, info, races, renderedAt, screen }: Prop
                 <RaceName race={next} />
               </p>
             )}
-            <p className={s.when}>
-              <time dateTime={next.dateTime ?? undefined}>{next.dateLabel}</time>
-            </p>
+            <time className={s.when} dateTime={next.dateTime ?? undefined}>
+              <Fit wide={20} narrow={20}>
+                {next.dateLabel}
+              </Fit>
+            </time>
           </div>
         )}
         {next?.href && (

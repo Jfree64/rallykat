@@ -8,8 +8,7 @@ import s from './docs.module.css'
 export interface SidebarItem {
   id: string
   title: string
-  /** Null when there's nothing to read yet. */
-  href: string | null
+  href: string
   children: SidebarItem[]
 }
 
@@ -24,20 +23,14 @@ function Items({ items, pathname, onNavigate }: ItemsProps) {
     <ul>
       {items.map(({ id, title, href, children }) => (
         <li key={id}>
-          {href ? (
-            <Link
-              href={href}
-              className={s.sidebarLink}
-              aria-current={pathname === href ? 'page' : undefined}
-              onClick={onNavigate}
-            >
-              {title}
-            </Link>
-          ) : (
-            <span className={`${s.sidebarLink} ${s.unwritten}`}>
-              {title} <span className={s.soon}>Soon</span>
-            </span>
-          )}
+          <Link
+            href={href}
+            className={s.sidebarLink}
+            aria-current={pathname === href ? 'page' : undefined}
+            onClick={onNavigate}
+          >
+            {title}
+          </Link>
           {children.length > 0 && <Items items={children} pathname={pathname} onNavigate={onNavigate} />}
         </li>
       ))}
@@ -63,6 +56,10 @@ export default function Sidebar({ items }: { items: SidebarItem[] }) {
 
   return (
     <nav className={s.sidebar} aria-label="Docs">
+      {/* "Skip to content" lands before this list. */}
+      <a className="skip-link" href="#article">
+        Skip to article
+      </a>
       <button
         type="button"
         className={s.sidebarToggle}

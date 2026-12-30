@@ -297,19 +297,6 @@ export default function ProfileForm({ profile, userId }: Props) {
             </div>
           </nav>
 
-          <aside className={s.previewCol} aria-label="Profile preview">
-            <div className={s.previewSticky}>
-              <p className={s.previewLabel}>Preview</p>
-              <ProfilePreview
-                data={{
-                  ...values,
-                  avatarUrl: imageUrls.avatar,
-                  bikeUrl: imageUrls.bike,
-                }}
-              />
-            </div>
-          </aside>
-
           <div className={s.bench}>
             <Section title="Basics" current={section === 'basics'}>
               <UsernameField
@@ -481,6 +468,19 @@ export default function ProfileForm({ profile, userId }: Props) {
               <LiquidPattern seed={section} width={800} height={500} stripes={10} />
             </div>
           </div>
+
+          <aside className={s.previewCol} aria-label="Profile preview">
+            <div className={s.previewSticky}>
+              <p className={s.previewLabel}>Preview</p>
+              <ProfilePreview
+                data={{
+                  ...values,
+                  avatarUrl: imageUrls.avatar,
+                  bikeUrl: imageUrls.bike,
+                }}
+              />
+            </div>
+          </aside>
         </div>
 
         <div className={s.dock}>

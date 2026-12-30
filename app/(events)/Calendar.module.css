@@ -48,7 +48,7 @@
   stroke-width: 2.5;
 }
 
-.step:disabled {
+.step[aria-disabled='true'] {
   color: var(--ink-2);
   background: none;
   cursor: default;
@@ -160,8 +160,9 @@
 
 /* ---------- Flyer dialog ---------- */
 
+/* Narrow enough that a 3:4 flyer leaves room for the name and the button under it. */
 .dialog {
-  width: min(28rem, 92vw);
+  width: min(28rem, 92vw, max(16rem, (94dvh - 10.5rem) * 0.75));
   max-height: 94dvh;
   padding: 0;
   overflow-y: auto;
@@ -190,16 +191,26 @@ html:has(.dialog[open]) {
   z-index: 1;
 }
 
+/* Inside the button, so the edge of the pop-up can't cut it off. */
+.close:focus-visible {
+  outline: 3px solid var(--ink-on);
+  outline-offset: -8px;
+}
+
 .dialogFlyer {
   display: block;
   width: 100%;
   height: auto;
 }
 
+/* Stays in view when a long name or a tall flyer makes the dialog scroll. */
 .dialogText {
+  position: sticky;
+  bottom: 0;
   display: grid;
   gap: 1rem;
   padding: 1rem;
+  background: #000;
   border-top: 3px solid var(--ink);
 }
 
@@ -218,8 +229,33 @@ html:has(.dialog[open]) {
   color: var(--ink);
 }
 
+/* A phone on its side: the name and the button go beside the flyer. */
+@media (min-width: 30rem) and (max-height: 34rem) and (orientation: landscape) {
+  .dialog {
+    width: min(36rem, 92vw);
+  }
+
+  .dialogBody {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .dialogFlyer {
+    width: auto;
+    max-width: min(20rem, 51vw); /* A wide flyer still leaves room for the text. */
+    height: calc(94dvh - 6px);
+    object-fit: contain;
+  }
+
+  .dialogText {
+    align-content: end;
+    border-top: 0;
+    border-left: 3px solid var(--ink);
+  }
+}
+
 @media (hover: hover) {
-  .step:not(:disabled):hover,
+  .step:not([aria-disabled='true']):hover,
   .close:hover {
     background: var(--paper);
   }

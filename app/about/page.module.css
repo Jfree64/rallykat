@@ -51,16 +51,14 @@
 .world {
   position: relative;
   aspect-ratio: 1;
+  border: var(--line) solid var(--ink-2);
 }
 
-/* Half a line in all round, so the outer lines are drawn inside the box like the list's borders. */
 .grid {
   position: absolute;
-  top: calc(var(--line) / 2);
-  left: calc(var(--line) / 2);
-  width: calc(100% - var(--line));
-  height: calc(100% - var(--line));
-  overflow: visible;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .grid path {
@@ -215,6 +213,15 @@
   cursor: pointer;
 }
 
+/* It's darker than the print is set for. */
+.still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(2.6) contrast(1.35);
+}
+
 .play {
   position: absolute;
   bottom: 0;
@@ -285,12 +292,13 @@
     padding: 0;
     font-size: clamp(1.1rem, 2.9vw, 1.9rem);
   }
-
 }
 
 @media (min-width: 64rem) {
+  /* On wide screens the second column stays near the first, and at the widest it starts level with
+     the list of cities. */
   .text {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+    grid-template-columns: minmax(0, max(66rem, 50% - var(--gutter))) minmax(0, 28rem);
   }
 
   .text .lead {

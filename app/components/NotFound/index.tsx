@@ -11,7 +11,7 @@ export default function NotFound({ title, text, href, link, ink = 'paper' }: Pro
       <Fit as="h1" className={s.title} print wide={12} narrow={5}>
         {title}
       </Fit>
-      <LiquidPattern seed="not found" width={1200} height={400} stripes={11} className={s.pattern} />
+      <LiquidPattern seed="not found" width={1200} height={400} stripes={24} className={s.pattern} />
       <div className={s.foot}>
         <p className={s.text}>{text}</p>
         <Link className={s.link} href={href}>

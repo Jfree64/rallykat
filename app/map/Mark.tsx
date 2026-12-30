@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo } from 'react'
-import { flattenCourse } from '../components/CourseMap/CoursePlan'
+import { flattenCourse } from '../utils/courseShape'
 import type { TrackPoint } from '../utils/gpxParser'
 import s from './page.module.css'
 

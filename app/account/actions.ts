@@ -12,7 +12,7 @@ import {
   type ProfileFormErrors,
   type ProfileImageKind,
 } from '../lib/profile'
-import { matchInstagram } from '../lib/playerLink'
+import { accountKey, matchPlayer } from '../lib/playerLink'
 import { profileFormSchema, profileFormValues } from '../lib/profileSchema'
 import { getCurrentUser } from '../lib/supabase/server'
 
@@ -147,17 +147,14 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
 
   const firstTime = !oldUsername
   let message = firstTime ? 'Profile created.' : 'Profile saved.'
-  if (instagramChanged) {
+  if (!current || accountKey(current) !== accountKey(profile)) {
     // Already saved, so a failure here only costs the extra line.
-    const match = await matchInstagram(profile).catch((err) => {
-      console.error('Error matching Instagram to a player:', err)
+    const match = await matchPlayer(profile).catch((err) => {
+      console.error('Error matching an account to a player:', err)
       return null
     })
-    if (match) {
-      message += match.taken
-        ? ' The race results for that Instagram are already on another account.'
-        : ' Your race results are now on your profile.'
-    }
+    if (match && !match.taken) message += ' Your race results are now on your profile.'
+    else if (match && instagramChanged) message += ' The race results for that Instagram are already on another account.'
   }
 
   return {

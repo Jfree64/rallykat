@@ -67,7 +67,11 @@
   --tr-xy: max(var(--tr) * (1 - var(--slant-right)), var(--tuck-right) * var(--row));
   --br-x: max(var(--br) * (1 - var(--tuck-right)), var(--slant-right) * var(--lean), var(--notch-right) * var(--row));
   --br-y: max(var(--br) * (1 - var(--tuck-right)), max(var(--slant-right), var(--notch-right)) * var(--row));
-  --bl-xy: max(var(--bl) * (1 - var(--slant-left) - var(--tuck-left)), var(--notch-left) * var(--row));
+  /* On the narrowest phones, a notch on the right leaves no room for a cut on the left. */
+  --bl-xy: max(
+    min(var(--bl), max(0px, 100cqi - var(--br-x))) * (1 - var(--slant-left) - var(--tuck-left)),
+    var(--notch-left) * var(--row)
+  );
 
   position: absolute;
   inset: 0;
@@ -238,8 +242,7 @@
 
 .who,
 .handle,
-.art,
-.tally {
+.art {
   position: absolute;
 }
 
@@ -310,8 +313,7 @@
 }
 
 .art,
-.rule,
-.tally {
+.rule {
   display: none;
 }
 
@@ -324,25 +326,18 @@
 .rule {
   width: var(--room);
   margin-top: 0.55rem;
-  height: calc(0.5rem + 2px);
+  height: calc(0.5rem + var(--line));
   background: var(--art);
   clip-path: polygon(
     0 0,
-    calc(var(--kink) + 1px) 0,
-    calc(var(--kink) + 0.5rem + 1px) 0.5rem,
+    calc(var(--kink) + var(--line) * 0.414) 0,
+    calc(var(--kink) + 0.5rem + var(--line) * 0.414) 0.5rem,
     100% 0.5rem,
     100% 100%,
     calc(var(--kink) + 0.5rem) 100%,
-    var(--kink) 2px,
-    0 2px
+    var(--kink) var(--line),
+    0 var(--line)
   );
-}
-
-/* A mark for every point this season. */
-.tally {
-  width: calc(var(--points) * 7px - 4px);
-  height: 0.7rem;
-  background: repeating-linear-gradient(90deg, var(--art) 0 3px, transparent 3px 7px);
 }
 
 .body > *,
@@ -420,11 +415,12 @@
 
 .b .face {
   --expose: var(--panel-expose);
-  --emoji: 6.5rem;
+  --emoji: min(6.5rem, (45cqi - var(--panel-lean) * 0.5) * 0.9);
 
   inset: 0 0 0 auto;
   width: 45%;
   height: auto;
+  padding-left: calc(var(--panel-lean) * 0.5); /* The middle of what shows of the panel. */
   color: var(--panel-mark);
   background: var(--panel-ground);
   clip-path: var(--panel-edge);
@@ -508,12 +504,6 @@
     clip-path: var(--panel-edge);
   }
 
-  .a .tally {
-    display: block;
-    right: calc(100cqb + var(--pad) + var(--lean-r) * 0.6);
-    bottom: calc(var(--pad) + 0.15rem);
-  }
-
   /* c: the emoji on black on the left, a strip of pattern on the right. */
   .c .face {
     --expose: var(--face-expose);
@@ -553,6 +543,7 @@
     --emoji: 8rem;
 
     width: calc(100cqb * 1.3);
+    padding-left: 0;
   }
 
   .b .who {
@@ -612,6 +603,26 @@
   }
 }
 
+/* Round, but too short for both ends: the handle gets the pattern's. It starts low enough to keep its
+   corner off the curve. */
+@container (min-height: 6.51rem) and (min-aspect-ratio: 22 / 10) and (max-aspect-ratio: 28 / 10) {
+  .round .handle {
+    --room: calc(100cqi - 100cqb * 1.15 - var(--pad) * 3.5);
+    --rise: calc(78cqb - var(--pad) * 2 - 3rem);
+
+    top: 22cqb;
+  }
+
+  .round .who {
+    bottom: calc(var(--pad) * 2.2);
+    left: calc(100cqb * 1.15 + var(--pad));
+  }
+
+  .round .art {
+    display: none;
+  }
+}
+
 /* ---- Half a row: one line ---- */
 
 @container (max-height: 6.5rem) {
@@ -654,6 +665,7 @@
     --emoji: 5rem;
 
     width: calc(100cqb * 1.2);
+    padding-left: 0;
   }
 
   .round .body::before {
@@ -691,8 +703,7 @@
 
   .c .art,
   .round .art,
-  .a .rule,
-  .a .tally {
+  .a .rule {
     display: none;
   }
 }
@@ -708,6 +719,11 @@
   .plain.c .handle,
   .plain.round .handle {
     left: calc(100cqb * 1.1 + var(--pad));
+  }
+
+  /* Leaves out the strip of pattern on the right too. */
+  .plain.c .handle {
+    --room: calc(100cqi - 100cqb * 1.3126 - var(--pad) * 3 - 4rem - var(--lean-r) * 0.5);
   }
 }
 
@@ -849,9 +865,14 @@
 
     inset: 0 var(--pad) 0 auto;
     width: 2.6rem;
+    padding-left: 0;
     color: var(--face-mark);
     background: var(--face-ground);
     clip-path: none;
+  }
+
+  .b .face .pattern {
+    height: 2.6rem;
   }
 
   .b .handle {
@@ -892,6 +913,7 @@
     inset: calc(50% + var(--gap) / 2) 0 0;
     width: auto;
     height: auto;
+    padding-left: 0;
     color: var(--panel-mark);
     background: var(--panel-ground);
     clip-path: none;
@@ -964,7 +986,7 @@
   .round .who {
     --who: 68cqi;
 
-    inset: calc(56% + min(6rem, 26cqi) + var(--pad)) 12% auto;
+    inset: calc(56% + min(6rem, 26cqi) + var(--pad)) 16% auto;
     align-items: center;
     text-align: center;
   }
@@ -989,8 +1011,7 @@
 
   .handle,
   .b .handle,
-  .c .handle,
-  .round .handle {
+  .c .handle {
     --room: calc(100cqb - var(--pad) * 3 - 3.2rem);
     --rise: calc(48cqi - var(--pad));
 
@@ -1000,14 +1021,19 @@
     height: auto;
   }
 
-  .type,
-  .round .type {
+  .type {
     position: absolute;
     top: 100%;
     left: 0;
     margin: 0;
     transform: rotate(-90deg) translateX(calc(var(--start) * -1em));
     transform-origin: 0 0;
+  }
+
+  /* Round labels stay upright: the corners would cut off a handle on its side. */
+  .round .type {
+    position: static;
+    transform: none;
   }
 
   .who,

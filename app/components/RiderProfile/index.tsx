@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { describeGear, getBikeBuild } from '../../lib/bike'
-import { bikeTitle, getRacingStyle, normalizeInstagram, profileDisplayName, profileImageUrl, type Profile } from '../../lib/profile'
+import {
+  bikeTitle, getRacingStyle, normalizeInstagram, profileDisplayName, profileImageUrl, shownNickname, type Profile,
+} from '../../lib/profile'
 import type { PlayerRecord } from '../../lib/sanity'
 import Fit from '../acid/Fit'
 import Liquid from '../acid/Liquid'
@@ -14,6 +16,7 @@ import ProfileActions from './ProfileActions'
 import Results from './Results'
 import RiderCover from './RiderCover'
 import Scoreboard from './Scoreboard'
+import SectionTitle from './SectionTitle'
 import { Rivals, Seasons } from './Tables'
 import { getHeadlineStats, getRivals } from './stats'
 import s from './index.module.css'
@@ -53,7 +56,6 @@ type Props = (
  */
 export default function RiderProfile({ profile, player, resultsFailed = false }: Props) {
   const name = profile?.display_name || player?.name || (profile ? profileDisplayName(profile) : '')
-  const nickname = profile?.nickname?.trim() || player?.nickname?.trim()
   const handle = profile?.username ? `@${profile.username}` : player?.handle
   const emoji = profile?.emoji || player?.emoji || null
   const bio = profile?.bio?.trim()
@@ -73,7 +75,7 @@ export default function RiderProfile({ profile, player, resultsFailed = false }:
 
   // Neither is worth repeating right under the name.
   const code = handle && handle !== name ? handle : null
-  const alias = nickname && nickname.toLowerCase() !== name.toLowerCase() ? nickname : null
+  const alias = shownNickname(name, profile?.nickname?.trim() || player?.nickname)
 
   const facts = [
     hometown && { label: 'Hometown', value: hometown },
@@ -193,9 +195,7 @@ export default function RiderProfile({ profile, player, resultsFailed = false }:
 
         {hasNoResults && (
           <section className={s.section} aria-labelledby="rider-results">
-            <h2 id="rider-results" className={s.sectionTitle}>
-              Results
-            </h2>
+            <SectionTitle id="rider-results">Results</SectionTitle>
             <p className={s.empty}>No race results yet.</p>
           </section>
         )}

@@ -8,20 +8,20 @@ export const metadata: Metadata = {
   title: { default: 'Docs', template: '%s · RallyKat Docs' },
 }
 
-// Just what the sidebar needs, so page text isn't sent to the browser twice.
-const toItem = (page: DocPage): SidebarItem => ({
-  id: page.id,
-  title: page.title,
-  href: isUnwritten(page) ? null : docHref(page),
-  children: page.children.map(toItem),
-})
+// Just what the sidebar needs, so page text isn't sent to the browser twice. What's still to come is
+// only listed on the overview.
+const toItems = (pages: DocPage[]): SidebarItem[] =>
+  pages
+    .filter((page) => !isUnwritten(page))
+    .map((page) => ({ id: page.id, title: page.title, href: docHref(page), children: toItems(page.children) }))
 
 export default async function DocsLayout({ children }: { children: ReactNode }) {
   const docs = await getDocs()
   return (
     <div className={s.layout}>
-      <Sidebar items={docs.map(toItem)} />
-      <main className={s.main} data-ink="paper">
+      <Sidebar items={toItems(docs)} />
+      {/* The sidebar's skip link lands here. */}
+      <main id="article" className={`skip-target ${s.main}`} tabIndex={-1} data-ink="paper">
         {children}
       </main>
     </div>
