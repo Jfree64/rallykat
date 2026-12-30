@@ -28,6 +28,27 @@
   height: 40px;
 }
 
+/* Printed in the page's ink. The gradient runs to either side of it, as far as the red and yellow
+   of the original logo are from its orange. */
+.logoInk {
+  fill: var(--ink);
+}
+
+.logoTop,
+.logoBottom {
+  stop-color: var(--ink);
+}
+
+@supports (color: oklch(from red l c h)) {
+  .logoTop {
+    stop-color: oklch(from var(--ink) calc(l - 0.07) c calc(h - 16));
+  }
+
+  .logoBottom {
+    stop-color: oklch(from var(--ink) calc(l + 0.07) c calc(h + 16));
+  }
+}
+
 .navCenter {
   display: flex;
   flex: 1;

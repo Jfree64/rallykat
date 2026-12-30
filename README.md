@@ -26,7 +26,7 @@ The site covers:
 
 The site is printed in flat inks on black, two to a page. Colors, borders and fonts are CSS variables in `app/globals.css`.
 
-- **Ink**: `data-ink="orange"` (or `acid`, `yellow`, `magenta`, `red`, `paper`) on a page's `<main>` sets `--ink` and `--ink-2` for everything in it, plus the nav and footer. It works on smaller parts too, which is how each series gets its own color. `--ink-2` is for lines and shapes: some of them are too dark to read as text.
+- **Ink**: `data-ink="orange"` (or `acid`, `yellow`, `magenta`, `red`, `paper`) on a page's `<main>` sets `--ink` and `--ink-2` for everything in it, plus the nav, its logo and the footer. It works on smaller parts too, which is how each series gets its own color. `--ink-2` is for lines and shapes: some of them are too dark to read as text.
 - **Type**: Antique Olive Nord Italic (`--font-display`) for anything big, and Archivo (`--font-text`) for the rest, from condensed to expanded with `font-stretch`. Both are self-hosted with `next/font` in `app/layout.tsx`. Link previews read Nord from `public/fonts/`.
 - **`app/components/acid/`**: `Fit` sets a line of Nord to exactly the width of its container, `Liquid` stirs type or a checkered flag with the pointer (WebGL, one per page at most), `LiquidPattern` is a still version in SVG, `LinePrint` prints a photo or video in lines of one ink, and `CourseMark` draws a race's course as an emblem.
 

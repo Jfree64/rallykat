@@ -41,12 +41,12 @@ function Logo() {
           gradientTransform="translate(0 1150) scale(1 -1)"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset={0} stopColor="#ed1c24" />
-          <stop offset={1} stopColor="#f7901e" />
+          <stop offset={0} className={s.logoTop} />
+          <stop offset={1} className={s.logoBottom} />
         </linearGradient>
       </defs>
       <g>
-        <g fill="#f26522">
+        <g className={s.logoInk}>
           <polygon points="298.1 684.5 258.6 684.5 266.3 663.1 289.9 663.1 298.1 684.5" />
           <polygon points="311.8 727.7 244.8 727.7 252.6 706.3 303.7 706.3 311.8 727.7" />
           <polygon points="587.8 684.5 548.3 684.5 556 663.1 579.6 663.1 587.8 684.5" />
