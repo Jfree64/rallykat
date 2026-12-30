@@ -308,7 +308,7 @@ Stop the stack with `npx supabase stop`.
 
 ## 3D bikes
 
-Riders can build a 3D bike on `/account`: road, track, mountain, basket, BMX or cargo, with a choice of handlebars, wheels, hardware, colors, underglow and a logo. It spins on their profile next to their gear ratio.
+Riders can build a 3D bike on `/account`: road, track, mountain, basket, BMX, polo or cargo, with a choice of handlebars, wheels, hardware, colors, underglow and a logo. It spins on their profile next to their gear ratio.
 
 The models are smooth. The pixel look comes from `app/components/Bike/BikeScene.ts`, which draws them about 320 pixels wide with flat shades and an outline, then scales that up.
 

@@ -1,10 +1,10 @@
-/* "None", then the six bikes. */
+/* "None", then the seven bikes. "None" is wider if that fills the rows. */
 .types > div {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .types > div > :first-child {
-  grid-column: 1 / -1;
+  grid-column: span 2;
 }
 
 fieldset.parts {
@@ -45,16 +45,16 @@ fieldset.half {
 
 @container (min-width: 480px) {
   .types > div {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .types > div > :first-child {
+    grid-column: auto;
   }
 }
 
 @container (min-width: 700px) {
   .types > div {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-
-  .types > div > :first-child {
-    grid-column: auto;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }

@@ -71,6 +71,7 @@ export const BIKE_TYPES = [
   { value: 'mountain', label: 'Mountain', bars: ['flat', 'riser'], wheels: ['spoked'], paint: PAINT, logo: 'Downtube' },
   { value: 'commuter', label: 'Basket', bars: ['swept', 'flat', 'drop'], wheels: ['spoked'], paint: PAINT, logo: 'Downtube' },
   { value: 'bmx', label: 'BMX', bars: ['bmx'], wheels: ['spoked', 'mag'], paint: BIKE_COLOR_FIELDS, logo: 'Downtube' },
+  { value: 'polo', label: 'Polo', bars: ['flat', 'riser'], wheels: ['spoked'], paint: PAINT, logo: 'Downtube' },
   { value: 'cargo', label: 'Cargo', bars: ['swept', 'flat'], wheels: ['spoked'], paint: PAINT, logo: 'Box' },
 ] as const satisfies readonly BikeOptions[]
 

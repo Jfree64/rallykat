@@ -7,6 +7,7 @@ import {
   Mesh,
   NearestFilter,
   NoBlending,
+  NormalBlending,
   OrthographicCamera,
   PlaneGeometry,
   Scene,
@@ -43,9 +44,16 @@ const PART_COLORS: Record<string, string> = {
   weave: '#94693a',
   wood: BIKE_WOOD,
   bottle: '#dfe6ee',
+  red: '#ff2d2d',
+  plastic: '#eef1f5',
+  clear: '#bcd6f2',
 }
 
-// Colors stay in sRGB from start to finish, so a fully lit face is the color the rider picked.
+// See-through materials and how solid they are. Match CLEAR in scripts/bikes.py.
+const CLEAR: Record<string, number> = { clear: 0.72 }
+
+// Colors stay in sRGB from start to finish, so a fully lit face is the color the rider picked. The
+// shaders multiply them by their alpha, so see-through parts and the floor blend with the page.
 function rgb(hex: string): Vector3 {
   const n = parseInt(hex.slice(1), 16)
   return new Vector3((n >> 16) & 255, (n >> 8) & 255, n & 255).divideScalar(255)
@@ -76,6 +84,9 @@ const PART_FRAGMENT = /* glsl */ `
   in vec3 vNormal;
   in vec3 vOwnNormal;
   in vec3 vSpot;
+  #ifdef CLEAR
+    uniform float opacity;
+  #endif
   #ifdef LOGO
     uniform sampler2D logo;
     uniform vec2 logoSize;
@@ -107,6 +118,9 @@ const PART_FRAGMENT = /* glsl */ `
     if (light > -0.05) shade = base * vec3(0.7, 0.69, 0.78);
     if (light > 0.45) shade = base;
     if (light > 0.93) shade = mix(base, vec3(1.0), 0.45);
+    #ifdef CLEAR
+      shade = base;
+    #endif
 
     // Whatever faces the underglow from close by picks up its color.
     vec3 stay = nearest(glowPath[0], glowPath[1]) - vSpot;
@@ -116,7 +130,14 @@ const PART_FRAGMENT = /* glsl */ `
     float lit = glowing * facing * max(1.0 - length(toGlow) / 13.0, 0.0);
     if (lit > 0.12) shade = mix(shade, (0.25 + 0.75 * base) * glowColor, lit > 0.4 ? 0.75 : 0.4);
 
-    outColor = vec4(shade, 1.0);
+    #ifdef CLEAR
+      // Tints what's behind it, with streaks of glare that sweep across as the bike turns.
+      float streak = mod(vSpot.x + vSpot.y + normal.x * 16.0, 20.0);
+      bool glare = streak < 3.2 || (streak > 4.8 && streak < 6.0);
+      outColor = vec4(glare ? mix(shade, vec3(1.0), 0.4) : shade, 1.0) * opacity;
+    #else
+      outColor = vec4(shade, 1.0);
+    #endif
     outNormal = vec4(normal * 0.5 + 0.5, solid);
   }
 `
@@ -165,7 +186,7 @@ const FLOOR_FRAGMENT = /* glsl */ `
     float dither = float[4](0.0, 0.5, 0.75, 0.25)[cell.x + cell.y * 2];
     float pool = glowing * floor(max(1.0 - away / 15.0, 0.0) * 4.0 + dither) / 4.0 * 0.7;
     float alpha = pool + outColor.a * (1.0 - pool);
-    outColor = vec4((glowColor * pool + outColor.rgb * outColor.a * (1.0 - pool)) / alpha, alpha);
+    outColor = vec4(glowColor * pool + outColor.rgb * outColor.a * (1.0 - pool), alpha);
   }
 `
 
@@ -204,7 +225,7 @@ const SCREEN_FRAGMENT = /* glsl */ `
     }
     if (outline) color = vec4(normal.a > 0.5 ? color.rgb * 0.22 : vec3(0.02, 0.02, 0.035), 1.0);
     else if (crease) color.rgb *= 0.72;
-    outColor = vec4(color.rgb * color.a, color.a);
+    outColor = color;
 
     // A halo around the light strips.
     if (glowing > 0.0 && !isGlow) {
@@ -375,6 +396,7 @@ export function createBikeScene(container: HTMLElement): BikeScene {
     bike.traverse((node) => {
       if (!(node instanceof Mesh)) return
       const { name } = node.material
+      const clear = name in CLEAR
       if (name === 'logo') logoSpace = 2 * Math.max(...node.geometry.getAttribute('uv').array)
       node.material = paint[name] ??= new ShaderMaterial({
         glslVersion: GLSL3,
@@ -382,12 +404,17 @@ export function createBikeScene(container: HTMLElement): BikeScene {
           color: { value: rgb(PART_COLORS[name] ?? '#ffffff') },
           solid: { value: name === 'spokes' ? 0.6 : 1 },
           ...(name === 'logo' && { logo: { value: null }, logoSize: { value: new Vector2(1, 1) } }),
+          ...(clear && { opacity: { value: CLEAR[name] } }),
           ...glow,
         },
-        defines: name === 'logo' ? { LOGO: '' } : {},
+        defines: name === 'logo' ? { LOGO: '' } : clear ? { CLEAR: '' } : {},
         vertexShader: PART_VERTEX,
         fragmentShader: name === 'glow' ? GLOW_FRAGMENT : PART_FRAGMENT,
-        blending: NoBlending,
+        // Clear parts go on last, over the colors behind them. Their normals and depth replace what's
+        // there, so they get the outlines instead.
+        transparent: clear,
+        premultipliedAlpha: clear,
+        blending: clear ? NormalBlending : NoBlending,
       })
     })
     const box = new Box3().setFromObject(bike)
