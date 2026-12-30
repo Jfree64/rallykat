@@ -390,7 +390,7 @@ export default function DrawMode({ initial, start, colors, onDone, onCancel }: P
       </div>
 
       <Panel
-        title={initial.savedId || initial.eventId ? 'Edit course' : 'Draw a course'}
+        title={initial.savedId || initial.eventId || initial.courseId ? 'Edit course' : 'Draw a course'}
         tabs={{ current: 'draw', courses: cancel }}
         focusOnMount
         footer={

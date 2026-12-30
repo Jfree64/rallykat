@@ -18,6 +18,8 @@ interface Props {
   info: string
   /** Upcoming (or live) races, sorted by start time. */
   races: Race[]
+  /** Races with a course vote on, by id, and when it closes. Null means there's no set time. */
+  votes: Record<string, number | null>
   /** Server render time. Used until the client clock takes over so hydration matches. */
   renderedAt: number
   /** The background video. */
@@ -61,12 +63,14 @@ function PauseButton() {
   )
 }
 
-export default function Hero({ headline, info, races, renderedAt, screen }: Props) {
+export default function Hero({ headline, info, races, votes, renderedAt, screen }: Props) {
   const now = useNow()
   // The static HTML can be older than the visit, so re-pick once the real clock is known.
   const at = now ?? renderedAt
   const next = pickNextRace(races, at)
   const live = next?.startsAt != null && at >= next.startsAt
+  const closesAt = next ? votes[next.id] : undefined
+  const voting = isSupabaseConfigured && closesAt !== undefined && (closesAt === null || at < closesAt)
 
   return (
     <section className={s.hero}>
@@ -118,7 +122,12 @@ export default function Hero({ headline, info, races, renderedAt, screen }: Prop
         )}
         {next?.href && (
           <div className={s.ctas}>
-            <Link href={next.href} className={s.ctaPrimary}>
+            {voting && (
+              <Link href={`${next.href}#vote`} className={s.ctaPrimary}>
+                Vote for the course
+              </Link>
+            )}
+            <Link href={next.href} className={voting ? s.ctaSecondary : s.ctaPrimary}>
               Race details
             </Link>
             {isSupabaseConfigured && (

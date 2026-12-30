@@ -364,12 +364,13 @@
     grid-area: 10 / 2 / span 4 / span 12;
   }
 
-  /* Two rows of big type need another square, so it moves up to still end level with the flyer. */
-  .sheet:has(.pair) .label {
+  /* Two rows of big type need another square, and so do five rows. It moves up to still end level
+     with the flyer. */
+  .sheet:has(.pair, .full) .label {
     grid-row: 9 / span 5;
   }
 
-  .sheet:has(.pair):not([data-map]) .liquid {
+  .sheet:has(.pair, .full):not([data-map]) .liquid {
     grid-row-end: span 6;
   }
 

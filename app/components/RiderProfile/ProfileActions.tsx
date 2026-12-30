@@ -3,10 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { isSupabaseConfigured } from '../../lib/supabase/config'
+import { hasSessionCookie } from '../../lib/supabase/sessionCookie'
 import s from './index.module.css'
-
-// Same check as the nav: no session cookie means signed out, and supabase-js never loads.
-const AUTH_COOKIE = /(?:^|;\s*)sb-[^=]+-auth-token(?:\.\d+)?=/
 
 // Runs in the browser because the page is cached and shared by everyone. It only decides
 // whether to show a link; /account does the real check.
@@ -15,7 +13,7 @@ function useIsOwner(profileId: string | null): boolean {
 
   useEffect(() => {
     setIsOwner(false)
-    if (!profileId || !isSupabaseConfigured || !AUTH_COOKIE.test(document.cookie)) return
+    if (!profileId || !isSupabaseConfigured || !hasSessionCookie()) return
     let cancelled = false
     import('../../lib/supabase/client')
       .then(({ createClient }) => createClient()?.auth.getSession())

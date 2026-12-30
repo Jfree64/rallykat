@@ -311,11 +311,15 @@
   color: var(--ink);
 }
 
-/* On top of each other in a narrow column, side by side with a row to themselves. */
+/* On top of each other in a narrow column, side by side with a row to themselves. The rules between
+   them are the box showing through, as in the label. */
 .ctas {
   display: flex;
   flex: 1 1 11rem;
   flex-wrap: wrap;
+  gap: 3px;
+  background: var(--ink);
+  border: 3px solid var(--ink);
 }
 
 .ctaPrimary,
@@ -323,15 +327,14 @@
   display: grid;
   flex: 1 1 11rem;
   place-items: center;
-  min-height: 54px;
-  padding: 0.6rem 1.25rem;
+  min-height: 48px;
+  padding: 0.6rem 1.1rem;
   font-size: 1.05rem;
   font-weight: 800;
   font-stretch: 118%;
   letter-spacing: -0.01em;
   text-align: center;
   text-decoration: none;
-  border: 3px solid var(--ink);
 }
 
 .ctaPrimary {
@@ -341,6 +344,7 @@
 
 .ctaSecondary {
   color: var(--ink);
+  background: var(--bg);
 }
 
 @media (hover: hover) {
@@ -353,7 +357,6 @@
   .ctaSecondary:hover {
     color: #000;
     background: var(--paper);
-    border-color: var(--paper);
   }
 }
 

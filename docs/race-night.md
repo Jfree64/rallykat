@@ -12,14 +12,14 @@ Do these before the first real race, in this order. Until then you can still use
    cd cms && npm install && npm run deploy
    ```
 
-2. **Create a Sanity token.** In [sanity.io/manage](https://www.sanity.io/manage), open the project, then **API → Tokens → Add API token**. Name it `race-night` and pick **Editor**. Viewer can't write, and Editor is the lowest built-in role that can. If your plan has custom roles, use one that can read everything and create and update only `event`, `player` and `raceNight` documents.
+2. **Create a Sanity token.** In [sanity.io/manage](https://www.sanity.io/manage), open the project, then **API → Tokens → Add API token**. Name it `race-night` and pick **Editor**. Viewer can't write, and Editor is the lowest built-in role that can. If your plan has custom roles, use one that can read everything and create and update only `event`, `player`, `raceNight` and `course` documents, and upload files.
 
 3. **Add two variables in Netlify**, under **Site configuration → Environment variables**. Mark both as secret, and make sure their scope includes **Functions**.
 
    | Variable                 | Value                                                                     |
    | ------------------------ | ------------------------------------------------------------------------- |
    | `SANITY_API_WRITE_TOKEN` | The token from step 2                                                     |
-   | `ORGANIZER_EMAILS`       | Emails allowed in, separated by commas. They must match a RallyKat account. They can also open `/map` and add courses to events |
+   | `ORGANIZER_EMAILS`       | Emails allowed in, separated by commas. They must match a RallyKat account. They can also open `/map`, save courses and add them to events |
 
    Never add a `NEXT_PUBLIC_` prefix to these: that would send them to every visitor.
 
@@ -31,7 +31,7 @@ Do these before the first real race, in this order. Until then you can still use
 
 6. **Move the old season totals**, whenever you like. See [Moving the old scores](../README.md#moving-the-old-scores). New races count either way.
 
-Supabase needs no migration. The organizer signs in with a normal account and a confirmed email.
+Race night needs no Supabase migration. The organizer signs in with a normal account and a confirmed email.
 
 ## Run a night
 
