@@ -116,6 +116,22 @@ test('heats that weren’t raced don’t count', () => {
   assert.deepEqual(pointsOf(scoreRace([heat(1, 1, 'a b', 'a'), heat(1, 2, 'c d', null)])), { a: 2, b: 1 })
 })
 
+test('riders in a heat nobody won still showed up, and are out', () => {
+  const points = pointsOf(scoreRace([heat(1, 1, 'a b', null, { nobodyWon: true }), heat(2, 1, 'a c', 'a'), heat(2, 2, 'd e', 'd')]))
+  assert.deepEqual([points.a, points.b], [1, 1])
+})
+
+test('heats raced out of order count in the order they were raced', () => {
+  // b lost heat 2 first, then replaced a dropout in heat 1.
+  const heats = [heat(1, 1, 'a b', 'b', { order: 2 }), heat(1, 2, 'b c', 'c', { order: 1 })]
+  assert.equal(pointsOf(scoreRace(heats)).b, 1)
+})
+
+test('the final pays its places even when a redemption rider was brought into it', () => {
+  const heats = pastRace('Imperium').map((one) => (one.level === 4 ? { ...one, redemption: true } : one))
+  assert.deepEqual(pointsOf(scoreRace(heats)), pointsOf(scoreRace(pastRace('Imperium'))))
+})
+
 test('one round isn’t a final', () => {
   assert.equal(findFinal([heat(1, 1, 'a b', 'a')]), null)
   assert.equal(findFinal([heat(1, 1, 'a b', 'a'), heat(1, 2, 'c d', 'c')]), null)

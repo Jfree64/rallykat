@@ -21,6 +21,10 @@ export interface ScoredHeat {
   winner?: string | null
   /** Only written down for a final of three. */
   second?: string | null
+  /** It was raced, but nobody won, so everyone in it is out. */
+  nobodyWon?: boolean
+  /** When it was raced, if that wasn't in the order of the bracket. */
+  order?: number
 }
 
 export type Place = 1 | 2 | 3

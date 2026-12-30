@@ -18,9 +18,10 @@ export function resolveRules(rules?: SeriesRules | null): PointsRules {
   }
 }
 
-/** The order heats are raced in. */
-export const byRaceOrder = (a: Pick<ScoredHeat, 'level' | 'round'>, b: Pick<ScoredHeat, 'level' | 'round'>) =>
-  (a.level ?? 0) - (b.level ?? 0) || (a.round ?? 0) - (b.round ?? 0)
+const byRaceOrder = (a: ScoredHeat, b: ScoredHeat) =>
+  a.order !== undefined && b.order !== undefined
+    ? a.order - b.order
+    : (a.level ?? 0) - (b.level ?? 0) || (a.round ?? 0) - (b.round ?? 0)
 
 const ridersIn = (heat: ScoredHeat) => [...new Set(heat.players.filter(Boolean))]
 
@@ -31,7 +32,7 @@ const ridersIn = (heat: ScoredHeat) => [...new Set(heat.players.filter(Boolean))
 export function findFinal(heats: ScoredHeat[]): ScoredHeat | null {
   const levels = new Set(heats.map((heat) => heat.level ?? 0))
   const last = heats.filter((heat) => (heat.level ?? 0) === Math.max(...levels))
-  return levels.size > 1 && last.length === 1 && !last[0].redemption ? last[0] : null
+  return levels.size > 1 && last.length === 1 ? last[0] : null
 }
 
 /** Who came where in the final, as far as it was written down. */
@@ -57,11 +58,11 @@ export interface ScoreOptions {
 
 /**
  * Works out every rider's points from a race's heats, best first. Heats without a winner haven't
- * been raced, so they don't count for anything.
+ * been raced, unless they say that nobody won.
  */
 export function scoreRace(heats: ScoredHeat[], { rules: seriesRules, bonuses = {} }: ScoreOptions = {}): RiderResult[] {
   const rules = resolveRules(seriesRules)
-  const raced = heats.filter((heat) => heat.winner).sort(byRaceOrder)
+  const raced = heats.filter((heat) => heat.winner || heat.nobodyWon).sort(byRaceOrder)
   const wins = new Map<string, number>()
   const beaten = new Set<string>()
 
