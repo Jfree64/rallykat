@@ -9,7 +9,7 @@ export const ACCESS_MESSAGES: Record<AccessProblem, string> = {
   'signed-out': 'Sign in to run a race night.',
   unavailable: 'Sign-in isn’t answering right now, so your account can’t be checked. Try again in a moment.',
   unverified: 'Confirm your email address first, then come back.',
-  'no-list': 'No organizers are set up yet. Add your email to ORGANIZER_EMAILS in Netlify, then redeploy.',
+  'no-list': 'This build doesn’t have an organizer list. Set ORGANIZER_EMAILS in Netlify, for this kind of deploy and with the Functions scope. Then build it again: a build only sees settings from before it started.',
   'not-organizer': 'This account isn’t on the organizer list.',
 }
 

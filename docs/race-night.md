@@ -25,7 +25,7 @@ Do these before the first real race, in this order. Until then you can still use
 
    If `SANITY_WRITE_TOKEN` is already set for adding courses on `/map`, the app uses it when `SANITY_API_WRITE_TOKEN` isn't there.
 
-4. **Redeploy the site.** Then sign in, open `/race-night`, and run a practice night from start to finish.
+4. **Redeploy the site.** A build only sees variables that were set before it started. To try this on a deploy preview, turn `ORGANIZER_EMAILS` on for **Deploy Previews** too, then retry that deploy. Then sign in, open `/race-night`, and run a practice night from start to finish.
 
 5. **Install it.** In Safari use **Share → Add to Home Screen**; in Chrome use **Add to Home screen**. Open it once with a signal, so it can start without one later.
 
