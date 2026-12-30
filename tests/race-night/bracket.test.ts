@@ -158,6 +158,28 @@ test('a heat can be run again', () => {
   assert.equal(getHeat(race(night, 'r1h01', 'p02'), 'r2h01').slots[0].rider, 'p02')
 })
 
+test('reopening a heat also clears a walkover that was decided without its winner', () => {
+  let night = race(race(started(8), 'r1h01', null), 'r1h02', 'p03')
+  night = confirmHeat(night, 'r2h01', { winner: 'p03' }, 1)
+  assert.equal(getHeat(night, 'r2h01').result!.walkover, true)
+  const after = reopenHeat(night, 'r1h01')
+  assert.equal(nightProblem(after), null)
+  assert.deepEqual(clearedHeats(night, after, 'r1h01').map((h) => h.id), ['r2h01'])
+  assert.deepEqual(heatRiders(getHeat(race(after, 'r1h01', 'p01'), 'r2h01')), ['p01', 'p03'])
+})
+
+test('someone who left can be taken out of a heat that’s run again', () => {
+  let night = withdrawRider(race(started(8), 'r1h01', 'p01'), 'p01')
+  night = reopenHeat(night, 'r1h01')
+  assert.deepEqual(heatRiders(getHeat(night, 'r1h01')), ['p01', 'p02'])
+  night = withdrawRider(night, 'p01')
+  assert.deepEqual([heatRiders(getHeat(night, 'r1h01')), night.withdrawn], [['p02'], ['p01']])
+  assert.equal(withdrawRider(night, 'p01'), night)
+  night = confirmHeat(night, 'r1h01', { winner: 'p02' }, 1)
+  assert.equal(getHeat(night, 'r2h01').slots[0].rider, 'p02')
+  assert.equal(nightProblem(night), null)
+})
+
 test('a dropout can be a walkover, replaced, or put back', () => {
   let night = race(started(16), 'r1h01', 'p01')
   night = withdrawRider(night, 'p04')
@@ -255,7 +277,8 @@ test('300 messy random nights stay sound', () => {
         const ready = readyHeats(night)
         if (!ready.length) continue
         const heat = pick(ready)
-        for (const place of openPlaces(night, heat)) {
+        // Sometimes a place stays open, for a walkover.
+        for (const place of random() < 0.2 ? [] : openPlaces(night, heat)) {
           const pool = redemptionPool(night, heat.id)
           if (pool.length) night = fillWithRedemption(night, heat.id, place, pick(pool))
         }

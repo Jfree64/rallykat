@@ -113,7 +113,8 @@ export function useRaceNight(initial: StoredNight, onMessage: (text: string) => 
           patchSync({
             savedVersion: night.version,
             savedHeats: resultsOf(night),
-            replaceHeats: undefined,
+            // Registration is saved before there are heats, so the agreement hasn't been used yet.
+            replaceHeats: body.heatsWritten ? undefined : sync.replaceHeats,
             takeOver: undefined,
             hasDraft: body.hasDraft,
           })

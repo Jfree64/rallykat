@@ -216,10 +216,11 @@ const replaceSlot = (heat: Heat, place: number, slot: Slot): Heat => ({
 /** Takes a rider out for the night. Their place can go to redemption or be a walkover. */
 export function withdrawRider(night: Night, rider: RiderId): Night {
   if (night.phase !== 'racing') return removeRider(night, rider)
-  if (isWithdrawn(night, rider)) return night
   const heat = night.heats.find((h) => !h.result && heatRiders(h).includes(rider))
+  // Someone who left is back in the lineup when a heat they raced is run again.
+  if (!heat && isWithdrawn(night, rider)) return night
   if (heat?.run) throw new RaceError('Their heat is running. Mark them DNF, or restart the heat first.')
-  const withdrawn = [...night.withdrawn, rider]
+  const withdrawn = [...new Set([...night.withdrawn, rider])]
   // Already out: just stop offering them for redemption.
   if (!heat) return { ...night, withdrawn }
   const place = heat.slots.findIndex((s) => s.rider === rider)
@@ -371,7 +372,8 @@ function fixSlot(night: Night, heat: Heat, slot: Slot): Slot {
     const winner = source?.winner ?? null
     const theirs = winner !== null && (slot.rider === winner || slot.dropped.includes(winner))
     const free = source !== null && winner === null && (slot.rider === null || slot.redemption)
-    const waiting = source === null && slot.rider === null && slot.dropped.length === 0
+    // A heat that went ahead with this place empty isn't waiting: it was decided on the old result.
+    const waiting = source === null && !heat.result && !heat.run && slot.rider === null && slot.dropped.length === 0
     if (!theirs && !free && !waiting) {
       const gone = winner !== null && isWithdrawn(night, winner)
       return { ...slot, rider: gone ? null : winner, redemption: false, dropped: gone ? [winner] : [] }

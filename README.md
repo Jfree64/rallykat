@@ -248,7 +248,7 @@ In the dashboard, open **Authentication → Emails → Templates**. For each row
 | Change Email Address | `email_change.html`  | Confirm your new RallyKat email   |
 | Invite user          | `invite.html`        | You're invited to RallyKat        |
 
-Sign-up, magic link and password reset emails link back to the site the rider requested them from (`/auth/callback?…&token_hash=…`): a deploy preview, or a local server on any port. If that origin isn't in the redirect URLs from step 3, they link to the Site URL instead (`/auth/confirm?…`). Invite and email-change emails always use the Site URL. After the link is verified, riders land on `/race-night`, `/api/race-night/*`, `/account`, except password reset links, which land on `/auth/update-password`. The local stack picks the templates up automatically from `supabase/config.toml`.
+Sign-up, magic link and password reset emails link back to the site the rider requested them from (`/auth/callback?…&token_hash=…`): a deploy preview, or a local server on any port. If that origin isn't in the redirect URLs from step 3, they link to the Site URL instead (`/auth/confirm?…`). Invite and email-change emails always use the Site URL. After the link is verified, riders land on `/account`, except password reset links, which land on `/auth/update-password`. The local stack picks the templates up automatically from `supabase/config.toml`.
 
 Don't use `npx supabase config push` to upload them unless you've edited `config.toml` first. It pushes the whole auth config, including the localhost Site URL.
 
@@ -380,7 +380,7 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/api/race-live`          | Tells an open event page when there are new results                                  |
 | `/api/gpx-files`          | JSON: event course maps, except for races more than a week away                      |
 
-`middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
+`middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/race-night`, `/api/race-night/*`, `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
 
 ## Project layout
 

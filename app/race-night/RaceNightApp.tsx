@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { isFinished, nextHeat } from '../lib/raceNight/night'
+import { isFinished, isReady, nextHeat } from '../lib/raceNight/night'
 import type { Night } from '../lib/raceNight/types'
 import s from './app.module.css'
 import BracketView from './BracketView'
@@ -115,7 +115,8 @@ function NightScreen({ initial, onClose }: { initial: StoredNight; onClose: () =
   const roster = useRoster()
 
   const racing = night.phase === 'racing'
-  const picked = night.heats.find((h) => h.id === pickedHeat && !h.result)
+  // Reopening an earlier heat can take away a rider the picked one needs.
+  const picked = night.heats.find((h) => h.id === pickedHeat && isReady(night, h))
   const running = night.heats.find((h) => h.run && !h.result)
   const heat = running ?? picked ?? nextHeat(night)
   // While riders are on the course, the lap buttons get the whole screen.

@@ -138,6 +138,19 @@ test('stops at results typed in by hand, and replaces only the ones agreed to', 
   assert.ok(state.ok && state.foreignHeats)
 })
 
+test('saving registration doesn’t use up the agreement to replace heats', async () => {
+  const api = setup()
+  api.put({ _id: 'event1', _type: 'event', heats: [{ level: 1, round: 1, players: [{ _ref: 'p01' }, { _ref: 'p02' }] }] })
+  const state = await openRace(api, 'event1')
+  const replaceHeats = (state.ok && state.foreignHeats?.fingerprint) || undefined
+  // The app forgets the agreement once heatsWritten is true, and not before.
+  const registered = await sync(api, { ...started(24), phase: 'draw', heats: [], version: 2 }, { replaceHeats })
+  assert.ok(registered.ok && !registered.heatsWritten)
+  assert.equal(code(await sync(api, at(started(24), 3))), 'foreign-heats')
+  const racing = await sync(api, at(started(24), 3), { replaceHeats })
+  assert.ok(racing.ok && racing.heatsWritten)
+})
+
 test('a second phone has to take over from exactly what it saw', async () => {
   const api = setup()
   const mine = at(race(started(24), 'r1h01'), 5)
