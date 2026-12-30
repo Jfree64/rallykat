@@ -8,6 +8,7 @@ The site covers:
 - **Brackets and courses**: heat-by-heat results and a GPX course map for each event.
 - **Mapmaker**: draw a course on satellite imagery, export it as GPX or an Instagram video, and add it to an event.
 - **Players and leaderboard**: rider pages, and standings for each series and all-time.
+- **Race night**: organizers run a race from a phone, from registration to published results.
 - **Rider accounts**: sign up, then build a public profile with a name, nickname, bio, profile picture, bike photo, 3D bike, gear ratio, emoji, color and racing style.
 
 ## Stack
@@ -60,6 +61,13 @@ To add courses to events from `/map`, also set these two. They're server-only, s
 | `SANITY_WRITE_TOKEN` | Sanity API token with **Editor** permission, from [sanity.io/manage](https://www.sanity.io/manage) → API → Tokens |
 | `COURSE_EDITORS`     | Comma-separated emails of the RallyKat accounts that can add courses                                        |
 
+To run races from `/race-night`, also set these. They're server-only too:
+
+| Variable                 | Notes                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `ORGANIZER_EMAILS`       | Comma-separated emails of the RallyKat accounts that can run a race. Their email has to be confirmed.         |
+| `SANITY_API_WRITE_TOKEN` | Sanity API token with **Editor** permission. Without it, the app uses `SANITY_WRITE_TOKEN` if that's set.     |
+
 ### Scripts
 
 | Command         | What it does                     |
@@ -103,6 +111,14 @@ The numbers are in [`app/lib/points/defaultRules.ts`](app/lib/points/defaultRule
 A race counts for the series that lists it under **Events**. For a new series, create it in the Studio and add its races: it gets a leaderboard as soon as a race has results, and the newest series with points is the one `/leaderboard` opens on.
 
 Seasons from before this have their totals in the series' **Carried-over points**. Their races don't have results, and the site ignores any they're given, because the totals already include them.
+
+#### Going live
+
+Any order works without breaking the site, but this one makes sense:
+
+1. Deploy the Studio (`cd cms && npm run deploy`), for the new fields.
+2. Set the race night variables in Netlify, then deploy the site. It looks the same as before until there's new data.
+3. Move the old scores, below.
 
 #### Moving the old scores
 
@@ -232,7 +248,7 @@ In the dashboard, open **Authentication → Emails → Templates**. For each row
 | Change Email Address | `email_change.html`  | Confirm your new RallyKat email   |
 | Invite user          | `invite.html`        | You're invited to RallyKat        |
 
-Sign-up, magic link and password reset emails link back to the site the rider requested them from (`/auth/callback?…&token_hash=…`): a deploy preview, or a local server on any port. If that origin isn't in the redirect URLs from step 3, they link to the Site URL instead (`/auth/confirm?…`). Invite and email-change emails always use the Site URL. After the link is verified, riders land on `/account`, except password reset links, which land on `/auth/update-password`. The local stack picks the templates up automatically from `supabase/config.toml`.
+Sign-up, magic link and password reset emails link back to the site the rider requested them from (`/auth/callback?…&token_hash=…`): a deploy preview, or a local server on any port. If that origin isn't in the redirect URLs from step 3, they link to the Site URL instead (`/auth/confirm?…`). Invite and email-change emails always use the Site URL. After the link is verified, riders land on `/race-night`, `/api/race-night/*`, `/account`, except password reset links, which land on `/auth/update-password`. The local stack picks the templates up automatically from `supabase/config.toml`.
 
 Don't use `npx supabase config push` to upload them unless you've edited `config.toml` first. It pushes the whole auth config, including the localhost Site URL.
 
@@ -313,6 +329,10 @@ Accounts listed in `COURSE_EDITORS` also get **Add to event**. It uploads the co
 
 A race's course stays off `/map` until a week before the race, like its name on the homepage.
 
+## Race night
+
+`/race-night` runs a race from a phone: registration, bonuses, the draw, lap times, results and points. It keeps working without a signal and catches up later. Only accounts in `ORGANIZER_EMAILS` can open it or save anything. How to set it up and use it is in [`docs/race-night.md`](docs/race-night.md).
+
 ## Deploying to Netlify
 
 Netlify builds with `npm run build` (see `netlify.toml`). Under **Site configuration → Environment variables**, add:
@@ -324,6 +344,7 @@ Netlify builds with `npm run build` (see `netlify.toml`). Under **Site configura
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 - `NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS` (optional)
 - `SANITY_WRITE_TOKEN` and `COURSE_EDITORS` (optional, for adding courses to events)
+- `SANITY_API_WRITE_TOKEN` and `ORGANIZER_EMAILS` (optional, for race night). Mark them as secret, and include **Functions** in their scope.
 - `NEXT_PUBLIC_SITE_URL`: the production URL. If it's missing, the build falls back to Netlify's `URL`.
 
 These are baked in at build time, so trigger a new deploy after changing any of them. Also add the production and deploy-preview URLs to Supabase's redirect URLs (step 3 above).
@@ -338,6 +359,7 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/players/[player]`       | A player's stats and results. Redirects to `/u/[username]` if they have a linked account.      |
 | `/leaderboard`            | Standings for the current series: the newest one with points                         |
 | `/leaderboard/[series]`   | A series by its slug, or `/leaderboard/all-time`                                     |
+| `/race-night`             | The organizer app. Signed-in organizers only                                         |
 | `/map`                    | Every course in 3D, plus tools to draw one, make a video and add it to an event      |
 | `/docs`                   | How to run a race, from **Docs** in the Studio                                       |
 | `/docs/[slug]`            | One docs page, with the full list in a sidebar                                       |
@@ -354,6 +376,8 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/u/[username]`           | A rider's public profile, with their stats and results if linked to a player         |
 | `/u/[username]/opengraph-image`, `/players/[player]/opengraph-image` | Link preview images (PNG), drawn by `app/lib/riderCard.tsx` |
 | `/api/players`            | JSON: all players, with their points by season                                       |
+| `/api/race-night/*`       | Reads and saves race nights. Organizers only                                         |
+| `/api/race-live`          | Tells an open event page when there are new results                                  |
 | `/api/gpx-files`          | JSON: event course maps, except for races more than a week away                      |
 
 `middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
@@ -369,6 +393,7 @@ app/
   lib/
     sanity.ts        Sanity client and GROQ queries
     points/          scoring and standings: plain functions, with tests
+    raceNight/       bracket, timing and saving for the race night app
     docs.ts          loads the docs as a tree, and finds one page and its neighbors
     courseEditors.ts who can add courses to events
     account.ts       loads one account and its results for /u/[username]
@@ -379,6 +404,7 @@ app/
     riders.ts        merges Sanity players and accounts for /players and /leaderboard
     supabase/        browser / server / public clients and middleware helper
   map/               the Mapmaker: drawing, video export and adding courses to events
+  race-night/        the organizer app
   u/[username]/      public profiles
 cms/                 Sanity Studio (schemas in cms/schemaTypes)
 supabase/

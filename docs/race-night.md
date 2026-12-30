@@ -4,9 +4,9 @@
 
 ## Set up (once)
 
-Do these before the first real race. Until then you can still use a practice night, once step 3 is done.
+Do these before the first real race, in this order. Until then you can still use a practice night, once step 3 is done.
 
-1. **Deploy the Studio schema.** Adds the `raceNight` type and optional heat times.
+1. **Deploy the Studio schema.** Adds each race's **Results and points**, the series' **Points rules** and **Carried-over points**, heat times and the `raceNight` type. The site works the same before and after this.
 
    ```sh
    cd cms && npm install && npm run deploy
@@ -23,19 +23,23 @@ Do these before the first real race. Until then you can still use a practice nig
 
    Never add a `NEXT_PUBLIC_` prefix to these: that would send them to every visitor.
 
+   If `SANITY_WRITE_TOKEN` is already set for adding courses on `/map`, the app uses it when `SANITY_API_WRITE_TOKEN` isn't there.
+
 4. **Redeploy the site.** Then sign in, open `/race-night`, and run a practice night from start to finish.
 
 5. **Install it.** In Safari use **Share → Add to Home Screen**; in Chrome use **Add to Home screen**. Open it once with a signal, so it can start without one later.
+
+6. **Move the old season totals**, whenever you like. See [Moving the old scores](../README.md#moving-the-old-scores). New races count either way.
 
 Supabase needs no migration. The organizer signs in with a normal account and a confirmed email.
 
 ## Run a night
 
-1. **Pick the event.** It has to be published in Sanity, and in a series if its points count for a season. If it already has heats that weren't entered here, the app asks before replacing them.
-2. **Register.** Search and tap. For someone new, type their name and tap **New rider**. The bar at the bottom shows the bracket that count gives.
-3. **Draw.** Shuffle, or tap two riders to swap them. The bracket is public from the moment you tap **Start racing**. You can go back to add a late rider until the first heat has been run.
+1. **Pick the event.** It has to be published in Sanity, and in a series for its points to count. If it already has heats that weren't entered here, the app asks before replacing them.
+2. **Register.** Search and tap. For someone new, type their name and tap **New rider**. The bar at the bottom shows the bracket that count gives. Open **Racing tonight** to give someone a bonus: **+1 bonus** adds one for a costume, and tapping it again changes the points or the reason. The next bonus uses tonight's most common reason. You can also do this all night under **Points**.
+3. **Draw.** It starts random. Tap two riders to swap them, as often as you like, or shuffle again. The bracket is public from the moment you tap **Start racing**. You can go back to add a late rider until the first heat has been run.
 4. **Race.** Tap **Start**, then tap a rider's button each time they pass. The heat ends by itself after the last lap. Check who won and confirm.
-5. **Finish.** Open **Points**, check the list, then tap **Add to season totals**.
+5. **Finish.** Confirming the final puts everyone's points online with the results. Open **Points** to check them. Bonuses and fixes you make there go online too, right away.
 
 When things go wrong:
 
@@ -47,11 +51,12 @@ When things go wrong:
 | Too close to call                 | Within 0.15 s the app won't guess. Pick the winner, or **Run it again**                          |
 | Rider left                        | **Rider dropped out**, then bring someone back or call a walkover                              |
 | Wrong winner, noticed later       | **Bracket**, the heat, **Change the result**. It lists any later heats that need running again |
+| Points are wrong                  | Fix who won in **Bracket** and they follow. If the rules got it wrong, **Points**, the rider, **Race points** |
 | No signal                         | Keep racing. The bar shows how many results are waiting, and they go up by themselves          |
 | Phone died                        | Open the same event on another phone and take over from the last saved result                  |
-| "Not saving: needs you"           | Another phone, or someone in the Studio, changed the results. Tap it and pick which to keep     |
+| "Not saving: needs you"           | Another phone, or someone in the Studio, changed the results or points. Tap it and pick which to keep     |
 
-Don't edit an event's heats in the Studio during a race, and don't publish an old draft of it afterwards: that would overwrite the results.
+Don't edit an event's heats or results in the Studio during a race, and don't publish an old draft of it afterwards: that would overwrite the results.
 
 ## Bracket rules
 
@@ -69,60 +74,35 @@ Don't edit an event's heats in the Studio during a race, and don't publish an ol
 - The organizer picks who comes back. The suggestion is whoever has been redeemed least, then had the fastest laps, then has rested longest.
 - A redeemed rider who wins advances like anyone else, and can be redeemed again after losing again.
 - If nobody finishes a heat, its place in the next round goes to redemption.
+- If a rider leaves, anyone who's already out can take their place, such as the rider they just beat. That isn't a redemption heat, so their opponent's win still counts.
+- Heats can be run out of order with **Run another heat**. A redemption heat can wait until after round 2 has started.
 
 ## Points
 
-| Result           | Points                     |
-| ---------------- | -------------------------- |
-| Out in round 1   | 1                          |
-| Out in round 2   | 2                          |
-| Out in round 3   | 3                          |
-| 3rd in the final | 5 (provisional)            |
-| 2nd in the final | 6 (provisional)            |
-| 1st in the final | 7 (provisional)            |
+The rules are the same as everywhere on the site: see [Points](../README.md#points) in the README. In short, 1 for showing up, 1 for each win until a rider's first loss, or 7, 5 and 3 in total for the podium, plus bonuses.
 
-- Points are set by a rider's **first loss of the night**. Redemption never adds any, even for winning the final. The riders behind them still score the place they finished in.
-- A first-time rider in a redemption heat hasn't been eliminated, so they score as usual.
-- Dropping out scores the round they left in. Leaving before the final scores last place in it. Someone who never raced scores 0.
-- To change the table for one night, use **Points → Change points for tonight**. To change it for good, edit `PROVISIONAL_POINTS` in `app/lib/raceNight/config.ts`.
+- A win in a **redemption heat** adds nothing. That goes for both riders, so a rider whose first race is against a redemption rider gets 1 for showing up, win or lose.
+- A **walkover** counts as a win. A no-show gets nothing. Someone who drops out later keeps what they had.
+- A **two-up final** has no 3rd place. The riders who lost in the semi-finals get 3 under the normal rule.
+- If a series has its own **Points rules** in the Studio, the app uses the ones from when the race was opened on the phone.
 
-Points can only be added once. If you correct a result afterwards, the app adds just the difference. Skip this step for a night whose points were already typed into Sanity by hand.
+Points go online when the last heat is decided, not before. If you reopen a heat, they come off the leaderboard until the night is finished again.
 
-### Season totals
-
-`app/lib/raceNight/config.ts` maps each series, by name, to a number field on `player`:
-
-| Series          | Field                 |
-| --------------- | --------------------- |
-| Most Wanted     | `mwScore`             |
-| Empire Fall     | `efScore`             |
-| NYC Spring 2025 | `score` (assumed)     |
-
-Any other series, including Home for the Holidays, shows the night's points but can't add them to a total. To set one up:
-
-1. Add a number field to `cms/schemaTypes/player.tsx` and deploy the Studio.
-2. Add its name to `SCORE_FIELDS`, and the series to `SERIES_SCORE_FIELD`, in `config.ts`.
-3. Deploy the site. Nights already run can still be added: open the event and go to **Points**.
+A series whose totals were typed in by hand (Most Wanted, Empire Fall, NYC Spring 2025) doesn't get points from the app, because its totals include every race already. The heats are still published. The app says so under **Points**.
 
 ## How it works
 
 - Every tap is saved in the phone's `localStorage` first. The whole night is then sent to `/api/race-night/sync`, so a retry or a late request can't do harm.
-- The server writes only `heats` on the event, new `player` documents, the mapped season field, and `raceNight.<eventId>`. That last one holds registrations, lap times and sync state. The dot in its ID hides it from anyone without a token.
-- Writes check the document revision. If something changed in between, the server looks again and asks rather than overwriting.
+- The server writes only `heats` and `results` on the event, new `player` documents, and `raceNight.<eventId>`. It works the results out from the whole night every time and replaces them in the same transaction as the heats, so sending a night twice can't count twice. That last one holds registrations, lap times and sync state. The dot in its ID hides it from anyone without a token.
+- Writes check the document revision. If something changed in between, the server looks again and asks rather than overwriting. That includes results someone corrected in the Studio.
 - Open event pages check `/api/race-live` every 10 seconds on race night, and refresh when there are new results. Expect 5 to 20 seconds.
 - Times come from timestamps, so a locked screen or a reload doesn't stop the clock.
 - For a timing system, implement `LapSource` in `app/lib/raceNight/lapSource.ts` and use it in `app/race-night/RunHeat.tsx`.
 
 ## Tests
 
-Node 22.18 or later:
-
 ```sh
-node --import ./tests/race-night/register.mjs --test tests/race-night/*.test.ts
+npm test
 ```
 
-Three tests check the rules against the real Imperium, Carthage and NOS brackets. They're skipped until you save those brackets as fixtures, which contain rider IDs only:
-
-```sh
-node tests/race-night/export-fixtures.mjs
-```
+`tests/race-night/history.test.ts` runs the real Imperium, Carthage and NOS brackets through the app, heat by heat, and checks that it scores them like the rest of the site. The brackets are in `app/lib/points/fixtures/`, with codes instead of names.
