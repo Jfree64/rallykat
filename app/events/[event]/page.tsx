@@ -1,4 +1,5 @@
 import Bracket from "../../components/Bracket"
+import LiveRace from "../../components/LiveRace"
 import { getEventBySlugWithHeats } from "../../lib/sanity"
 
 import s from './page.module.css'
@@ -48,6 +49,7 @@ const EventPage = async ({ params }: { params: Promise<{ event: string }> }) => 
         </div>
       </div>
       <Bracket heats={eventData.heats} />
+      <LiveRace event={eventData} />
     </div>
   );
 };
