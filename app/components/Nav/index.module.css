@@ -74,7 +74,8 @@
 }
 
 .navLink,
-.login {
+.login,
+.tool {
   display: flex;
   align-items: center;
   padding-inline: clamp(1rem, 1.8vw, 1.75rem);
@@ -88,7 +89,8 @@
 }
 
 .navLink[aria-current='page'],
-.login[aria-current='page'] {
+.login[aria-current='page'],
+.tool[aria-current='page'] {
   color: var(--ink-on);
   background: var(--ink);
 }
@@ -107,7 +109,8 @@
   width: 64px;
 }
 
-.login {
+.login,
+.tool {
   border-left: 1px solid var(--border);
 }
 
@@ -173,6 +176,38 @@
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
+}
+
+/* ---- Organizer tools ---- */
+
+.toolIcon {
+  display: none;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+/* Icons on phones, and until the words fit beside the other links. */
+@media (max-width: 60rem) {
+  .tool {
+    justify-content: center;
+    width: clamp(48px, 15vw, 56px);
+    padding: 0;
+  }
+
+  .toolIcon {
+    display: block;
+  }
+
+  .toolLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* ---- Account dropdown (desktop) ---- */
@@ -262,6 +297,7 @@
 /* On solid ink. */
 .navLink[aria-current]:focus-visible,
 .login[aria-current]:focus-visible,
+.tool[aria-current]:focus-visible,
 .account[aria-current]:focus-visible,
 .navbar .mobileMenuButton:focus-visible {
   outline-color: #000;
@@ -394,6 +430,7 @@
 @media (hover: hover) {
   .navLink:hover,
   .login:hover,
+  .tool:hover,
   .account:hover,
   .accountItem:hover {
     color: var(--ink-on);
@@ -402,6 +439,7 @@
 
   .navLink:hover:focus-visible,
   .login:hover:focus-visible,
+  .tool:hover:focus-visible,
   .account:hover:focus-visible,
   .accountItem:hover:focus-visible,
   .account:hover .avatar {
