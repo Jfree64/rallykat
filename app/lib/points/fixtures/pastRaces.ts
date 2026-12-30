@@ -11,7 +11,7 @@ const data: { heats: Record<RaceName, HeatRow[]>; scores: Record<string, Scores>
 /** Imperium and Carthage were in Empire Fall, NOS in Most Wanted. */
 export type RaceName = 'Imperium' | 'Carthage' | 'NOS'
 
-export const pastRace = (name: RaceName): Required<ScoredHeat>[] =>
+export const pastRace = (name: RaceName): (ScoredHeat & { players: string[]; winner: string })[] =>
   data.heats[name].map(([level, round, redemption, players, winner, second]) => ({
     level,
     round,
