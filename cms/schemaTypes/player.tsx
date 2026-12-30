@@ -70,11 +70,6 @@ export default {
       },
     },
     {
-      name: "email",
-      title: "Email",
-      type: "string",
-    },
-    {
       name: "instagram",
       title: "Instagram Handle",
       type: "string",
