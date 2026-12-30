@@ -52,7 +52,13 @@ export function Sheet({ title, onClose, children, closeLabel = 'Cancel' }: {
   const id = useId()
   useEffect(() => {
     const dialog = ref.current
+    const opener = document.activeElement
     if (dialog && !dialog.open) dialog.showModal()
+    // Sheets go away without being closed first, which would drop keyboard focus.
+    return () => {
+      dialog?.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog

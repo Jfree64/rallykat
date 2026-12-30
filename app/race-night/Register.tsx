@@ -101,7 +101,8 @@ export default function Register({ night, roster, update, say }: {
                   </span>
                   <BonusButton night={night} rider={r} update={update} />
                   <button type="button" className={s.sideButton} onClick={() => update((n) => removeRider(n, r.id))}>
-                    Remove<span className={s.srOnly}> {displayName(r)}</span>
+                    <span aria-hidden="true">✕</span>
+                    <span className={s.srOnly}>Remove {displayName(r)}</span>
                   </button>
                 </li>
               ))}

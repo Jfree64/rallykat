@@ -376,6 +376,7 @@ button.row {
 }
 
 .riderSub {
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
   font-size: 0.85rem;
 }

@@ -8,7 +8,7 @@ import s from './app.module.css'
 import type { Update } from './RaceNightApp'
 import { displayName, Sheet } from './ui'
 
-const REASONS = ['Costume', 'Volunteer', 'Best crash']
+const COSTUME = 'Costume'
 
 const signed = (points: number) => (points < 0 ? `−${-points}` : `+${points}`)
 
@@ -18,18 +18,19 @@ interface Props {
   update: Update
 }
 
-/** The reason used most tonight: on costume night, that's one tap each. */
-function usualReason(night: Night): string {
+/** Tonight's reasons, most used first, so giving the same one again is a single tap. */
+function usualReasons(night: Night): string[] {
   const counts = new Map<string, number>()
   for (const { reason } of Object.values(night.bonuses)) if (reason) counts.set(reason, (counts.get(reason) ?? 0) + 1)
-  return [...counts].sort(([, a], [, b]) => b - a)[0]?.[0] ?? REASONS[0]
+  const used = [...counts].sort(([, a], [, b]) => b - a).map(([reason]) => reason)
+  return used.includes(COSTUME) ? used : [...used, COSTUME]
 }
 
 /** One tap gives the usual bonus. Another opens it, to change or remove it. */
 export default function BonusButton({ night, rider, update }: Props) {
   const [open, setOpen] = useState(false)
   const bonus = night.bonuses[rider.id]
-  const reason = usualReason(night)
+  const [reason] = usualReasons(night)
   const usual = night.rules.defaultBonus || 1
 
   return (
@@ -68,7 +69,9 @@ export function PointsSheet({ night, rider, update, onClose }: Props & { onClose
   const correction = night.corrections[rider.id]
   const points = correction ?? fromHeats
   // Kept as typed. The saved one is trimmed, which would swallow the space between two words.
-  const [reason, setReason] = useState(bonus?.reason ?? usualReason(night))
+  const [reason, setReason] = useState(bonus?.reason ?? usualReasons(night)[0])
+  // Fixed while the sheet is open, or every letter typed would become a button.
+  const [common] = useState(() => usualReasons(night).slice(0, 4))
   const set = (next: number, why = reason) => {
     setReason(why)
     update((n) => setBonus(n, rider.id, { points: next, reason: why }))
@@ -86,9 +89,9 @@ export function PointsSheet({ night, rider, update, onClose }: Props & { onClose
       {bonus && (
         <>
           <div className={s.chips} role="group" aria-label="What it’s for">
-            {REASONS.map((common) => (
-              <button key={common} type="button" aria-pressed={bonus.reason === common} onClick={() => set(bonus.points, common)}>
-                {common}
+            {common.map((why) => (
+              <button key={why} type="button" aria-pressed={bonus.reason === why} onClick={() => set(bonus.points, why)}>
+                {why}
               </button>
             ))}
           </div>
