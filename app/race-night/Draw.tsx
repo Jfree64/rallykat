@@ -5,7 +5,6 @@ import { buildHeats, riderCountProblem, shuffle, swapPlaces } from '../lib/raceN
 import { backToRegister, setDraw, startRacing } from '../lib/raceNight/night'
 import type { Night, RiderId } from '../lib/raceNight/types'
 import s from './app.module.css'
-import { useArmed } from './hooks'
 import type { Update } from './RaceNightApp'
 import { BracketSummary } from './Register'
 import { colorVars, Confirm, displayName, lookup, RiderName } from './ui'
@@ -17,7 +16,6 @@ export default function Draw({ night, update, say }: { night: Night; update: Upd
   const [picked, setPicked] = useState<number | null>(null)
   const [swapped, setSwapped] = useState(false)
   const [asking, setAsking] = useState(false)
-  const armed = useArmed('draw')
   const rider = lookup(night)
   const problem = riderCountProblem(night.draw.length)
   const heats = problem ? [] : buildHeats(night.draw).filter((h) => h.level === 1)
@@ -97,7 +95,7 @@ export default function Draw({ night, update, say }: { night: Night; update: Upd
         <button
           type="button"
           className={s.primary}
-          disabled={problem !== null || !armed}
+          disabled={problem !== null}
           onClick={() => update(startRacing)}
         >
           Start racing

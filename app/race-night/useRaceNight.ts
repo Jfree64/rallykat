@@ -228,7 +228,11 @@ export function useRaceNight(initial: StoredNight, onMessage: (text: string) => 
     schedule(0)
   }, [schedule])
 
-  return { stored, status, phoneFull, update, keepMine, takeOnline, retryNow }
+  // A change waits a moment before it's sent. Never call that "saved".
+  const unsent = stored.sync.savedVersion < stored.sync.wantedVersion
+  const shown: SyncStatus = status.kind === 'saved' && unsent ? { kind: 'saving' } : status
+
+  return { stored, status: shown, phoneFull, update, keepMine, takeOnline, retryNow }
 }
 
 /** Continues someone's online copy on this phone, taking over from theirs. */

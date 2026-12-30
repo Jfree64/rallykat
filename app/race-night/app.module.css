@@ -9,6 +9,12 @@
   padding-top: env(safe-area-inset-top);
 }
 
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 .loading {
   margin: auto;
   color: var(--fg-muted);

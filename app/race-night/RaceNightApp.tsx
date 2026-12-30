@@ -6,11 +6,11 @@ import type { Night, Rider } from '../lib/raceNight/types'
 import s from './app.module.css'
 import BracketView from './BracketView'
 import Draw from './Draw'
-import { useOfflineCopy, useWakeLock } from './hooks'
+import { useOfflineCopy, useTapGuard, useWakeLock } from './hooks'
 import PickEvent from './PickEvent'
 import PointsView from './PointsView'
 import Register from './Register'
-import RunHeat from './RunHeat'
+import RunHeat, { stageOf } from './RunHeat'
 import { cachedRoster, currentNight, loadNight, saveNight, setCurrentNight, type StoredNight } from './storage'
 import SyncBar from './SyncBar'
 import { displayName, lookup } from './ui'
@@ -92,8 +92,13 @@ function NightScreen({ initial, onClose }: { initial: StoredNight; onClose: () =
   const focused = tab === 'race' && Boolean(running)
   const title = night.event?.name ?? 'Practice night'
 
+  // Undo goes back to racing with riders on the course, so there every tap has to count.
+  const stage = heat && racing ? stageOf(heat) : 'none'
+  const undone = stage === 'running' && Boolean(heat?.run?.laps.length)
+  const guard = useTapGuard(`${night.phase}-${heat?.id}-${stage}`, !undone)
+
   return (
-    <>
+    <div className={s.screen} onClickCapture={guard}>
       <header className={s.header}>
         <h1 className={s.title}>{title}</h1>
         {!focused && (
@@ -138,7 +143,7 @@ function NightScreen({ initial, onClose }: { initial: StoredNight; onClose: () =
       <div className={s.messages} role="status">
         {message && <p key={message.id}>{message.text}</p>}
       </div>
-    </>
+    </div>
   )
 }
 

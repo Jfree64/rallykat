@@ -11,7 +11,7 @@ import { pointsFor } from '../lib/raceNight/points'
 import { formatMs, isRunOver, newRun, proposeResult, recordLap, standingOf, toggleDnf, undoLap } from '../lib/raceNight/timing'
 import type { Heat, HeatRun, LapEvent, Night, RiderId } from '../lib/raceNight/types'
 import s from './app.module.css'
-import { useArmed, useClock, useFocusOnChange } from './hooks'
+import { useClock, useFocusOnChange } from './hooks'
 import type { Update } from './RaceNightApp'
 import { colorVars, Confirm, displayName, heatName, lookup, RiderChoice, RiderName, Sheet } from './ui'
 
@@ -26,12 +26,16 @@ interface Props {
   onPick: (heatId: string | null) => void
 }
 
+export const stageOf = (heat: Heat): 'next' | 'running' | 'review' =>
+  !heat.run ? 'next' : isRunOver(heat.run, heatRiders(heat), heat.laps) ? 'review' : 'running'
+
 export default function RunHeat(props: Props) {
   const { night, heat, update } = props
   const { run } = heat
   const riders = heatRiders(heat)
-  const over = run !== null && isRunOver(run, riders, heat.laps)
-  const screen = `${heat.id}-${run === null ? 'next' : over ? 'review' : 'running'}`
+  const stage = stageOf(heat)
+  const over = stage === 'review'
+  const screen = `${heat.id}-${stage}`
   const heading = useFocusOnChange<HTMLHeadingElement>(screen)
 
   const change = useCallback(
@@ -61,9 +65,9 @@ export default function RunHeat(props: Props) {
     </h2>
   )
 
-  if (!run) return <UpNext key={screen} {...props} title={title} screen={screen} />
+  if (!run) return <UpNext key={screen} {...props} title={title} />
   if (!over) return <Running key={screen} {...props} run={run} title={title} change={change} />
-  return <Review key={screen} {...props} run={run} title={title} screen={screen} change={change} />
+  return <Review key={screen} {...props} run={run} title={title} change={change} />
 }
 
 function useLaps(source: LapSource, active: boolean, onLap: (event: LapEvent) => void) {
@@ -74,9 +78,8 @@ type Change = (edit: (run: HeatRun, heat: Heat) => HeatRun, quiet?: boolean) => 
 
 // ---- Before the start ----
 
-function UpNext({ night, heat, update, say, onPick, title, screen }: Props & { title: React.ReactNode; screen: string }) {
+function UpNext({ night, heat, update, say, onPick, title }: Props & { title: React.ReactNode }) {
   const [sheet, setSheet] = useState<'drop' | 'other' | null>(null)
-  const armed = useArmed(screen)
   const rider = lookup(night)
   const riders = heatRiders(heat)
   const places = openPlaces(night, heat)
@@ -145,7 +148,6 @@ function UpNext({ night, heat, update, say, onPick, title, screen }: Props & { t
             <button
               type="button"
               className={s.start}
-              disabled={!armed}
               onClick={() => update((n) => setRun(n, heat.id, n.heats.find((h) => h.id === heat.id)?.run ?? newRun(Date.now())), { quiet: true })}
             >
               Start
@@ -157,7 +159,6 @@ function UpNext({ night, heat, update, say, onPick, title, screen }: Props & { t
             <button
               type="button"
               className={s.button}
-              disabled={!armed}
               onClick={() => {
                 if (update((n) => confirmHeat(n, heat.id, { winner }, Date.now()))) say(`Walkover: ${displayName(rider(winner))} goes through.`)
               }}
@@ -173,7 +174,6 @@ function UpNext({ night, heat, update, say, onPick, title, screen }: Props & { t
             <button
               type="button"
               className={s.button}
-              disabled={!armed}
               onClick={() => {
                 if (update((n) => confirmHeat(n, heat.id, { winner: null }, Date.now()))) say('Skipped. The next round has an open place.')
               }}
@@ -375,10 +375,9 @@ function Running({ night, heat, update, run, title, change }: Props & { run: Hea
 
 // ---- Confirming the result ----
 
-function Review({ night, heat, update, say, onPick, run, title, screen, change }: Props & {
+function Review({ night, heat, update, say, onPick, run, title, change }: Props & {
   run: HeatRun
   title: React.ReactNode
-  screen: string
   change: Change
 }) {
   const rider = lookup(night)
@@ -387,7 +386,6 @@ function Review({ night, heat, update, say, onPick, run, title, screen, change }
   const [winner, setWinner] = useState<RiderId | null>(proposal.winner)
   const [second, setSecond] = useState<RiderId | null>(proposal.second)
   const [sheet, setSheet] = useState<'restart' | 'nobody' | null>(null)
-  const armed = useArmed(screen)
   const threeUp = riders.length === 3
   const isFinal = heat.id === night.heats.at(-1)?.id
 
@@ -462,7 +460,7 @@ function Review({ night, heat, update, say, onPick, run, title, screen, change }
       </div>
 
       <div className={s.dock}>
-        <button type="button" className={s.primary} disabled={!ready || !armed} onClick={() => finish(winner)}>
+        <button type="button" className={s.primary} disabled={!ready} onClick={() => finish(winner)}>
           {!winner ? 'Pick the winner' : !ready ? 'Pick who was second' : `Confirm ${displayName(rider(winner))}`}
         </button>
       </div>

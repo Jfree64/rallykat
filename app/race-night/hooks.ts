@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 
 /** Keeps the screen on while `active`. Browsers drop the lock when hidden, so take it again. */
 export function useWakeLock(active: boolean) {
@@ -39,19 +39,28 @@ export function useClock(active: boolean): number {
   return now
 }
 
-const ARM_MS = 600
+const GUARD_MS = 500
 
 /**
- * False for a moment after `key` changes. When a tap swaps the screen, the second
- * half of a double tap would otherwise press whatever appeared under the thumb.
+ * Ignores taps for a moment after the screen changes by itself. The second half
+ * of a double tap would otherwise press whatever appeared under the thumb: a
+ * tab, the other rider, or Start for the next heat. Returns a handler for the
+ * wrapper around everything that changes.
  */
-export function useArmed(key: string): boolean {
-  const [armedKey, setArmedKey] = useState<string | null>(null)
-  useEffect(() => {
-    const timer = setTimeout(() => setArmedKey(key), ARM_MS)
-    return () => clearTimeout(timer)
-  }, [key])
-  return armedKey === key
+export function useTapGuard(screen: string, active = true): (event: MouseEvent) => void {
+  const until = useRef(0)
+  const previous = useRef(screen)
+  useLayoutEffect(() => {
+    if (previous.current === screen) return
+    previous.current = screen
+    if (active) until.current = performance.now() + GUARD_MS
+  }, [screen, active])
+  return useCallback((event) => {
+    // Keyboard and screen reader presses have no click count, and don't bounce.
+    if (event.detail === 0 || performance.now() >= until.current) return
+    event.preventDefault()
+    event.stopPropagation()
+  }, [])
 }
 
 /** Moves keyboard and screen reader focus to a screen's heading when the screen changes. */
