@@ -28,7 +28,7 @@ import { BIKE_WOOD, logoBackground, type BikeBuild, type BikeType } from '../../
 
 /** Roughly how many art pixels wide the picture is. They're always a whole number of screen pixels. Much lower and logos turn to mush. */
 const PIXELS_WIDE = 320
-const REST_ANGLE = -0.45 // Front wheel to the right and a little toward you.
+export const REST_ANGLE = -0.45 // Front wheel to the right and a little toward you.
 const TILT = 0.3
 const SPIN_SPEED = (Math.PI * 2) / 9000 // Radians per ms.
 const CAMERA_DISTANCE = 120
@@ -266,14 +266,22 @@ type Model = {
 export type BikeScene = {
   setBuild: (build: BikeBuild) => Promise<void>
   setSpinning: (spinning: boolean) => void
+  /** Draws the bike at an angle right away. Copy the canvas before doing anything else, or it's empty. */
+  shoot: (angle: number) => HTMLCanvasElement
+  /** How far down the picture the middle of the floor is, from 0 to 1. */
+  floorLine: () => number
   dispose: () => void
 }
 
-/** Throws if WebGL isn't available. */
-export function createBikeScene(container: HTMLElement): BikeScene {
+/**
+ * Fills a container on the page, or takes a size in art pixels to only be drawn with `shoot`.
+ * Throws if WebGL isn't available.
+ */
+export function createBikeScene(place: HTMLElement | { width: number; height: number }): BikeScene {
+  const container = place instanceof HTMLElement ? place : null
   const renderer = new WebGLRenderer({ alpha: true })
   const canvas = renderer.domElement
-  container.append(canvas)
+  container?.append(canvas)
 
   const scene = new Scene()
   const camera = new OrthographicCamera()
@@ -325,13 +333,21 @@ export function createBikeScene(container: HTMLElement): BikeScene {
   let angle = REST_ANGLE
   let velocity = 0 // Radians per ms.
   let spinning = false
-  let visible = true
+  let visible = container !== null
   let dragX: number | null = null
   let frame = 0
   let lastTime = 0
 
   function requestFrame() {
     if (!frame && !disposed && visible) frame = requestAnimationFrame(draw)
+  }
+
+  function render() {
+    if (current) current.root.rotation.y = angle
+    renderer.setRenderTarget(target)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    renderer.render(screen, camera)
   }
 
   function draw(now: number) {
@@ -344,27 +360,32 @@ export function createBikeScene(container: HTMLElement): BikeScene {
       if (Math.abs(velocity - cruise) < 0.00002) velocity = cruise
       angle += velocity * elapsed
     }
-    if (current) current.root.rotation.y = angle
-    renderer.setRenderTarget(target)
-    renderer.render(scene, camera)
-    renderer.setRenderTarget(null)
-    renderer.render(screen, camera)
+    render()
     const moving = dragX === null && velocity !== 0
     lastTime = moving ? now : 0
     if (moving) requestFrame()
   }
 
-  function fit() {
-    const { clientWidth, clientHeight } = container
-    if (!clientWidth || !clientHeight) return
+  /** How many art pixels to draw. */
+  function measure(): { width: number; height: number } | null {
+    if (!(place instanceof HTMLElement)) return place
+    const { clientWidth, clientHeight } = place
+    if (!clientWidth || !clientHeight) return null
     const ratio = window.devicePixelRatio || 1
     const pixel = Math.max(1, Math.round((clientWidth * ratio) / PIXELS_WIDE))
     // Round up and let the container crop the rest, so every art pixel is the same size.
     const width = Math.ceil((clientWidth * ratio) / pixel)
     const height = Math.ceil((clientHeight * ratio) / pixel)
-    renderer.setSize(width, height, false)
     canvas.style.width = `${(width * pixel) / ratio}px`
     canvas.style.height = `${(height * pixel) / ratio}px`
+    return { width, height }
+  }
+
+  function fit() {
+    const size = measure()
+    if (!size) return
+    const { width, height } = size
+    renderer.setSize(width, height, false)
     target.setSize(width, height)
     screenSize.set(width, height)
     if (current) {
@@ -522,6 +543,12 @@ export function createBikeScene(container: HTMLElement): BikeScene {
     requestFrame()
   }
 
+  function shoot(next: number) {
+    angle = next
+    render()
+    return canvas
+  }
+
   function setSpinning(next: boolean) {
     spinning = next
     requestFrame()
@@ -537,7 +564,7 @@ export function createBikeScene(container: HTMLElement): BikeScene {
   }
   function onPointerMove(e: PointerEvent) {
     if (dragX === null || !e.isPrimary) return
-    const delta = ((e.clientX - dragX) / Math.max(container.clientWidth, 1)) * Math.PI * 1.5
+    const delta = ((e.clientX - dragX) / Math.max(container?.clientWidth ?? 0, 1)) * Math.PI * 1.5
     velocity = delta / Math.max(e.timeStamp - lastMove, 8)
     angle += delta
     dragX = e.clientX
@@ -557,17 +584,20 @@ export function createBikeScene(container: HTMLElement): BikeScene {
   canvas.addEventListener('pointercancel', onPointerEnd)
 
   const resize = new ResizeObserver(fit)
-  resize.observe(container)
+  if (container) resize.observe(container)
   const onScreen = new IntersectionObserver((entries) => {
     visible = entries[entries.length - 1].isIntersecting
     lastTime = 0
     requestFrame()
   })
-  onScreen.observe(container)
+  if (container) onScreen.observe(container)
 
   return {
     setBuild,
     setSpinning,
+    shoot,
+    // The camera looks straight at it.
+    floorLine: () => camera.top / (camera.top - camera.bottom),
     dispose() {
       disposed = true
       cancelAnimationFrame(frame)
