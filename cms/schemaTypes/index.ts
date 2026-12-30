@@ -7,9 +7,10 @@ import raceResult from './raceResult'
 import carriedPoints from './carriedPoints'
 import siteSettings from './siteSettings'
 import docPage from './docPage'
+import raceNight from './raceNight'
 
 // The original types are untyped object literals whose narrow preview.prepare params trip the
 // Studio's types; they're valid at runtime, so assert them rather than rewrite them.
 const legacyTypes = [player, heat, event, series, raceResult, carriedPoints] as SchemaTypeDefinition[]
 
-export const schemaTypes: SchemaTypeDefinition[] = [...legacyTypes, siteSettings, docPage]
+export const schemaTypes: SchemaTypeDefinition[] = [...legacyTypes, siteSettings, docPage, raceNight]

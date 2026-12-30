@@ -10,6 +10,7 @@ import Liquid from '../../components/acid/Liquid'
 import Bracket from '../../components/Bracket'
 import { hasBracket } from '../../components/Bracket/geometry'
 import EventCourseMap from '../../components/CourseMap/EventCourseMap'
+import LiveRace from '../../components/LiveRace'
 import { getCourseShape } from '../../lib/courseShape'
 import { buildStandings, getSeasonPoints } from '../../lib/points/standings.ts'
 import { getRiders, type Rider } from '../../lib/riders'
@@ -210,6 +211,8 @@ const EventPage = async ({ params }: Params) => {
           </section>
         )
       )}
+
+      <LiveRace event={eventData} />
     </main>
   )
 }

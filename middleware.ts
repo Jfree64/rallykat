@@ -37,5 +37,5 @@ export async function middleware(request: NextRequest) {
 // pages stay static and never wait on Supabase.
 // The browser client refreshes tokens on its own everywhere else.
 export const config = {
-  matcher: ['/account/:path*', '/login', '/signup', '/forgot-password', '/auth/:path*', '/u', '/u/:username'],
+  matcher: ['/race-night', '/api/race-night/:path*', '/account/:path*', '/login', '/signup', '/forgot-password', '/auth/:path*', '/u', '/u/:username'],
 }

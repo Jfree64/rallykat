@@ -48,6 +48,32 @@ export default {
       type: "boolean",
       initialValue: false,
     },
+    {
+      name: "times",
+      title: "Times",
+      type: "array",
+      description: "Recorded by the race night app. Leave empty for heats entered by hand.",
+      hidden: (context: any) => !context.value?.length,
+      of: [
+        {
+          type: "object",
+          name: "heatTime",
+          title: "Rider time",
+          fields: [
+            { name: "player", title: "Player", type: "reference", to: [{ type: "player" }] },
+            { name: "totalMs", title: "Finish time (ms)", type: "number" },
+            { name: "lapsMs", title: "Laps (ms)", type: "array", of: [{ type: "number" }] },
+          ],
+          preview: {
+            select: { name: "player.name", totalMs: "totalMs" },
+            prepare: ({ name, totalMs }: { name?: string; totalMs?: number }) => ({
+              title: name ?? "Unknown rider",
+              subtitle: totalMs ? `${(totalMs / 1000).toFixed(1)} s` : "Did not finish",
+            }),
+          },
+        },
+      ],
+    },
   ],
 
   preview: {
