@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { BIKE_COLOR_FIELDS, BIKE_HARDWARE, CHAINRING_TEETH, COG_TEETH, getBikeType, isBikeLogo } from './bike'
 import {
   EDITABLE_PROFILE_FIELDS,
+  RACE_NUMBER_PATTERN,
   RACING_STYLES,
   RESERVED_USERNAMES,
   USERNAME_PATTERN,
@@ -66,6 +67,11 @@ const profileFields = z.object({
     .min(1, 'Name is required')
     .max(50, 'Name must be 50 characters or fewer'),
   nickname: optionalText(30, 'Nickname'),
+  race_number: z
+    .string()
+    .trim()
+    .transform((v) => (v === '' ? null : v))
+    .refine((v) => v === null || RACE_NUMBER_PATTERN.test(v), 'Use 1 to 3 digits'),
   bio: optionalText(300, 'Bio'),
   emoji: z
     .string()

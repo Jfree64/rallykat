@@ -71,6 +71,7 @@ export function refreshPublicPages() {
   revalidatePath('/players')
   revalidatePath('/players/[player]', 'page')
   revalidatePath('/u/[username]', 'page')
+  revalidatePath('/u/[username]/card', 'page')
   revalidatePath('/leaderboard')
   revalidatePath('/leaderboard/[series]', 'page')
   revalidatePath('/api/players')

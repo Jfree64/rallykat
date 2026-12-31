@@ -38,6 +38,9 @@ export const PROFILE_EMOJIS = [
 
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/
 
+/** Kept as text, so 07 isn't 7. */
+export const RACE_NUMBER_PATTERN = /^[0-9]{1,3}$/
+
 // Usernames that would collide with routes or impersonate the site.
 export const RESERVED_USERNAMES = new Set([
   'about', 'account', 'admin', 'api', 'auth', 'events', 'leaderboard', 'login', 'logout',
@@ -50,6 +53,7 @@ export interface Profile extends BikeColumns {
   username: string | null
   display_name: string | null
   nickname: string | null
+  race_number: string | null
   bio: string | null
   emoji: string | null
   color: string | null
@@ -75,11 +79,11 @@ export interface Profile extends BikeColumns {
 
 // Columns safe to select for public display.
 export const PROFILE_COLUMNS =
-  'id, username, display_name, nickname, bio, emoji, color, racing_style, bike_brand, bike_name, hometown, instagram, avatar_path, bike_path, bike_type, bike_bars, bike_wheels, bike_hardware, bike_frame_color, bike_fork_color, bike_bars_color, bike_accent_color, bike_rims_color, bike_glow_color, bike_logo, gear_chainring, gear_cog, player_id, created_at, updated_at'
+  'id, username, display_name, nickname, race_number, bio, emoji, color, racing_style, bike_brand, bike_name, hometown, instagram, avatar_path, bike_path, bike_type, bike_bars, bike_wheels, bike_hardware, bike_frame_color, bike_fork_color, bike_bars_color, bike_accent_color, bike_rims_color, bike_glow_color, bike_logo, gear_chainring, gear_cog, player_id, created_at, updated_at'
 
 // Columns users may write (mirrors the column grants in the migrations).
 export const EDITABLE_PROFILE_FIELDS = [
-  'username', 'display_name', 'nickname', 'bio', 'emoji', 'color', 'racing_style',
+  'username', 'display_name', 'nickname', 'race_number', 'bio', 'emoji', 'color', 'racing_style',
   'bike_brand', 'bike_name', 'hometown', 'instagram', 'avatar_path', 'bike_path',
   'bike_type', 'bike_bars', 'bike_wheels', 'bike_hardware',
   'bike_frame_color', 'bike_fork_color', 'bike_bars_color', 'bike_accent_color', 'bike_rims_color',

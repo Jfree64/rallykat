@@ -322,6 +322,10 @@ export interface RaceHeat {
   won: boolean
   winnerId: string
   opponents: { _id: string; name: string; slug: string | null }[]
+  /** This rider's times in ms, from the race night app. Heats typed in by hand don't have any. */
+  laps: number[]
+  /** Over the full distance. Null if they didn't finish. */
+  totalMs: number | null
 }
 
 /** What a race was worth, once its results are in. */
@@ -364,6 +368,7 @@ interface RawRace extends Omit<RaceResult, 'series' | 'result' | 'podium' | 'poi
         winner: string
         second: string | null
         players: ({ _id: string; name: string; slug: string | null } | null)[] | null
+        time: { totalMs: number | null; lapsMs: (number | null)[] | null } | null
       }[]
     | null
 }
@@ -414,6 +419,8 @@ function toRaceResult({ levels, heats, row, series, ...race }: RawRace, playerId
       won: heat.winner === playerId,
       winnerId: heat.winner,
       opponents: (heat.players ?? []).flatMap((p) => (p && p._id !== playerId ? [p] : [])),
+      laps: (heat.time?.lapsMs ?? []).filter((ms): ms is number => typeof ms === 'number' && ms > 0),
+      totalMs: heat.time?.totalMs ?? null,
     })),
   }
 }
@@ -452,7 +459,8 @@ export async function getPlayerRecord(slugOrId: string): Promise<PlayerRecord | 
         redemption,
         "winner": winner._ref,
         "second": second._ref,
-        "players": players[]->{ _id, "name": coalesce(nickname, name), "slug": slug.current }
+        "players": players[]->{ _id, "name": coalesce(nickname, name), "slug": slug.current },
+        "time": times[player._ref == $id][0]{ totalMs, lapsMs }
       }
     }`,
     { id: player._id },

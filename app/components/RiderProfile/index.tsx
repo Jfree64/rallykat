@@ -173,7 +173,12 @@ export default function RiderProfile({ profile, player, resultsFailed = false }:
                   )}
                 </div>
               )}
-              <ProfileActions profileId={profile?.id ?? null} name={name} path={path} />
+              <ProfileActions
+                profileId={profile?.id ?? null}
+                name={name}
+                path={path}
+                cardPath={profile?.username ? `${path}/card` : null}
+              />
             </div>
 
             <Scoreboard stats={stats} races={races} />
