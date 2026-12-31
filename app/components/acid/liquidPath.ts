@@ -4,7 +4,7 @@ import { seededRandom } from './random'
 // which can't call into a client component's file.
 
 type Point = [number, number]
-type Whirl = { x: number; y: number; turn: number; reach: number }
+export type Whirl = { x: number; y: number; turn: number; reach: number }
 
 // Points along each edge. Too few and tight swirls cut across themselves.
 const STEPS = 72
@@ -25,7 +25,8 @@ function bend([x, y]: Point, whirls: Whirl[]): Point {
 // Whole numbers put visible corners in the curves.
 const round = (value: number) => Number(value.toFixed(1))
 
-export function liquidPath(seed: string, width: number, height: number, stripes = 9): string {
+/** What bends the stripes, and which way they run. The foil on rider cards is engraved with the same ones. */
+export function liquidShape(seed: string, width: number, height: number): { whirls: Whirl[]; slope: number } {
   const random = seededRandom(seed)
   const span = Math.hypot(width, height)
   const whirls: Whirl[] = Array.from({ length: 4 }, () => ({
@@ -35,14 +36,19 @@ export function liquidPath(seed: string, width: number, height: number, stripes 
     reach: span * (0.13 + random() * 0.17),
   }))
   const slope = 0.5 + random() * 0.5
-  const direction = random() > 0.5 ? 1 : -1
+  return { whirls, slope: random() > 0.5 ? slope : -slope }
+}
+
+export function liquidPath(seed: string, width: number, height: number, stripes = 9): string {
+  const { whirls, slope } = liquidShape(seed, width, height)
+  const span = Math.hypot(width, height)
   const pitch = (span * 1.5) / stripes
 
   const edge = (offset: number): Point[] =>
     Array.from({ length: STEPS + 1 }, (_, i) => {
       const along = (i / STEPS - 0.5) * span * 1.7
       const cos = Math.cos(slope)
-      const sin = Math.sin(slope) * direction
+      const sin = Math.sin(slope)
       return bend([width / 2 + along * cos - offset * sin, height / 2 + along * sin + offset * cos], whirls)
     })
   // Quadratics through the midpoints, so few points still read as a smooth curve. Each is measured from

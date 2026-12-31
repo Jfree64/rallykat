@@ -66,9 +66,14 @@ export default async function AccountPage({ searchParams }: Props) {
           </dl>
           <div className={s.accountActions}>
             {profile?.username && (
-              <Link className={s.accountAction} href={`/u/${profile.username}`}>
-                View profile
-              </Link>
+              <>
+                <Link className={s.accountAction} href={`/u/${profile.username}`}>
+                  View profile
+                </Link>
+                <Link className={s.accountAction} href={`/u/${profile.username}/card`}>
+                  Share
+                </Link>
+              </>
             )}
             <Link className={s.accountAction} href="/auth/update-password">
               Change password

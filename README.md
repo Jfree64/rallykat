@@ -9,7 +9,7 @@ The site covers:
 - **Mapmaker**: draw a course on satellite imagery, export it as GPX or an Instagram video, and add it to an event.
 - **Players and leaderboard**: rider pages, and standings for each series and all-time.
 - **Race night**: organizers run a race from a phone, from registration to published results.
-- **Rider accounts**: sign up, then build a public profile with a name, nickname, bio, profile picture, bike photo, 3D bike, gear ratio, emoji, color and racing style.
+- **Rider accounts**: sign up, then build a public profile with a name, nickname, bio, profile picture, bike photo, 3D bike, gear ratio, race number, emoji, color and racing style. Anyone can save it as a foil [rider card](#rider-cards).
 
 ## Stack
 
@@ -306,6 +306,25 @@ Set `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and the local publishable 
 
 Stop the stack with `npx supabase stop`.
 
+## Rider cards
+
+`/u/[username]/card` turns a rider's profile into a foil playing card for Instagram, sized for a story (1080×1920) or a post (1080×1350). It's public, and it's what Share opens on a profile. The front has their photo, race number, racing style and bike, which stands in a 3D room behind the card. The back has their stats, best times and results. It saves as:
+
+- **Picture** (PNG): one side, with the bike standing still.
+- **Video** (MP4): an 8-second loop. The bike turns, the card flips to the back, and it flips home. Needs a browser that can encode H.264.
+- **GIF**: the same loop, 480 pixels wide. For chats, because Instagram doesn't play GIFs.
+
+Everything is made in the browser and nothing is uploaded. With a mouse, the preview leans and lights up under the pointer.
+
+The code is in `app/components/RiderCard/`:
+
+- `card.ts` picks what goes on the card, on the server.
+- `art.ts` prints each side on a canvas, twice: in ink, and as a mask of which parts are foil.
+- `shader.ts` and `scene.ts` light it with WebGL. The foil is a diffraction grating whose grooves follow the rider's own liquid pattern, so no two riders' cards shine the same.
+- `loop.ts` is the animation, and `files.ts` makes the files.
+
+Lap and heat times come from heats timed in the race night app. Until a rider has one, the back leaves them out.
+
 ## 3D bikes
 
 Riders can build a 3D bike on `/account`: road, track, mountain, basket, BMX, polo or cargo, with a choice of handlebars, wheels, hardware, colors, underglow and a logo. It spins on their profile next to their gear ratio.
@@ -389,12 +408,13 @@ These are baked in at build time, so trigger a new deploy after changing any of 
 | `/auth/error`             | Explains failed or expired auth links                                                |
 | `/account`                | Edit your profile. Signed-in only. The first visit asks for a username and name.     |
 | `/u/[username]`           | A rider's public profile, with their stats and results if linked to a player         |
+| `/u/[username]/card`      | Their rider card, to save as a picture, GIF or video                                 |
 | `/u/[username]/opengraph-image`, `/players/[player]/opengraph-image` | Link preview images (PNG), drawn by `app/lib/riderCard.tsx` |
 | `/api/players`            | JSON: all players, with their points by season                                       |
 | `/api/race-night/*`       | Reads and saves race nights. Organizers only                                         |
 | `/api/race-live`          | Tells an open event page when there are new results                                  |
 
-`middleware.ts` runs on `/u/[username]`, where it only tidies up or rejects the username, and on `/map`, `/race-night`, `/api/race-night/*`, `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
+`middleware.ts` runs on `/u/[username]` and `/u/[username]/card`, where it only tidies up or rejects the username, and on `/map`, `/race-night`, `/api/race-night/*`, `/account`, `/login`, `/signup`, `/forgot-password` and `/auth/*`. It refreshes the Supabase session on those and sends signed-out visitors from `/account` to `/login`. Every other page stays static and cacheable. The nav only loads the Supabase client for visitors who have a session cookie, and so does the "Edit profile" button that riders see on their own page.
 
 ## Project layout
 
@@ -403,7 +423,7 @@ app/
   (events)/          homepage
   account/           profile editor
   auth/              auth route handlers and server actions
-  components/        acid (type and graphics), Nav, HeroVideo, ProfileEditor, RiderProfile, Bike, Auth, Form, Bracket, CourseMap, …
+  components/        acid (type and graphics), Nav, HeroVideo, ProfileEditor, RiderProfile, RiderCard, Bike, Auth, Form, Bracket, CourseMap, …
   lib/
     sanity.ts        Sanity client and GROQ queries
     courseVote.ts    when a course vote is on, and who won

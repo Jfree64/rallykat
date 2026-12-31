@@ -56,6 +56,21 @@ export function getHeadlineStats(player: PlayerRecord | null): Stat[] {
   return stats
 }
 
+export type BestTime = { label: string; ms: number; race: string }
+
+/** Their fastest lap, and their fastest heat from start to finish. Courses differ, so each names its race. */
+export function getBestTimes(races: Pick<RaceResult, 'name' | 'heats'>[]): BestTime[] {
+  const fastest = (label: string, pick: (heat: RaceResult['heats'][number]) => number[]) =>
+    races
+      .flatMap((race) => race.heats.flatMap(pick).map((ms) => ({ label, ms, race: race.name })))
+      .reduce<BestTime | null>((best, time) => (best && best.ms <= time.ms ? best : time), null)
+
+  const lap = fastest('Fastest lap', (heat) => heat.laps)
+  const heat = fastest('Fastest heat', (heat) => (heat.totalMs ? [heat.totalMs] : []))
+  // With heats of one lap they're the same time twice.
+  return [lap, heat !== null && heat.ms !== lap?.ms ? heat : null].filter((time) => time !== null)
+}
+
 /** One line for link previews, e.g. "1st in Most Wanted · 27 points · 12 heat wins". */
 export function describeRecord(player: PlayerRecord | null): string | null {
   if (!player) return null

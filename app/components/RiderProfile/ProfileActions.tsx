@@ -2,41 +2,19 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { isSupabaseConfigured } from '../../lib/supabase/config'
-import { hasSessionCookie } from '../../lib/supabase/sessionCookie'
 import s from './index.module.css'
-
-// Runs in the browser because the page is cached and shared by everyone. It only decides
-// whether to show a link; /account does the real check.
-function useIsOwner(profileId: string | null): boolean {
-  const [isOwner, setIsOwner] = useState(false)
-
-  useEffect(() => {
-    setIsOwner(false)
-    if (!profileId || !isSupabaseConfigured || !hasSessionCookie()) return
-    let cancelled = false
-    import('../../lib/supabase/client')
-      .then(({ createClient }) => createClient()?.auth.getSession())
-      .then((result) => {
-        if (!cancelled) setIsOwner(result?.data.session?.user.id === profileId)
-      })
-      .catch(() => {}) // Offline or an unreadable session: just no edit link.
-    return () => {
-      cancelled = true
-    }
-  }, [profileId])
-
-  return isOwner
-}
+import { useIsOwner } from './useIsOwner'
 
 type Props = {
   /** Account id, or null for players without an account. */
   profileId: string | null
   name: string
   path: string
+  /** Their rider card, which is what Share opens. Players without an account share a link instead. */
+  cardPath: string | null
 }
 
-export default function ProfileActions({ profileId, name, path }: Props) {
+export default function ProfileActions({ profileId, name, path, cardPath }: Props) {
   const isOwner = useIsOwner(profileId)
   const [message, setMessage] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -75,9 +53,15 @@ export default function ProfileActions({ profileId, name, path }: Props) {
           Edit profile
         </Link>
       )}
-      <button type="button" className={s.button} onClick={share}>
-        Share
-      </button>
+      {cardPath ? (
+        <Link href={cardPath} prefetch={false} className={s.button}>
+          Share
+        </Link>
+      ) : (
+        <button type="button" className={s.button} onClick={share}>
+          Share
+        </button>
+      )}
       <span className={s.toast} role="status">
         {message}
       </span>

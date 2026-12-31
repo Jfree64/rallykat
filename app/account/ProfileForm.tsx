@@ -60,6 +60,7 @@ function sectionOf(field: EditableProfileField): SectionId {
     case 'username':
     case 'display_name':
     case 'nickname':
+    case 'race_number':
       return 'basics'
     case 'avatar_path':
     case 'emoji':
@@ -89,6 +90,7 @@ function toValues(p: Profile | null): Values {
     username: p?.username ?? '',
     display_name: p?.display_name ?? '',
     nickname: p?.nickname ?? '',
+    race_number: p?.race_number ?? '',
     bio: p?.bio ?? '',
     emoji: p?.emoji ?? '',
     color: p?.color ?? DEFAULT_PROFILE_COLOR,
@@ -327,6 +329,17 @@ export default function ProfileForm({ profile, userId }: Props) {
                 error={errors.nickname}
                 maxLength={30}
                 half
+              />
+              <TextField
+                field="race_number"
+                label="Race number"
+                value={values.race_number}
+                onChange={set}
+                error={errors.race_number}
+                hint="Goes on your rider card. Up to 3 digits."
+                maxLength={3}
+                inputMode="numeric"
+                autoComplete="off"
               />
             </Section>
 
