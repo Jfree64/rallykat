@@ -54,8 +54,18 @@ export function drawCourse(map: MapboxMap, points: TrackPoint[], colors: CourseC
     type: 'line',
     source: SOURCE,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-width': width, 'line-emissive-strength': 1, 'line-gradient': gradient },
+    paint: {
+      'line-width': width,
+      'line-emissive-strength': 1,
+      'line-gradient': gradient,
+      'line-opacity-transition': { duration: 0 },
+    },
   })
+}
+
+/** Shows or hides the line that drawCourse added. */
+export function showCourse(map: MapboxMap, shown: boolean) {
+  if (map.getLayer(LAYER)) map.setPaintProperty(LAYER, 'line-opacity', shown ? 1 : 0)
 }
 
 /** Mapbox only follows the window's size, not its container's. Returns a function that stops. */

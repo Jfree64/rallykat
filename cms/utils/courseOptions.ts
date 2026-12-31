@@ -13,3 +13,6 @@ export const DIFFICULTIES = [
   { title: "Hard", value: "hard" },
   { title: "Expert", value: "expert" },
 ];
+
+export const FEATURE_MAX = 30;
+export const FEATURE_HELP = "What stands out about it, such as a jump. Shown in the course's video.";

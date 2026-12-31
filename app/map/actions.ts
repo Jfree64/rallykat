@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { COURSE_TYPES, DIFFICULTIES } from '../../cms/utils/courseOptions'
+import { COURSE_TYPES, DIFFICULTIES, FEATURE_MAX } from '../../cms/utils/courseOptions'
 import { eventStartsAt, isMoreThanWeekAway } from '../(events)/races'
 import { ACCESS_MESSAGES, organizerProblem } from '../lib/raceNight/server/access'
 import { isDraft, patchWithDraft, sanityWriter } from '../lib/sanityWriter'
@@ -40,6 +40,7 @@ const courseSchema = z.object({
   name: z.string().trim().min(1, 'Give the course a name.').max(100),
   courseType: oneOf(COURSE_TYPES),
   difficulty: oneOf(DIFFICULTIES),
+  feature: z.string().trim().max(FEATURE_MAX, `Keep the feature to ${FEATURE_MAX} characters.`),
   points: z
     .array(z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) }))
     .min(2, 'A course needs at least two points.')
@@ -55,7 +56,7 @@ export async function saveCourse(input: z.input<typeof courseSchema>): Promise<S
 
     const parsed = courseSchema.safeParse(input)
     if (!parsed.success) return fail(parsed.error.issues[0].message)
-    const { courseId, name, points, courseType, difficulty } = parsed.data
+    const { courseId, name, points, courseType, difficulty, feature } = parsed.data
 
     if (courseId) {
       const exists = await writer.fetch<boolean>(
@@ -75,11 +76,14 @@ export async function saveCourse(input: z.input<typeof courseSchema>): Promise<S
       map: { _type: 'file', asset: { _type: 'reference', _ref: asset._id } },
       ...(courseType && { courseType }),
       ...(difficulty && { difficulty }),
+      ...(feature && { feature }),
     }
 
     const id = courseId ?? randomUUID()
     if (courseId) {
-      const cleared = [!courseType && 'courseType', !difficulty && 'difficulty'].filter((field) => field !== false)
+      const cleared = [!courseType && 'courseType', !difficulty && 'difficulty', !feature && 'feature'].filter(
+        (field) => field !== false,
+      )
       await patchWithDraft(writer, id, { set: fields, ...(cleared.length && { unset: cleared }) })
     } else {
       await writer.create({ _id: id, _type: 'course', ...fields })

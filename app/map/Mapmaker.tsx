@@ -13,6 +13,7 @@ import AddToEvent from './AddToEvent'
 import ColorFields from './ColorFields'
 import CourseIndex, { type IndexItem } from './CourseIndex'
 import type { MapData } from './data'
+import type { CourseStats } from './film/label'
 import Panel from './Panel'
 import Readout from './Readout'
 import SaveCourse from './SaveCourse'
@@ -73,7 +74,7 @@ const WIDE = 11.5
 const NARROW = 7.5
 const lineWidth = (name: string, oneLine: number) => Math.max(oneLine, measure(name).em * 0.62)
 
-export default function Mapmaker({ courses, races, shapes, events, failed }: MapData) {
+export default function Mapmaker({ courses, races, shapes, inks, events, failed }: MapData) {
   const [mode, setMode] = useState<Mode>(VIEW)
   // Not on the first load, when the focus belongs at the top of the page.
   const [switched, setSwitched] = useState(false)
@@ -137,6 +138,20 @@ export default function Mapmaker({ courses, races, shapes, events, failed }: Map
   const url = selected?.url
   const points = selected?.saved?.points ?? (url ? files[url] : null) ?? null
   const feet = points ? Math.round(calculateDistanceFeet(points)) : 0
+
+  // What's known about it comes from the shared course, or the older race, that it is or started from.
+  const original = courses.find(({ id }) => id === selected?.saved?.courseId)
+  const details = selected?.course ?? original ?? selected?.race ?? races.find(({ id }) => id === selected?.saved?.eventId)
+  const raceId = details && ('raceId' in details ? details.raceId : details.id)
+  const stats = useMemo<CourseStats>(
+    () => ({
+      length: feet,
+      difficulty: details?.difficulty,
+      type: details?.courseType,
+      feature: details?.feature,
+    }),
+    [feet, details],
+  )
 
   useEffect(() => {
     if (!url || files[url]) return
@@ -265,6 +280,8 @@ export default function Mapmaker({ courses, races, shapes, events, failed }: Map
         <VideoMode
           name={selected.name}
           points={points}
+          stats={stats}
+          ink={raceId ? inks[raceId] : undefined}
           colors={colors}
           onColorsChange={setColors}
           onDraw={draw}
@@ -275,7 +292,6 @@ export default function Mapmaker({ courses, races, shapes, events, failed }: Map
   }
 
   const ready = Boolean(selected && points)
-  const original = courses.find(({ id }) => id === selected?.saved?.courseId)
 
   return (
     <main className={s.mapmaker} data-ink="orange">
@@ -362,7 +378,7 @@ export default function Mapmaker({ courses, races, shapes, events, failed }: Map
             name={selected.name}
             points={points}
             original={original}
-            details={original ?? selected.race ?? races.find(({ id }) => id === selected.saved?.eventId)}
+            details={details}
             onSaved={finishSaving}
           />
         )}

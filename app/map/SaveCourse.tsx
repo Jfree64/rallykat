@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { COURSE_TYPES, DIFFICULTIES } from '../../cms/utils/courseOptions'
+import { COURSE_TYPES, DIFFICULTIES, FEATURE_MAX } from '../../cms/utils/courseOptions'
 import type { SanityCourse } from '../lib/sanity'
 import type { TrackPoint } from '../utils/gpxParser'
 import { saveCourse } from './actions'
@@ -13,7 +13,7 @@ type Props = {
   /** The shared course this is a changed copy of. */
   original?: SanityCourse
   /** What's already known about it. */
-  details?: { courseType: string | null; difficulty: string | null }
+  details?: { courseType: string | null; difficulty: string | null; feature: string | null }
   onSaved: (courseId: string, message: string) => void
 }
 
@@ -27,6 +27,7 @@ export default function SaveCourse({ name, points, original, details, onSaved }:
   const [values, setValues] = useState({
     courseType: details?.courseType ?? null,
     difficulty: details?.difficulty ?? null,
+    feature: details?.feature ?? '',
   })
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -66,6 +67,18 @@ export default function SaveCourse({ name, points, original, details, onSaved }:
             </select>
           </div>
         ))}
+        <div className={`${s.field} ${s.feature}`}>
+          <label className={s.label} htmlFor="course-feature">Feature</label>
+          <input
+            id="course-feature"
+            className={s.input}
+            value={values.feature}
+            maxLength={FEATURE_MAX}
+            placeholder="A jump, a hairpin…"
+            disabled={pending}
+            onChange={(e) => setValues({ ...values, feature: e.target.value })}
+          />
+        </div>
       </div>
       <p className={s.hint}>
         {!original
