@@ -1,4 +1,4 @@
-import { COURSE_TYPES, DIFFICULTIES } from "../utils/courseOptions";
+import { COURSE_TYPES, DIFFICULTIES, FEATURE_HELP, FEATURE_MAX } from "../utils/courseOptions";
 import { formatDate } from "../utils/formatDate";
 
 // Races from before courses were shared have a copy of their own. New ones pick a Course instead,
@@ -97,6 +97,15 @@ export default {
       type: "string",
       fieldset: "ownCourse",
       options: { list: DIFFICULTIES },
+      hidden: hideOwnCourse,
+    },
+    {
+      name: "feature",
+      title: "Feature",
+      type: "string",
+      fieldset: "ownCourse",
+      description: FEATURE_HELP,
+      validation: (Rule: any) => Rule.max(FEATURE_MAX),
       hidden: hideOwnCourse,
     },
     {

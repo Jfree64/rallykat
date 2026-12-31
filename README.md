@@ -86,7 +86,7 @@ Editors sign in with their Sanity account. Published changes show up on the site
 
 ### Courses
 
-A **Course** is a GPX file with a name, a type and a difficulty. Any number of races can use the same one, and changing it changes it for all of them. The site measures the length from the file. Make courses on [`/map`](#mapmaker) or in the Studio.
+A **Course** is a GPX file with a name, a type, a difficulty and a feature: whatever stands out about it, such as a jump. Any number of races can use the same one, and changing it changes it for all of them. The site measures the length from the file. Make courses on [`/map`](#mapmaker) or in the Studio.
 
 Each event has either:
 
@@ -335,7 +335,9 @@ To add an option, such as new handlebars:
 
 - **Draw** a course on satellite imagery, or **Edit** one that's there. Click to add points, drag to move them, and drag the dot between two points to add a bend. Right-click or Backspace deletes a point. Drawn and uploaded courses stay in that browser until you save them.
 - **Upload** or **download** a GPX file.
-- **Make a video**: an MP4 of one full turn, shaped for a reel, post or square. It's made in the browser (`app/map/recordVideo.ts`) and needs one that can encode H.264, such as Chrome, Edge or Safari.
+- **Make a video**: an MP4 shaped for a reel, post or square. It's made in the browser (`app/map/recordVideo.ts`) and needs one that can encode H.264, such as Chrome, Edge or Safari. There are two kinds:
+  - **Full video**: the course's name with **Forwards** or **Reverse**, its line stacked up with its length, difficulty, type and feature, the map, then RallyKat.nyc. The stack and the map share one full turn. Forwards is the order the course was drawn in. Stats that aren't filled in are left out. It starts in the colors of the newest race's series, and Color 1 and Color 2 change them. The scenes are drawn in `app/map/film/`.
+  - **Just the map**: one full turn, which loops.
 - **Save course**, so any race can use it or put it up for a [vote](#courses). When you edit a saved course, **Update course** changes it for every race that has it, and **Save as new** leaves the original alone.
 - **Add to event**, for saved courses. It replaces any course the event had, and ends its vote.
 

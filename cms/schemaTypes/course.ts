@@ -1,4 +1,4 @@
-import { COURSE_TYPES, DIFFICULTIES } from "../utils/courseOptions";
+import { COURSE_TYPES, DIFFICULTIES, FEATURE_HELP, FEATURE_MAX } from "../utils/courseOptions";
 
 export default {
   name: "course",
@@ -34,6 +34,13 @@ export default {
       title: "Difficulty Rating",
       type: "string",
       options: { list: DIFFICULTIES },
+    },
+    {
+      name: "feature",
+      title: "Feature",
+      type: "string",
+      description: FEATURE_HELP,
+      validation: (Rule: any) => Rule.max(FEATURE_MAX),
     },
   ],
   orderings: [

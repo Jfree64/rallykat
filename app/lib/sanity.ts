@@ -97,6 +97,7 @@ export interface SanityEventMapItem {
   url: string
   courseType: string | null
   difficulty: string | null
+  feature: string | null
 }
 
 /** A course any race can use. */
@@ -106,8 +107,12 @@ export interface SanityCourse {
   url: string
   courseType: string | null
   difficulty: string | null
+  /** What stands out about it, such as a jump. */
+  feature: string | null
   /** Names of the races that use it or put it up for a vote, newest first. */
   races: string[]
+  /** The newest race that uses it. */
+  raceId: string | null
   /** No race with it has been announced yet. */
   isSecret: boolean
 }
@@ -189,7 +194,8 @@ export async function getEventMapItems(): Promise<SanityEventMapItem[]> {
     "seriesName": *[_type == "series" && references(^._id)][0].name,
     "url": map.asset->url,
     courseType,
-    difficulty
+    difficulty,
+    feature
   } | order(seriesName asc, date asc)`
 
   return await freshClient.fetch(query, {}, { cache: 'no-store' })
@@ -202,7 +208,9 @@ export async function getCourses(): Promise<SanityCourse[]> {
     "url": map.asset->url,
     courseType,
     difficulty,
-    "races": *[_type == "event" && references(^._id)] | order(date desc){ name, date }
+    feature,
+    "races": *[_type == "event" && references(^._id)] | order(date desc){ name, date },
+    "raceId": *[_type == "event" && course._ref == ^._id] | order(date desc)[0]._id
   }`
 
   const courses = await freshClient.fetch<

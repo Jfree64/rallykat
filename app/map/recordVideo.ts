@@ -1,7 +1,10 @@
 import type { Map as MapboxMap } from 'mapbox-gl'
+import { showCourse } from '../components/CourseMap/course'
+import type { TrackPoint } from '../utils/gpxParser'
+import type { Footage } from './film'
 
-// Records one full turn of a map as an MP4. It draws each frame when the map is ready for it,
-// so the video is smooth however slow the computer is.
+// Records a turning map as an MP4, and anything that's drawn over it. It draws each frame when the map
+// is ready for it, so the video is smooth however slow the computer is.
 
 const FPS = 30
 const BITRATE = 12_000_000
@@ -70,18 +73,35 @@ function drawCredits(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | nul
   ctx.fillText('© Mapbox  © OpenStreetMap', width - margin, height - margin - 10)
 }
 
+/** One full turn. The last frame stops one step short of the first, so the video loops cleanly. */
+export const oneTurn = (seconds: number): Footage => ({
+  seconds,
+  camera: (t) => ({ bearing: (360 * t) / seconds, visible: true, hasCourse: true }),
+})
+
+/** Where points are on the map as it stands, in pixels of a video this wide. */
+export function projectOnto(map: MapboxMap, points: TrackPoint[], width: number): [number, number][] {
+  const scale = width / map.getContainer().clientWidth
+  return points.map(({ lat, lon }) => {
+    const { x, y } = map.project([lon, lat])
+    return [x * scale, y * scale]
+  })
+}
+
 type Options = {
   /** Its canvas should be about `width` × `height` pixels, with `preserveDrawingBuffer` on. */
   map: MapboxMap
   width: number
   height: number
-  seconds: number
+  footage: Footage
+  /** What the footage draws on. The same size as the video. */
+  overlay: HTMLCanvasElement | null
   signal: AbortSignal
   /** From 0 to 1. */
   onProgress: (progress: number) => void
 }
 
-export async function recordTurn({ map, width, height, seconds, signal, onProgress }: Options): Promise<Blob> {
+export async function recordVideo({ map, width, height, footage, overlay, signal, onProgress }: Options): Promise<Blob> {
   const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, Quality, canEncodeVideo } = await import('mediabunny')
 
   const quality = new Quality({ bitrate: BITRATE })
@@ -105,14 +125,26 @@ export async function recordTurn({ map, width, height, seconds, signal, onProgre
     const logo = await loadLogo(map)
     await output.start()
 
-    const frames = seconds * FPS
+    const frames = Math.round(footage.seconds * FPS)
+    const over = footage.draw && overlay?.getContext('2d')
+    let timeout = FIRST_FRAME_MS
     for (let i = 0; i < frames; i++) {
-      // The last frame stops one step short of the first, so the video loops cleanly.
-      map.setBearing((360 * i) / frames)
-      await settle(map, i === 0 ? FIRST_FRAME_MS : FRAME_MS, signal)
-      ctx.drawImage(map.getCanvas(), 0, 0, width, height)
-      drawCredits(ctx, logo)
-      await source.add(i / FPS, 1 / FPS)
+      const time = i / FPS
+      const { bearing, visible, hasCourse } = footage.camera(time)
+      map.setBearing(bearing)
+      showCourse(map, hasCourse)
+      if (visible) {
+        await settle(map, timeout, signal)
+        timeout = FRAME_MS
+        ctx.drawImage(map.getCanvas(), 0, 0, width, height)
+        drawCredits(ctx, logo)
+      }
+      signal.throwIfAborted()
+      if (over) {
+        footage.draw?.(over, time, (points) => projectOnto(map, points, width))
+        ctx.drawImage(over.canvas, 0, 0)
+      }
+      await source.add(time, 1 / FPS)
       onProgress((i + 1) / frames)
     }
     await output.finalize()

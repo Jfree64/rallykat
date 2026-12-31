@@ -674,6 +674,12 @@ input:focus-visible + .face {
   border-left: var(--line);
 }
 
+.colors > .feature {
+  grid-column: 1 / -1;
+  border-top: var(--line);
+  border-left: 0;
+}
+
 .addToEvent > .primary {
   width: 100%;
 }
@@ -875,11 +881,15 @@ input:focus-visible + .face {
   outline: 3px solid var(--ink);
 }
 
+.overlay,
 .result {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.result {
   background: #000;
 }
 

@@ -1,23 +1,31 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
+import { useStill } from '../components/acid/motion'
 import {
   COURSE_STYLE,
+  DEFAULT_COLORS,
   DEFAULT_PITCH,
   MAPBOX_TOKEN,
   courseCamera,
   drawCourse,
+  parseColor,
   type CourseColors,
 } from '../components/CourseMap/course'
 import { useTurn } from '../components/CourseMap/useTurn'
+import type { Ink } from '../lib/seriesInk'
 import { courseFileName, type TrackPoint } from '../utils/gpxParser'
 import ColorFields from './ColorFields'
+import { createFilm, FILM_EXTRA_SECONDS, type Direction } from './film'
+import type { CourseStats } from './film/label'
+import { loadFonts, type Fonts } from './film/type'
+import { useFilm } from './film/useFilm'
 import Mark from './Mark'
 import Panel from './Panel'
 import Readout from './Readout'
-import { VideoError, recordTurn } from './recordVideo'
+import { VideoError, oneTurn, recordVideo } from './recordVideo'
 import Segments from './Segments'
 import Tape from './Tape'
 import s from './page.module.css'
@@ -38,21 +46,47 @@ const SHAPE_OPTIONS = SHAPES.map(({ value, label, width, height }) => ({
   ),
 }))
 const LENGTHS = [10, 15, 30].map((seconds) => ({ value: String(seconds), label: `${seconds}s` }))
+const KINDS = [
+  { value: 'full', label: 'Full video' },
+  { value: 'map', label: 'Just the map' },
+]
+const DIRECTIONS: { value: Direction; label: string }[] = [
+  { value: 'forwards', label: 'Forwards' },
+  { value: 'reverse', label: 'Reverse' },
+]
 // How much of the frame's width the course fills at zoom 0.
 const FILL = 0.55
 const LINE_WIDTH = 0.011
 
+/** An ink and its partner from globals.css. */
+function inkColors(ink: Ink): CourseColors {
+  const probe = document.createElement('div')
+  probe.dataset.ink = ink
+  document.body.append(probe)
+  const style = getComputedStyle(probe)
+  const [start, end] = ['--ink', '--ink-2'].map((name) => parseColor(style.getPropertyValue(name).trim()))
+  probe.remove()
+  return { start: start ?? DEFAULT_COLORS.start, end: end ?? DEFAULT_COLORS.end }
+}
+
 type Props = {
   name: string
   points: TrackPoint[]
+  stats: CourseStats
+  /** Its series' ink. The full video is printed in it unless other colors were picked. */
+  ink?: Ink
   colors: CourseColors
   onColorsChange: (colors: CourseColors) => void
   onDraw: () => void
   onClose: () => void
 }
 
-/** Previews a course in Instagram's shapes and records one full turn of it. */
-export default function VideoMode({ name, points, colors, onColorsChange, onDraw, onClose }: Props) {
+/** Previews a course in Instagram's shapes and records it: the full video, or one turn of the map. */
+export default function VideoMode({ name, points, stats, ink = 'orange', colors, onColorsChange, onDraw, onClose }: Props) {
+  const [kind, setKind] = useState(KINDS[0].value)
+  const [direction, setDirection] = useState<Direction>('forwards')
+  const [filmColors, setFilmColors] = useState(() => (colors === DEFAULT_COLORS ? inkColors(ink) : colors))
+  const [fonts, setFonts] = useState<Fonts | null>(null)
   const [shapeName, setShapeName] = useState(SHAPES[0].value)
   const [length, setLength] = useState('15')
   const [zoom, setZoom] = useState(0)
@@ -64,9 +98,12 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
   const shape = SHAPES.find(({ value }) => value === shapeName) ?? SHAPES[0]
   const seconds = Number(length)
   const recording = progress !== null
+  const isFull = kind === 'full'
+  const lineColors = isFull ? filmColors : colors
 
   const stageRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const overlayRef = useRef<HTMLCanvasElement>(null)
   const recordingRef = useRef<AbortController | null>(null)
   const [map, setMap] = useState<mapboxgl.Map | null>(null)
   const [stage, setStage] = useState({ width: 0, height: 0, pixelRatio: 1 })
@@ -108,8 +145,8 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
   }, [points])
 
   useEffect(() => {
-    if (map) drawCourse(map, points, colors, width * LINE_WIDTH)
-  }, [map, points, colors, width])
+    if (map) drawCourse(map, points, lineColors, width * LINE_WIDTH)
+  }, [map, points, lineColors, width])
 
   useEffect(() => {
     if (!map) return
@@ -118,28 +155,67 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
     map.jumpTo({ center: camera.center, zoom: camera.zoom + zoom, pitch })
   }, [map, points, width, height, zoom, pitch])
 
-  useTurn(map, 360 / (seconds * 1000), recording || Boolean(video))
+  useEffect(() => {
+    let cancelled = false
+    loadFonts().then((loaded) => {
+      if (!cancelled) setFonts(loaded)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const film = useMemo(
+    () =>
+      isFull && fonts
+        ? createFilm({
+            name,
+            direction,
+            points,
+            stats,
+            colors: filmColors,
+            fonts,
+            width: shape.width,
+            height: shape.height,
+            turnSeconds: seconds,
+            lineWidth: shape.width * LINE_WIDTH,
+          })
+        : null,
+    [isFull, fonts, name, direction, points, stats, filmColors, shape, seconds],
+  )
+  const busy = recording || Boolean(video)
+  const still = useStill()
+  const goTo = useFilm(map, film, overlayRef, busy)
+  // So the sliders show what they change.
+  const showMap = () => {
+    if (film) goTo(film.mapAt, (now) => now >= film.mapAt && film.camera(now).visible)
+  }
+
+  useTurn(map, 360 / (seconds * 1000), isFull || busy)
 
   useEffect(() => () => {
     if (video) URL.revokeObjectURL(video.url)
   }, [video])
 
   const record = async () => {
-    if (!map) return
+    if (!map || (isFull && !film)) return
+    const footage = film ?? oneTurn(seconds)
     const controller = new AbortController()
     recordingRef.current = controller
     setError(null)
     setProgress(0)
     try {
-      const blob = await recordTurn({
+      const blob = await recordVideo({
         map,
         width: shape.width,
         height: shape.height,
-        seconds,
+        footage,
+        overlay: overlayRef.current,
         signal: controller.signal,
         onProgress: setProgress,
       })
-      const file = new File([blob], `${courseFileName(name)}-${shape.value}.mp4`, { type: blob.type })
+      const title = isFull ? `${name} ${direction}` : name
+      const file = new File([blob], `${courseFileName(title)}-${shape.value}.mp4`, { type: blob.type })
       setVideo({ file, url: URL.createObjectURL(file) })
     } catch (err) {
       if (controller.signal.aborted) return
@@ -150,6 +226,7 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
     }
   }
 
+  const totalSeconds = isFull ? seconds + FILM_EXTRA_SECONDS : seconds
   const canShare = Boolean(video && navigator.canShare?.({ files: [video.file] }))
   const share = () => {
     if (!video) return
@@ -169,7 +246,7 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
   ) : recording ? (
     <button type="button" className={s.button} onClick={() => recordingRef.current?.abort()}>Cancel</button>
   ) : (
-    <button type="button" className={s.primary} disabled={!map} onClick={record}>Record</button>
+    <button type="button" className={s.primary} disabled={!map || (isFull && !film)} onClick={record}>Record</button>
   )
 
   return (
@@ -181,6 +258,16 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
             <span className={s.heightMark} aria-hidden="true"><span>{shape.height}</span></span>
             <div className={s.screen}>
               <div ref={containerRef} style={{ width, height, transform: `scale(${scale})`, transformOrigin: '0 0' }} />
+              {isFull && (
+                <canvas
+                  ref={overlayRef}
+                  className={s.overlay}
+                  width={shape.width}
+                  height={shape.height}
+                  role="img"
+                  aria-label={`Preview of the video for ${name}, ${direction}`}
+                />
+              )}
               {video && <video className={s.result} src={video.url} autoPlay loop muted playsInline controls />}
             </div>
           </div>
@@ -196,13 +283,13 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
       >
         {error && <p className={s.error} role="alert">{error}</p>}
         {video ? (
-          <Readout value={seconds} unit="s">
-            <Tape length={seconds} step={0.5} colors={colors} />
+          <Readout value={totalSeconds} unit="s">
+            <Tape length={totalSeconds} step={0.5} colors={lineColors} />
           </Readout>
         ) : recording ? (
           <>
             <Readout value={Math.floor(progress * 100)} unit="%">
-              <Tape length={seconds} step={0.5} colors={colors} done={progress} />
+              <Tape length={totalSeconds} step={0.5} colors={lineColors} done={progress} />
             </Readout>
             <label className={s.srOnly} htmlFor="video-progress">Recording</label>
             <progress id="video-progress" className={s.srOnly} value={progress} />
@@ -210,6 +297,19 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
           </>
         ) : (
           <>
+            <Segments name="video-kind" label="Export" options={KINDS} value={kind} onChange={setKind} />
+            {isFull && (
+              <Segments
+                name="video-direction"
+                label="Direction"
+                options={DIRECTIONS}
+                value={direction}
+                onChange={(value) => {
+                  setDirection(value as Direction)
+                  goTo(still && film ? film.titleAt : 0)
+                }}
+              />
+            )}
             <Segments
               name="video-length"
               label="Length of one turn"
@@ -236,7 +336,10 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
                 max={1}
                 step={0.05}
                 value={zoom}
-                onChange={(e) => setZoom(e.target.valueAsNumber)}
+                onChange={(e) => {
+                  setZoom(e.target.valueAsNumber)
+                  showMap()
+                }}
               />
             </div>
             <div className={s.slider}>
@@ -248,10 +351,16 @@ export default function VideoMode({ name, points, colors, onColorsChange, onDraw
                 min={0}
                 max={70}
                 value={pitch}
-                onChange={(e) => setPitch(e.target.valueAsNumber)}
+                onChange={(e) => {
+                  setPitch(e.target.valueAsNumber)
+                  showMap()
+                }}
               />
             </div>
-            <ColorFields colors={colors} onChange={onColorsChange} />
+            <ColorFields key={kind} colors={lineColors} onChange={isFull ? setFilmColors : onColorsChange} />
+            {isFull && (
+              <p className={s.hint}>{totalSeconds} seconds in all: the name, one turn from the stats to the map, then RallyKat.nyc.</p>
+            )}
           </>
         )}
         <Mark points={points} />
