@@ -1,23 +1,9 @@
-import { COURSE_TYPES, DIFFICULTIES, FEATURE_HELP, FEATURE_MAX } from "../utils/courseOptions";
 import { formatDate } from "../utils/formatDate";
-
-// Races from before courses were shared have a copy of their own. New ones pick a Course instead,
-// so these only show where there's something in them, and not once a Course has replaced them.
-const hideOwnCourse = ({ document, value }: any) =>
-  Boolean(document?.course) || (value === undefined && !document?.map);
 
 export default {
   name: "event",
   title: "Event",
   type: "document",
-  fieldsets: [
-    {
-      name: "ownCourse",
-      title: "This race's own course",
-      description:
-        "From before races shared courses. To reuse it, open it on rallykat.nyc/map, save it as a course and add that to this race.",
-    },
-  ],
   fields: [
     {
       name: "name",
@@ -47,7 +33,7 @@ export default {
       type: "reference",
       to: [{ type: "course" }],
       description:
-        "Leave it empty to let riders vote. The winner is filled in here when voting closes. Picking one yourself ends the vote.",
+        "Its map, length, type, difficulty and feature all come from here. Change them on rallykat.nyc/map. Leave it empty to let riders vote: the winner is filled in when voting closes, and picking one yourself ends the vote.",
     },
     {
       name: "courseOptions",
@@ -65,48 +51,6 @@ export default {
       type: "datetime",
       description: "Leave it empty to close at 8 PM the night before the race. If it's a tie, pick the course yourself.",
       hidden: ({ document }: any) => !document?.courseOptions?.length,
-    },
-    {
-      name: "map",
-      title: "GPX Map File",
-      type: "file",
-      fieldset: "ownCourse",
-      options: {
-        accept: ".gpx",
-      },
-      hidden: hideOwnCourse,
-    },
-    {
-      name: "length",
-      title: "Length (feet)",
-      type: "number",
-      fieldset: "ownCourse",
-      hidden: hideOwnCourse,
-    },
-    {
-      name: "courseType",
-      title: "Type",
-      type: "string",
-      fieldset: "ownCourse",
-      options: { list: COURSE_TYPES },
-      hidden: hideOwnCourse,
-    },
-    {
-      name: "difficulty",
-      title: "Difficulty Rating",
-      type: "string",
-      fieldset: "ownCourse",
-      options: { list: DIFFICULTIES },
-      hidden: hideOwnCourse,
-    },
-    {
-      name: "feature",
-      title: "Feature",
-      type: "string",
-      fieldset: "ownCourse",
-      description: FEATURE_HELP,
-      validation: (Rule: any) => Rule.max(FEATURE_MAX),
-      hidden: hideOwnCourse,
     },
     {
       name: "slug",

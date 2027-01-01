@@ -70,5 +70,5 @@ next-env.d.ts
 /cms/.sanity/compiled
 /cms/.sanity/cache
 
-# Written by scripts/carry-over-points.ts. They have riders' names in them.
+# Written by the scripts that change Sanity. They have riders' names in them.
 /backups

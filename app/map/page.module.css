@@ -674,7 +674,7 @@ input:focus-visible + .face {
   border-left: var(--line);
 }
 
-.colors > .feature {
+.colors > .wideField {
   grid-column: 1 / -1;
   border-top: var(--line);
   border-left: 0;

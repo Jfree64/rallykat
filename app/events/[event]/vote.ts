@@ -21,7 +21,6 @@ export type VoteReply = ({ ok: true } & Tally) | { ok: false; signedOut?: boolea
 interface VoteRace {
   date: string | null
   hasCourse: boolean
-  /** The shared course it uses. */
   courseId: string | null
   options: string[]
   optionCount: number
@@ -37,7 +36,7 @@ async function getVoteRace(eventId: string): Promise<VoteRace | null> {
   return client.withConfig({ useCdn: false }).fetch<VoteRace | null>(
     `*[_type == "event" && _id == $eventId][0]{
       date,
-      "hasCourse": defined(course) || defined(map.asset),
+      "hasCourse": defined(course),
       "courseId": course._ref,
       "options": coalesce(courseOptions[]._ref, []),
       "optionCount": count(courseOptions),

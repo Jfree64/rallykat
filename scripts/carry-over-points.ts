@@ -11,6 +11,7 @@ import { parseArgs } from 'node:util'
 import { buildStandings } from '../app/lib/points/standings.ts'
 import type { LegacyPlayer, Standing, Standings, StandingsSeries } from '../app/lib/points/types.ts'
 import { applyPlan, planCarryOver } from './carryOver.ts'
+import { checkEnv, dataset, request, token } from './sanityApi.ts'
 
 const { values: options } = parseArgs({
   options: {
@@ -20,26 +21,6 @@ const { values: options } = parseArgs({
     'empire-fall': { type: 'string' },
   },
 })
-
-const env = (name: string) => process.env[name]?.trim() || undefined
-const projectId = env('NEXT_PUBLIC_SANITY_ID')
-const dataset = env('NEXT_PUBLIC_SANITY_DATASET')
-const token = env('SANITY_API_WRITE_TOKEN') ?? env('SANITY_WRITE_TOKEN')
-// Only for trying the script against a copy.
-const origin = env('SANITY_API_ORIGIN') ?? `https://${projectId}.api.sanity.io`
-
-const TIMEOUT_MS = 20_000
-
-async function request<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(`${origin}/v2023-05-03/data/${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
-  if (!response.ok) throw new Error(`Sanity answered ${response.status}: ${await response.text()}`)
-  return response.json() as Promise<T>
-}
 
 type SeriesDoc = StandingsSeries & { _rev: string }
 interface Data {
@@ -79,8 +60,7 @@ function print(title: string, { seasons, career }: Standings, names: Map<string,
 const fingerprint = ({ seasons, career }: Standings) => JSON.stringify([seasons.map((season) => season.riders), career])
 
 async function main() {
-  if (!projectId || !dataset) throw new Error('Set NEXT_PUBLIC_SANITY_ID and NEXT_PUBLIC_SANITY_DATASET.')
-  if (options.write && !token) throw new Error('Set SANITY_API_WRITE_TOKEN to write.')
+  checkEnv(options.write)
 
   const data = await load()
   const names = new Map(data.players.map((player) => [player._id, player.name]))

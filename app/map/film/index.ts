@@ -33,16 +33,16 @@ export interface Film extends Required<Footage> {
 }
 
 /** What the film adds to one turn. The turn starts when the course tips over, and ends under the bump. */
-export const FILM_EXTRA_SECONDS = 4.5
+export const FILM_EXTRA_SECONDS = 4.7
 
-const TITLE_SECONDS = 1.05
+const TITLE_SECONDS = 1.25
 /** The name is alone until its echoes start to come out of it. */
 const ECHO_AT = 0.1
 const ECHO_SECONDS = 0.34
-const LEAVE_SECONDS = 0.26
+const LEAVE_SECONDS = 0.42
 /** From the first echo to the last one, however many there are. */
 const ECHO_SPREAD = 0.2
-const LEAVE_SPREAD = 0.08
+const LEAVE_SPREAD = 0.12
 /** How much time the motion blur covers: a bit over half a frame. */
 const SHUTTER = 0.02
 // Seconds into the course.
@@ -54,11 +54,16 @@ const SPREAD_AT = 1.6
 const LABEL_AT = 1.75
 /** The layers fall together, and the stats go with them. */
 const FOLD_AT = 5
-/** When the layers hit the map. */
-const HIT_AT = 5.45
-/** The graph paper goes as they hit: half of it just before, half just after. */
-const REVEAL_SECONDS = 0.24
-const REVEAL_AT = HIT_AT - REVEAL_SECONDS / 2
+/** When the top layer hits the map, and the rest are under it. */
+const HIT_AT = 5.415
+/** The bottom layer is in place this long before, so the stack closes where the map's line will be. */
+const PILE_SECONDS = 0.1
+/**
+ * The graph paper starts to go a moment before, so it's already open in the first frame after they land.
+ * Less than a frame, or the map would show while they're still above it.
+ */
+const REVEAL_AT = HIT_AT - 0.03
+const REVEAL_SECONDS = 0.3
 /** How long their ink takes to fade into the map's own line. */
 const FADE_SECONDS = 0.4
 // Seconds into the bump.
@@ -224,7 +229,8 @@ export function createFilm(options: Options): Film {
 
   /** The graph paper, until the layers knock it away from the middle, with the map behind it. */
   function drawPaper(ctx: CanvasRenderingContext2D, t: number) {
-    const gone = progress(t, REVEAL_AT, REVEAL_SECONDS)
+    // Fastest at first, like a blast.
+    const gone = 1 - (1 - progress(t, REVEAL_AT, REVEAL_SECONDS)) ** 3
     if (gone === 0) {
       ctx.fillStyle = '#000'
       ctx.fillRect(0, 0, width, height)
@@ -242,30 +248,34 @@ export function createFilm(options: Options): Film {
     if (!line || t > HIT_AT + FADE_SECONDS) return
 
     const tip = tipOver(t - SPREAD_AT)
-    // Faster and faster, so they hit hard.
-    const fold = progress(t, FOLD_AT, HIT_AT - FOLD_AT) ** 3
+    // How far a layer has come down, from the top one at 0 to the bottom one at 1. Faster and faster, so
+    // they hit hard.
+    const foldOf = (depth: number) => progress(t, FOLD_AT, HIT_AT - PILE_SECONDS * depth - FOLD_AT) ** 3
+    const fold = foldOf(0)
     const angle = (-bearing(t + courseAt) * Math.PI) / 180
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
     const scale = mix(flatRadius, radius, tip)
     const middle = mix(height / 2, top, tip)
     const squash = mix(1, SQUASH, tip)
     const onMap = fold > 0 ? project(line.points) : null
-    // The top layer lands exactly on the map's line.
-    const place = (drop: number) =>
-      line.flat.map(([x, y], i): Point => {
+    // They all land exactly on the map's line.
+    const place = (layer: number) => {
+      const landed = foldOf(layer / (layers - 1))
+      return line.flat.map(([x, y], i): Point => {
         const at: Point = [
           width / 2 + (x * cos - y * sin) * scale,
-          middle + (x * sin + y * cos) * scale * squash + drop,
+          middle + (x * sin + y * cos) * scale * squash + layer * layerStep * tip,
         ]
-        return onMap ? [mix(at[0], onMap[i][0], fold), mix(at[1], onMap[i][1], fold)] : at
+        return onMap ? [mix(at[0], onMap[i][0], landed), mix(at[1], onMap[i][1], landed)] : at
       })
+    }
 
     ctx.save()
     ctx.strokeStyle = ink
     ctx.lineJoin = ctx.lineCap = 'round'
     if (tip > 0 && fold < 1) {
       ctx.lineWidth = 3
-      for (let i = layers - 1; i > 0; i--) strokeLine(ctx, line, place(i * layerStep * tip * (1 - fold)))
+      for (let i = layers - 1; i > 0; i--) strokeLine(ctx, line, place(i))
     }
     const layer = place(0)
     ctx.lineWidth = lineWidth * mix(1, STACK_LINE, tip)
