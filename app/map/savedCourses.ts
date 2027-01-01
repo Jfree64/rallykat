@@ -6,8 +6,6 @@ export interface SavedCourse {
   id: string
   name: string
   points: TrackPoint[]
-  /** The older race this started from, if any. */
-  eventId?: string
   /** The shared course this is a changed copy of, if any. */
   courseId?: string
 }
@@ -20,7 +18,6 @@ export interface CourseDraft {
   closed: boolean
   /** Set when changing a saved course instead of making a new one. */
   savedId?: string
-  eventId?: string
   courseId?: string
 }
 

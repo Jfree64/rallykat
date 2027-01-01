@@ -111,8 +111,9 @@ const formatClosing = (time: number) =>
 const titleOf = (options: { title: string; value: string }[], value: string | null) =>
   options.find((option) => option.value === value)?.title
 
-async function toCandidate({ _id, name, mapUrl, courseType, difficulty }: CourseOption): Promise<Candidate> {
-  const [feet, shape] = await Promise.all([getComputedLengthFeet(mapUrl), getCourseShape(mapUrl)])
+async function toCandidate({ _id, name, mapUrl, length, courseType, difficulty }: CourseOption): Promise<Candidate> {
+  const [measured, shape] = await Promise.all([getComputedLengthFeet(mapUrl), getCourseShape(mapUrl)])
+  const feet = length ?? measured
   const facts = [feet && `${feet.toLocaleString('en-US')} ft`, titleOf(COURSE_TYPES, courseType), titleOf(DIFFICULTIES, difficulty)]
   return { id: _id, name, shape, facts: facts.filter((fact): fact is string => Boolean(fact)) }
 }
@@ -170,7 +171,7 @@ const EventPage = async ({ params }: Params) => {
     getCandidates(eventData, now),
   ])
   const closesAt = votingClosesAt(eventData)
-  const length = computedLengthFeet ?? eventData.length ?? null
+  const length = eventData.length ?? computedLengthFeet
 
   const startsAt = eventStartsAt(eventData.date)
   // Or being raced right now.

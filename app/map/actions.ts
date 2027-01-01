@@ -2,12 +2,13 @@
 
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
+import type { SanityClient } from 'next-sanity'
 import { z } from 'zod'
 import { COURSE_TYPES, DIFFICULTIES, FEATURE_MAX } from '../../cms/utils/courseOptions'
 import { eventStartsAt, isMoreThanWeekAway } from '../(events)/races'
 import { ACCESS_MESSAGES, organizerProblem } from '../lib/raceNight/server/access'
 import { isDraft, patchWithDraft, sanityWriter } from '../lib/sanityWriter'
-import { buildGPX, courseFileName } from '../utils/gpxParser'
+import { buildGPX, courseFileName, type TrackPoint } from '../utils/gpxParser'
 
 type Failure = { ok: false; message: string }
 export type SaveResult = { ok: true; message: string; courseId: string } | Failure
@@ -38,14 +39,26 @@ const courseSchema = z.object({
   /** The course to change. Left out for a new one. */
   courseId: sanityId.optional(),
   name: z.string().trim().min(1, 'Give the course a name.').max(100),
+  /** In feet. Null to use the length measured from the map. */
+  length: z.number().int().min(1, 'The length has to be at least 1 foot.').max(999_999).nullable(),
   courseType: oneOf(COURSE_TYPES),
   difficulty: oneOf(DIFFICULTIES),
   feature: z.string().trim().max(FEATURE_MAX, `Keep the feature to ${FEATURE_MAX} characters.`),
+  /** Left out to keep the map it has, along with its name. */
   points: z
     .array(z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) }))
     .min(2, 'A course needs at least two points.')
-    .max(10_000, 'That course has over 10,000 points. Simplify the GPX file and try again.'),
+    .max(10_000, 'That course has over 10,000 points. Simplify the GPX file and try again.')
+    .optional(),
 })
+
+async function uploadMap(writer: SanityClient, name: string, points: TrackPoint[]) {
+  const asset = await writer.assets.upload('file', Buffer.from(buildGPX(name, points), 'utf8'), {
+    filename: `${courseFileName(name)}.gpx`,
+    contentType: 'application/gpx+xml',
+  })
+  return { _type: 'file', asset: { _type: 'reference', _ref: asset._id } }
+}
 
 /** Saves a course any race can use, or changes one for every race that uses it. */
 export async function saveCourse(input: z.input<typeof courseSchema>): Promise<SaveResult> {
@@ -56,7 +69,8 @@ export async function saveCourse(input: z.input<typeof courseSchema>): Promise<S
 
     const parsed = courseSchema.safeParse(input)
     if (!parsed.success) return fail(parsed.error.issues[0].message)
-    const { courseId, name, points, courseType, difficulty, feature } = parsed.data
+    const { courseId, name, points, length, courseType, difficulty, feature } = parsed.data
+    if (!courseId && !points) return fail('Draw or upload the course first.')
 
     if (courseId) {
       const exists = await writer.fetch<boolean>(
@@ -67,24 +81,16 @@ export async function saveCourse(input: z.input<typeof courseSchema>): Promise<S
       if (!exists) return fail('That course no longer exists. Save this as a new one.')
     }
 
-    const asset = await writer.assets.upload('file', Buffer.from(buildGPX(name, points), 'utf8'), {
-      filename: `${courseFileName(name)}.gpx`,
-      contentType: 'application/gpx+xml',
-    })
+    const details = Object.entries({ length, courseType, difficulty, feature: feature || null })
     const fields = {
-      name,
-      map: { _type: 'file', asset: { _type: 'reference', _ref: asset._id } },
-      ...(courseType && { courseType }),
-      ...(difficulty && { difficulty }),
-      ...(feature && { feature }),
+      ...(points && { name, map: await uploadMap(writer, name, points) }),
+      ...Object.fromEntries(details.filter(([, value]) => value !== null)),
     }
 
     const id = courseId ?? randomUUID()
     if (courseId) {
-      const cleared = [!courseType && 'courseType', !difficulty && 'difficulty', !feature && 'feature'].filter(
-        (field) => field !== false,
-      )
-      await patchWithDraft(writer, id, { set: fields, ...(cleared.length && { unset: cleared }) })
+      const unset = details.filter(([, value]) => value === null).map(([field]) => field)
+      await patchWithDraft(writer, id, { set: fields, ...(unset.length && { unset }) })
     } else {
       await writer.create({ _id: id, _type: 'course', ...fields })
     }

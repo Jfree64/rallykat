@@ -10,33 +10,44 @@ import s from './page.module.css'
 type Props = {
   name: string
   points: TrackPoint[]
+  /** How long `points` is, in feet. */
+  measured: number
+  /** Set when it's a shared course, so only its details can have changed. */
+  course?: SanityCourse
   /** The shared course this is a changed copy of. */
   original?: SanityCourse
-  /** What's already known about it. */
-  details?: { courseType: string | null; difficulty: string | null; feature: string | null }
   onSaved: (courseId: string, message: string) => void
 }
 
-const FIELDS = [
+const PICKERS = [
   { key: 'courseType', label: 'Type', options: COURSE_TYPES },
   { key: 'difficulty', label: 'Difficulty', options: DIFFICULTIES },
 ] as const
 
-/** Saves a course for every organizer, so any race can use it. */
-export default function SaveCourse({ name, points, original, details, onSaved }: Props) {
-  const [values, setValues] = useState({
-    courseType: details?.courseType ?? null,
-    difficulty: details?.difficulty ?? null,
-    feature: details?.feature ?? '',
-  })
+const inFeet = (length: number) => `${length.toLocaleString('en-US')} ft`
+
+/** Changes a shared course's details, or saves a course for every organizer, so any race can use it. */
+export default function SaveCourse({ name, points, measured, course, original, onSaved }: Props) {
+  const known = course ?? original
+  const before = {
+    courseType: known?.courseType ?? null,
+    difficulty: known?.difficulty ?? null,
+    feature: known?.feature ?? '',
+    // Typed in for the line as it was, so a changed copy starts without it.
+    length: course?.length ?? null,
+  }
+  const [values, setValues] = useState(before)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+
+  const details = { ...values, feature: values.feature.trim() }
+  const changed = (Object.keys(before) as (keyof typeof before)[]).some((key) => details[key] !== before[key])
 
   const save = (courseId?: string) => {
     setError(null)
     startTransition(async () => {
       try {
-        const result = await saveCourse({ ...values, courseId, name, points })
+        const result = await saveCourse({ ...details, courseId, name, points: course ? undefined : points })
         if (result.ok) onSaved(result.courseId, result.message)
         else setError(result.message)
       } catch {
@@ -50,7 +61,7 @@ export default function SaveCourse({ name, points, original, details, onSaved }:
   return (
     <div className={s.addToEvent}>
       <div className={s.colors}>
-        {FIELDS.map(({ key, label, options }) => (
+        {PICKERS.map(({ key, label, options }) => (
           <div key={key} className={`${s.field} ${s.picker}`}>
             <label className={s.label} htmlFor={`course-${key}`}>{label}</label>
             <select
@@ -67,7 +78,23 @@ export default function SaveCourse({ name, points, original, details, onSaved }:
             </select>
           </div>
         ))}
-        <div className={`${s.field} ${s.feature}`}>
+        <div className={`${s.field} ${s.wideField}`}>
+          <label className={s.label} htmlFor="course-length">Length (feet)</label>
+          <input
+            id="course-length"
+            className={s.input}
+            inputMode="numeric"
+            maxLength={7}
+            value={values.length?.toLocaleString('en-US') ?? ''}
+            placeholder={`${measured.toLocaleString('en-US')}, measured from the map`}
+            disabled={pending}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\..*|\D/g, '')
+              setValues({ ...values, length: digits ? Number(digits) : null })
+            }}
+          />
+        </div>
+        <div className={`${s.field} ${s.wideField}`}>
           <label className={s.label} htmlFor="course-feature">Feature</label>
           <input
             id="course-feature"
@@ -80,15 +107,22 @@ export default function SaveCourse({ name, points, original, details, onSaved }:
           />
         </div>
       </div>
-      <p className={s.hint}>
-        {!original
-          ? 'Save it to add it to events and course votes.'
-          : races
-            ? `Updating ${original.name} changes it for every race that has it: ${races}.`
-            : `No race uses ${original.name} yet.`}
-      </p>
+      {!course && (
+        <p className={s.hint}>
+          {!original
+            ? 'Save it to add it to events and course votes.'
+            : races
+              ? `Updating ${original.name} changes it for every race that has it: ${races}.`
+              : `No race uses ${original.name} yet.`}
+          {original?.length && ` Its length was typed in as ${inFeet(original.length)}. Type it in again if that’s still right.`}
+        </p>
+      )}
       {error && <p className={s.error} role="alert">{error}</p>}
-      {original ? (
+      {course ? (
+        <button type="button" className={s.primary} disabled={pending || !changed} onClick={() => save(course.id)}>
+          {pending ? 'Saving…' : 'Save changes'}
+        </button>
+      ) : original ? (
         <div className={s.cells}>
           <button type="button" className={s.button} disabled={pending} onClick={() => save()}>Save as new</button>
           <button type="button" className={s.primary} disabled={pending} onClick={() => save(original.id)}>

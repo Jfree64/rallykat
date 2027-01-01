@@ -68,15 +68,18 @@ export interface CourseOption {
   _id: string
   name: string
   mapUrl: string | null
+  /** In feet. Null when nobody typed one in, and it's the one measured from the map. */
+  length: number | null
   courseType: string | null
   difficulty: string | null
 }
 
 export interface SanityEventWithHeats extends SanityEvent {
   heats: SanityHeat[]
-  /** These two are null for older races, which have a copy of their course instead of a shared one. */
+  /** These are all from its course. */
   courseId?: string | null
   courseName?: string | null
+  /** In feet. Null when nobody typed one in, and it's the one measured from the map. */
   length?: number | null
   courseType?: string | null
   difficulty?: string | null
@@ -88,45 +91,34 @@ export interface SanityEventWithHeats extends SanityEvent {
   }
 }
 
-/** An older race with its own copy of a course. */
-export interface SanityEventMapItem {
-  id: string
-  eventName: string
-  seriesName: string | null
-  date: string | null
-  url: string
-  courseType: string | null
-  difficulty: string | null
-  feature: string | null
-}
-
 /** A course any race can use. */
 export interface SanityCourse {
   id: string
   name: string
   url: string
+  /** In feet. Null when nobody typed one in, and it's the one measured from the map. */
+  length: number | null
   courseType: string | null
   difficulty: string | null
   /** What stands out about it, such as a jump. */
   feature: string | null
   /** Names of the races that use it or put it up for a vote, newest first. */
   races: string[]
-  /** The newest race that uses it. */
+  /** The newest race that uses it, and that race's series. */
   raceId: string | null
+  seriesName: string | null
   /** No race with it has been announced yet. */
   isSecret: boolean
 }
 
-// A race points at a shared course. Older ones have a copy of their own instead, which is ignored
-// once they point at one.
 const COURSE = `
-  "mapUrl": select(defined(course) => course->map.asset->url, map.asset->url),
-  "hasCourse": defined(course) || defined(map.asset),
+  "mapUrl": course->map.asset->url,
+  "hasCourse": defined(course),
   "optionCount": count(courseOptions),
   votingCloses
 `
 
-const COURSE_OPTION = `_id, name, "mapUrl": map.asset->url, courseType, difficulty`
+const COURSE_OPTION = `_id, name, "mapUrl": map.asset->url, length, courseType, difficulty`
 
 export async function getEvents(): Promise<SanityEvent[]> {
   const query = `*[_type == "event"] | order(date asc) {
@@ -161,9 +153,9 @@ export async function getEventBySlugWithHeats(slug: string): Promise<SanityEvent
     ${COURSE},
     "courseId": course._ref,
     "courseName": course->name,
-    "length": select(!defined(course) => length),
-    "courseType": select(defined(course) => course->courseType, courseType),
-    "difficulty": select(defined(course) => course->difficulty, difficulty),
+    "length": course->length,
+    "courseType": course->courseType,
+    "difficulty": course->difficulty,
     "courseOptions": courseOptions[]->{ ${COURSE_OPTION} },
     "series": *[_type == "series" && references(^._id)][0]{
       _id,
@@ -182,43 +174,36 @@ export async function getEventBySlugWithHeats(slug: string): Promise<SanityEvent
   return await client.fetch(query, { slug })
 }
 
-// The next two are for organizers, who look right after saving. The CDN can still have the old list.
+// For organizers, who look right after saving. The CDN can still have the old list.
 const freshClient = client.withConfig({ useCdn: false })
-
-/** Older races that haven't been moved to a shared course. */
-export async function getEventMapItems(): Promise<SanityEventMapItem[]> {
-  const query = `*[_type == "event" && defined(map.asset) && !defined(course)]{
-    "id": _id,
-    "eventName": name,
-    date,
-    "seriesName": *[_type == "series" && references(^._id)][0].name,
-    "url": map.asset->url,
-    courseType,
-    difficulty,
-    feature
-  } | order(seriesName asc, date asc)`
-
-  return await freshClient.fetch(query, {}, { cache: 'no-store' })
-}
 
 export async function getCourses(): Promise<SanityCourse[]> {
   const query = `*[_type == "course" && defined(map.asset)]{
     "id": _id,
     name,
     "url": map.asset->url,
+    length,
     courseType,
     difficulty,
     feature,
     "races": *[_type == "event" && references(^._id)] | order(date desc){ name, date },
-    "raceId": *[_type == "event" && course._ref == ^._id] | order(date desc)[0]._id
+    "newest": *[_type == "event" && course._ref == ^._id] | order(date desc)[0]{
+      _id,
+      "series": *[_type == "series" && references(^._id)][0].name
+    }
   }`
 
   const courses = await freshClient.fetch<
-    (Omit<SanityCourse, 'races' | 'isSecret'> & { races: { name: string | null; date: string | null }[] })[]
+    (Omit<SanityCourse, 'races' | 'raceId' | 'seriesName' | 'isSecret'> & {
+      races: { name: string | null; date: string | null }[]
+      newest: { _id: string; series: string | null } | null
+    })[]
   >(query, {}, { cache: 'no-store' })
-  return courses.map(({ races, ...course }) => ({
+  return courses.map(({ races, newest, ...course }) => ({
     ...course,
     races: races.map(({ name }) => name || 'Untitled'),
+    raceId: newest?._id ?? null,
+    seriesName: newest?.series ?? null,
     // Once a race has shown it, using it again doesn't make it a secret.
     isSecret: races.every(({ date }) => isHidden(date)),
   }))

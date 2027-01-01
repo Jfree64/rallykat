@@ -44,6 +44,8 @@ npm run dev                  # http://localhost:3000
 
 All of these are `NEXT_PUBLIC_`, so they're inlined at build time. Restart `npm run dev` (or redeploy) after changing them.
 
+Git worktrees don't get `.env.local`, so without a copy of it they have no login. Conductor copies `.env*` from the repository's root folder into each new workspace: keep `.env.local` there.
+
 | Variable                                | Required | Notes                                                                                                         |
 | --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SANITY_ID`                 | Yes      | Sanity project ID (`vfgeo3o3`)                                                                                 |
@@ -70,6 +72,7 @@ To run races from `/race-night` and make course maps on `/map`, also set these. 
 | `npm start`     | Serve the production build       |
 | `npm test`      | Tests for scoring and standings  |
 | `npm run carry-over` | Moves old season totals to their series. A dry run unless you add `-- --write`. See [Points](#points). |
+| `npm run move-courses` | Moves older races' own courses to Course documents. A dry run unless you add `-- --write`. See [Courses](#courses). |
 
 ## Content: Sanity Studio
 
@@ -86,7 +89,7 @@ Editors sign in with their Sanity account. Published changes show up on the site
 
 ### Courses
 
-A **Course** is a GPX file with a name, a type, a difficulty and a feature: whatever stands out about it, such as a jump. Any number of races can use the same one, and changing it changes it for all of them. The site measures the length from the file. Make courses on [`/map`](#mapmaker) or in the Studio.
+A **Course** is a GPX file with a name, a length, a type, a difficulty and a feature: whatever stands out about it, such as a jump. Any number of races can use the same one, and changing it changes it for all of them. The site measures the length from the file unless someone types one in. Make and change courses on [`/map`](#mapmaker) or in the Studio.
 
 Each event has either:
 
@@ -100,7 +103,11 @@ Each event has either:
 - The first visit to the race's page after closing fills in **Course** with the winner. That needs `SANITY_API_WRITE_TOKEN`; without it the page still says who won.
 - If it's a tie, or nobody voted, pick the **Course** yourself. Picking one during the vote ends it.
 
-**Older races** have their own copy of a course on the event. They keep working as they are. To move one over, open it on `/map`, press **Save course**, then **Replace course**. The event's old copy stays in Sanity but isn't used any more.
+**Older races** used to keep their own copy of a course on the event. The site no longer reads those, so move them to courses **before** deploying the version that added this script. It's safe to do while the version before it is live:
+
+1. Run `npm run move-courses`. It lists the courses it would make and anything it can't move, and changes nothing.
+2. Run `npm run move-courses -- --write` to save. This needs `SANITY_API_WRITE_TOKEN` (or `SANITY_WRITE_TOKEN`). It saves a backup to `backups/` first, and saves everything or nothing. Running it again only moves what's left.
+3. Deploy the site, then the Studio.
 
 ### Race flyers
 
@@ -357,6 +364,7 @@ To add an option, such as new handlebars:
 - **Make a video**: an MP4 shaped for a reel, post or square. It's made in the browser (`app/map/recordVideo.ts`) and needs one that can encode H.264, such as Chrome, Edge or Safari. There are two kinds:
   - **Full video**: the course's name with **Forwards** or **Reverse**, its line stacked up with its length, difficulty, type and feature, the map, then RallyKat.nyc. The stack and the map share one full turn. Forwards is the order the course was drawn in. Stats that aren't filled in are left out. It starts in the colors of the newest race's series, and Color 1 and Color 2 change them. The scenes are drawn in `app/map/film/`.
   - **Just the map**: one full turn, which loops.
+- **Change a saved course's details**: its type, difficulty, length and feature. Leave the length empty to use the one measured from the map. **Save changes** changes them for every race that has the course.
 - **Save course**, so any race can use it or put it up for a [vote](#courses). When you edit a saved course, **Update course** changes it for every race that has it, and **Save as new** leaves the original alone.
 - **Add to event**, for saved courses. It replaces any course the event had, and ends its vote.
 
@@ -449,4 +457,5 @@ public/              static files: fonts, GPX tracks, icons, 3D bikes
 scripts/
   bikes.py           builds the 3D bikes with Blender
   carry-over-points.ts  moves old season totals to their series
+  move-courses.ts    moves older races' own courses to Course documents
 ```

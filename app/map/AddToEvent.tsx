@@ -11,13 +11,11 @@ const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', 
 type Props = {
   courseId: string
   events: CourseEvent[]
-  /** The event to start on. */
-  eventId?: string
 }
 
 /** Makes this the course an event uses. */
-export default function AddToEvent({ courseId, events, eventId }: Props) {
-  const [picked, setPicked] = useState(eventId ?? '')
+export default function AddToEvent({ courseId, events }: Props) {
+  const [picked, setPicked] = useState('')
   const [result, setResult] = useState<AddResult | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -51,20 +49,20 @@ export default function AddToEvent({ courseId, events, eventId }: Props) {
           }}
         >
           <option value="" disabled>Choose an event</option>
-          {events.map(({ id, name, date, hasCourse, hasVote }) => (
+          {events.map(({ id, name, date, courseId: current, hasVote }) => (
             <option key={id} value={id}>
               {name}
               {date ? ` · ${DATE.format(new Date(date))}` : ''}
-              {hasCourse ? ' · has a course' : hasVote ? ' · has a vote' : ''}
+              {current ? ' · has a course' : hasVote ? ' · has a vote' : ''}
             </option>
           ))}
         </select>
       </div>
-      {event && !result && (isAdded || event.hasCourse || event.hasVote) && (
+      {event && !result && (event.courseId || event.hasVote) && (
         <p className={s.hint}>
           {isAdded
             ? 'This event uses this course.'
-            : event.hasCourse
+            : event.courseId
               ? 'This replaces the event’s current course.'
               : 'Riders get to vote on this event’s course. Adding one ends the vote.'}
         </p>
@@ -76,7 +74,7 @@ export default function AddToEvent({ courseId, events, eventId }: Props) {
         </p>
       )}
       <button type="button" className={s.primary} disabled={!event || isAdded || pending} onClick={submit}>
-        {pending ? 'Saving…' : event?.hasCourse && !isAdded ? 'Replace course' : 'Add course'}
+        {pending ? 'Saving…' : event?.courseId && !isAdded ? 'Replace course' : 'Add course'}
       </button>
     </div>
   )

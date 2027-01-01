@@ -6,7 +6,7 @@ import Fit from '../components/acid/Fit'
 import { measure } from '../components/acid/fitText'
 import CourseMap from '../components/CourseMap'
 import { DEFAULT_COLORS, courseCamera } from '../components/CourseMap/course'
-import type { SanityCourse, SanityEventMapItem } from '../lib/sanity'
+import type { SanityCourse } from '../lib/sanity'
 import { flattenCourse } from '../utils/courseShape'
 import { buildGPX, calculateDistanceFeet, courseFileName, parseGPX, type TrackPoint } from '../utils/gpxParser'
 import AddToEvent from './AddToEvent'
@@ -36,9 +36,9 @@ const VideoMode = dynamic(() => import('./VideoMode'), { ssr: false })
 
 type Mode = { name: 'view' } | { name: 'draw'; draft: CourseDraft } | { name: 'video' }
 
-/** One of three kinds: kept in this browser, shared by every race, or an older race's own. */
+/** Kept in this browser, or shared by every race. */
 interface CourseOption {
-  /** Unique across all three. */
+  /** Unique across both. */
   key: string
   group: string
   name: string
@@ -46,12 +46,10 @@ interface CourseOption {
   url?: string
   saved?: SavedCourse
   course?: SanityCourse
-  race?: SanityEventMapItem
 }
 
 const SAVED_GROUP = 'Your courses'
 const SECRET_GROUP = 'Secret'
-const SHARED_GROUP = 'Courses'
 const VIEW: Mode = { name: 'view' }
 
 const titleCase = (text: string) =>
@@ -74,7 +72,7 @@ const WIDE = 11.5
 const NARROW = 7.5
 const lineWidth = (name: string, oneLine: number) => Math.max(oneLine, measure(name).em * 0.62)
 
-export default function Mapmaker({ courses, races, shapes, inks, events, failed }: MapData) {
+export default function Mapmaker({ courses, shapes, inks, events, failed }: MapData) {
   const [mode, setMode] = useState<Mode>(VIEW)
   // Not on the first load, when the focus belongs at the top of the page.
   const [switched, setSwitched] = useState(false)
@@ -86,8 +84,8 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
   const [error, setError] = useState<string | null>(
     failed ? 'Unable to load the courses. Refresh the page to try again.' : null,
   )
-  /** A course that was just saved, and the older race it came from. */
-  const [justSaved, setJustSaved] = useState<{ message: string; eventId?: string } | null>(null)
+  /** What to say about a course that was just saved. */
+  const [justSaved, setJustSaved] = useState<string | null>(null)
   const [hasDraft, setHasDraft] = useState(false)
   const [confirm, dialog] = useConfirm()
 
@@ -101,24 +99,19 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
     const mine = saved.map((course) => ({ key: `saved:${course.id}`, group: SAVED_GROUP, name: course.name, saved: course }))
     const shared = courses.map((course) => ({
       key: `course:${course.id}`,
-      group: course.isSecret ? SECRET_GROUP : SHARED_GROUP,
+      group: course.isSecret ? SECRET_GROUP : course.seriesName ? titleCase(course.seriesName) : 'Other',
       name: course.name || 'Untitled',
       url: course.url,
       course,
     }))
-    const older = races.map((race) => ({
-      key: `event:${race.id}`,
-      group: race.seriesName ? titleCase(race.seriesName) : 'Other',
-      name: race.eventName || 'Untitled',
-      url: race.url,
-      race,
-    }))
     return [
       ...mine.sort(byName),
-      ...shared.sort((a, b) => Number(b.course.isSecret) - Number(a.course.isSecret) || byName(a, b)),
-      ...older.sort((a, b) => a.group.localeCompare(b.group) || byName(a, b)),
+      ...shared.sort(
+        (a, b) =>
+          Number(b.course.isSecret) - Number(a.course.isSecret) || a.group.localeCompare(b.group) || byName(a, b),
+      ),
     ]
-  }, [saved, courses, races])
+  }, [saved, courses])
 
   const index = useMemo<IndexItem[]>(
     () =>
@@ -134,23 +127,24 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
   // server, and nothing is selected until then: standing in another could add the wrong one to an event.
   const selected = selectedKey
     ? options.find((o) => o.key === selectedKey)
-    : (options.find((o) => o.race || o.group === SHARED_GROUP) ?? options[0])
+    : (options.find((o) => o.course && !o.course.isSecret) ?? options[0])
   const url = selected?.url
   const points = selected?.saved?.points ?? (url ? files[url] : null) ?? null
   const feet = points ? Math.round(calculateDistanceFeet(points)) : 0
 
-  // What's known about it comes from the shared course, or the older race, that it is or started from.
+  // What's known about it comes from the shared course that it is or started from, except for the length:
+  // a changed copy may have a new one.
   const original = courses.find(({ id }) => id === selected?.saved?.courseId)
-  const details = selected?.course ?? original ?? selected?.race ?? races.find(({ id }) => id === selected?.saved?.eventId)
-  const raceId = details && ('raceId' in details ? details.raceId : details.id)
+  const details = selected?.course ?? original
+  const length = points ? (selected?.course?.length ?? feet) : 0
   const stats = useMemo<CourseStats>(
     () => ({
-      length: feet,
+      length,
       difficulty: details?.difficulty,
       type: details?.courseType,
       feature: details?.feature,
     }),
-    [feet, details],
+    [length, details],
   )
 
   useEffect(() => {
@@ -224,7 +218,6 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
         ...openLoop(points),
         name: selected.name,
         savedId: selected.saved?.id,
-        eventId: selected.race?.id ?? selected.saved?.eventId,
         courseId: selected.course?.id ?? selected.saved?.courseId,
       },
     })
@@ -241,7 +234,6 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
       id: draft.savedId ?? crypto.randomUUID(),
       name: draft.name.trim() || 'New course',
       points: closeLoop(draft),
-      eventId: draft.eventId,
       courseId: draft.courseId,
     })
     closeDrawing()
@@ -251,7 +243,7 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
   const finishSaving = (courseId: string, text: string) => {
     if (selected?.saved) updateSaved(saved.filter(({ id }) => id !== selected.saved!.id))
     select(`course:${courseId}`)
-    setJustSaved({ message: text, eventId: selected?.race?.id ?? selected?.saved?.eventId })
+    setJustSaved(text)
   }
 
   const remove = async (course: SavedCourse) => {
@@ -281,7 +273,7 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
           name={selected.name}
           points={points}
           stats={stats}
-          ink={raceId ? inks[raceId] : undefined}
+          ink={details?.raceId ? inks[details.raceId] : undefined}
           colors={colors}
           onColorsChange={setColors}
           onDraw={draw}
@@ -319,8 +311,8 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
         {error && <p className={s.error} role="alert">{error}</p>}
         {hasDraft && <button type="button" className={`${s.primary} ${s.resume}`} onClick={draw}>Resume drawing</button>}
 
-        <Readout value={feet || null} unit="ft">
-          <Tape length={feet} colors={colors} />
+        <Readout value={length || null} unit="ft">
+          <Tape length={length} colors={colors} />
         </Readout>
 
         <CourseIndex
@@ -360,28 +352,22 @@ export default function Mapmaker({ courses, races, shapes, inks, events, failed 
             {selected.course.races.length ? `In ${selected.course.races.join(', ')}.` : 'No race uses it yet.'}
           </p>
         )}
-        {justSaved && <p className={s.success} role="status">{justSaved.message}</p>}
+        {justSaved && <p className={s.success} role="status">{justSaved}</p>}
         {events === null && (
           <p className={s.error}>SANITY_API_WRITE_TOKEN isn’t set on the server, so courses can’t be saved or added to events.</p>
         )}
-        {events && selected?.course && (
-          <AddToEvent
-            key={selected.key}
-            courseId={selected.course.id}
-            events={events}
-            eventId={justSaved?.eventId}
-          />
-        )}
-        {events && selected && !selected.course && points && (
+        {events && selected && points && (
           <SaveCourse
             key={selected.key}
             name={selected.name}
             points={points}
+            measured={feet}
+            course={selected.course}
             original={original}
-            details={details}
             onSaved={finishSaving}
           />
         )}
+        {events && selected?.course && <AddToEvent key={`event:${selected.key}`} courseId={selected.course.id} events={events} />}
       </Panel>
       {dialog}
     </main>

@@ -17,11 +17,18 @@ export default {
       name: "map",
       title: "GPX Map File",
       type: "file",
-      description: "Draw one or upload one on rallykat.nyc/map, or add the file here. The site measures the length from it.",
+      description: "Draw one or upload one on rallykat.nyc/map, or add the file here.",
       options: {
         accept: ".gpx",
       },
       validation: (Rule: any) => Rule.required().assetRequired(),
+    },
+    {
+      name: "length",
+      title: "Length (feet)",
+      type: "number",
+      description: "Leave it empty to use the length measured from the map.",
+      validation: (Rule: any) => Rule.integer().positive(),
     },
     {
       name: "courseType",
